@@ -22,7 +22,7 @@ type RowKeyNavigationOptions = {
     /** Enter: edits / confirms the row. */
     onActivate?: () => void,
 
-    /** Delete or Backspace: removes the row. */
+    /** Delete or Backspace: removes the row. Auto-repeat while the key is held is ignored. */
     onRemove?: () => void,
 
     /** Ctrl/Cmd + arrow along the row axis: moves the row one place (-1 = toward the first row). */
@@ -143,8 +143,9 @@ const decideAction = (options: RowKeyNavigationOptions, event: React.KeyboardEve
         return (options.onSelect ?? null);
     }
 
+    // 削除は確認なしで実行されるため、長押しの自動リピートで行を連続削除しない
     if ((event.key === "Delete") || (event.key === "Backspace")) {
-        return (options.onRemove ?? null);
+        return event.repeat ? null : (options.onRemove ?? null);
     }
 
     return null;
@@ -161,7 +162,7 @@ const ARROW_ROLES: Record<RowKeyOrientation, Partial<Record<string, ArrowRole>>>
     }
 } as const;
 
-// Ctrl/Cmd 付きの矢印だけがデータを変える。Ctrl/Cmd + Enter などはダイアログ確定 (DraggableDialog/submit-key.ts) に譲る。
+// Ctrl/Cmd 付きの矢印だけがデータを変える。Ctrl/Cmd + Enter などはダイアログ確定 (keyboard/DialogSubmitKey.ts) に譲る。
 const decideCommandAction = (options: RowKeyNavigationOptions, arrowRole: ArrowRole | undefined): RowAction | null => {
     const onReorder = options.onReorder;
 
