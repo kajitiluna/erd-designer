@@ -122,6 +122,16 @@ describe("RowKeyNavigation 操作キー", () => {
             .toEqual([false, false, false, false]);
     });
 
+    test("Delete / Backspace の長押しの自動リピートでは onRemove を呼ばない", () => {
+        const onRemove = vi.fn();
+        render(<Fixture options={{ onRemove }} />);
+
+        press("row-0", { key: "Delete", repeat: true });
+        press("row-0", { key: "Backspace", repeat: true });
+
+        expect(onRemove).not.toHaveBeenCalled();
+    });
+
     test("指定されていない操作は何もせず、既定動作も止めない", () => {
         render(<Fixture options={{}} />);
 

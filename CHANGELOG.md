@@ -6,6 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261129] - 2026-11-29
+
+### Added
+
+- **Ctrl/Cmd+Enter in more dialogs**:
+
+  Ctrl/Cmd+Enter now confirms the Column Group picker, Export DDL, Import from DDL (Check DDL, then Import),
+  and the search dialogs. Nothing happens while the corresponding button is disabled.
+
+- **Double-click hint in the column picker**:
+
+  The index and unique key column picker now shows that double-clicking a column adds or removes it.
+
+### Changed
+
+- **Insertion line when reordering columns by drag**:
+
+  Dragging a row in the table edit dialog's column list now shows a line between rows where it will be inserted,
+  instead of highlighting the row under the pointer. Dropping on the upper or lower half of a row inserts above or below it.
+
+### Fixed
+
+- **Ctrl/Cmd+Enter while a button or row has focus**:
+
+  Ctrl/Cmd+Enter did not confirm editing dialogs when focus was on a button, a list row, or a closed dropdown.
+  It now confirms the dialog wherever the focus is, except in an open dropdown.
+
+- **Delete/Backspace in the table edit dialog's column list**:
+
+  Delete/Backspace did not remove the focused column. It now removes it,
+  except for rows that the Remove button cannot remove (child columns of a relation).
+
 ## [0.20261123] - 2026-11-23
 
 ### Added
