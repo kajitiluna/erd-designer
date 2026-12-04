@@ -818,6 +818,7 @@ const useStraightLineView = (
             tableIds: [relationModel.parentTableModelId, relationModel.childTableModelId],
             path: (
                 <g key={`relation-line_${relationView.relationId}`}
+                    data-erd-relation-id={relationView.relationId}
                     data-erd-relation-parent-table-id={relationModel.parentTableModelId}
                     data-erd-relation-child-table-id={relationModel.childTableModelId}>
                     <path d={lineSegment.drawingPath} className={cssClassName} fill="none"
@@ -1047,6 +1048,7 @@ const useOrthogonalLine = (
             tableIds: [relationModel.parentTableModelId, relationModel.childTableModelId],
             path: (
                 <g key={`relation-line_${relationView.relationId}`}
+                    data-erd-relation-id={relationView.relationId}
                     data-erd-relation-parent-table-id={relationModel.parentTableModelId}
                     data-erd-relation-child-table-id={relationModel.childTableModelId}>
                     <path d={drawingLine} fill="none"

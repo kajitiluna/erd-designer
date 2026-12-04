@@ -1,13 +1,13 @@
 import { expandColumnRows, isColumnRowVisible } from "~/models/column-row-expansion";
+import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 import ErdDocument from "~/models/ErdDocument";
-import ColumnModel from "~/models/database/ColumnModel";
-import DisplayNameStyle from "~/models/DisplayNameStyle";
-import TableModel from "~/models/database/TableModel";
+import MemoViewModel from "~/models/MemoViewModel";
+import TableViewModel from "~/models/TableViewModel";
 import download from "~/components/file-downloader";
-import { overrideColumnName } from "~/models/database/support";
-import SimpleColumnModel from "~/models/database/SimpleColumnModel";
-import StructColumnModel from "~/models/database/StructColumnModel";
-import { escapeCdata, serializePerspective } from "~/features/export/support";
+import { serializePerspective } from "~/features/export/support";
+import { portableData, PortableColumnRow, PortableDocument, PortableRelation, PortableTable } from "~/features/export/portable-data";
+import { portableTheme } from "~/features/export/portable-theme";
+import { portableViewer } from "~/features/export/portable-viewer";
 
 export const downloadSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
   const svgContent = initPortableSvg(erdDocument, erdCanvas);
@@ -19,31 +19,31 @@ export const downloadSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) =>
 };
 
 const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
-  const { svgTables, location: tableLocation } = initTableSvg(erdDocument);
-  const { svgMemos, location: memoLocation } = initMemoSvg(erdDocument);
-  const { svgRelationLines, edgeDefinition } = initRelationLineSvg(erdCanvas);
-  const svgRelationLabels = initRelationLabelSvg(erdCanvas);
+  const portableDocument = portableData.of(erdDocument);
+  const { svgTables, location: tableLocation } = initTableSvg(erdDocument, portableDocument);
+  const { svgMemos, location: memoLocation } = initMemoSvg(erdDocument, portableDocument);
+  const { svgRelationLines, edgeDefinition } = initRelationLineSvg(erdCanvas, portableDocument);
+  const svgRelationLabels = initRelationLabelSvg(erdCanvas, portableDocument);
 
   const viewBox = calculateViewBox(tableLocation, memoLocation, 100);
 
   const perspectives = erdDocument.erdSettingModel.getPerspectiveModels();
-  const perspectiveOptions = perspectives.map(perspective =>
-    `<option value="${escapeSvg(perspective.perspectiveId)}">${escapeSvg(perspective.perspectiveName)}</option>`
-  ).join("");
+  const perspectiveOptions = perspectives.map(perspective => {
+    return `<option value="${escapeSvg(perspective.perspectiveId)}">${escapeSvg(perspective.perspectiveName)}</option>`;
+  }).join("");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}"
-      preserveAspectRatio="none" style="background:#fff;width:100vw;height:100vh;display:block">
+      preserveAspectRatio="none" style="width:100vw;height:100vh;display:block">
     <defs>
     ${edgeDefinition}
     <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse">
-      <rect width="1.25" height="25" fill="#e8e8e8"/>
-      <rect width="25" height="1.25" fill="#e8e8e8"/>
+      <rect class="erd-grid-line" width="1.25" height="25"/>
+      <rect class="erd-grid-line" width="25" height="1.25"/>
     </pattern>
-    <style>
-      .search-highlight rect:first-child { stroke: #ff6b00 !important; stroke-width: 3 !important; }
-    </style>
+    <style><![CDATA[${initSvgCss()}]]></style>
     </defs>
+    <rect class="erd-canvas-background" x="-50000" y="-50000" width="150000" height="150000"/>
     <rect x="-50000" y="-50000" width="150000" height="150000" fill="url(#grid)"/>
     <g id="erd-content">
       <g id="memo-layer">${svgMemos.join("\n")}</g>
@@ -51,124 +51,98 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
       <g id="label-layer">${svgRelationLabels.join("")}</g>
       <g id="table-layer">${svgTables.join("\n")}</g>
     </g>
+    <foreignObject id="popup-overlay" x="0" y="0" width="100%" height="100%">
+      <div xmlns="http://www.w3.org/1999/xhtml" id="popup-layer"></div>
+    </foreignObject>
     <foreignObject id="ui-overlay" x="0" y="0" width="100%" height="50">
-      <div xmlns="http://www.w3.org/1999/xhtml" id="toolbar"
-        style="display:flex;align-items:center;gap:12px;padding:8px 16px;background:#fff;border-bottom:1px solid #ddd;font-family:sans-serif;font-size:13px;color:#333;box-sizing:border-box;overflow:hidden">
-        <style>
-          #toolbar button:active { background: #e0e0e0 !important; }
-          #toolbar button:hover { background: #f5f5f5 !important; }
-          #toolbar select:focus, #toolbar input:focus { outline: 1px solid #999; }
-        </style>
-        <span style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1">${escapeSvg(erdDocument.documentName)}</span>
-        <span style="font-weight:600;white-space:nowrap;flex-shrink:0">Perspective:</span>
-        <select id="perspective-select" style="padding:4px 8px;border-radius:4px;border:1px solid #ccc;font-size:13px;max-width:340px;background:#fff;color:#333;flex-shrink:0">
+      <div xmlns="http://www.w3.org/1999/xhtml" id="toolbar">
+        <span class="erd-toolbar-title">${escapeSvg(erdDocument.documentName)}</span>
+        <span class="erd-toolbar-label">Perspective:</span>
+        <select id="perspective-select">
           <option value="all" selected="selected">All</option>
           ${perspectiveOptions}
         </select>
-        <input id="search-box" type="text" placeholder="Search tables..." style="padding:4px 8px;border-radius:4px;border:1px solid #ccc;font-size:13px;width:180px;background:#fff;color:#333;flex-shrink:1;min-width:80px"/>
+        <input id="search-box" type="text" placeholder="Search tables..."/>
+        ${portableViewer.themeSelectHtml()}
         <span style="flex:1"></span>
-        <span style="display:flex;align-items:center;gap:4px;flex-shrink:0;white-space:nowrap">
-          <button id="zoom-out-btn" style="padding:4px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:13px;color:#333">−</button>
-          <span id="zoom-display" style="min-width:40px;text-align:center">100%</span>
-          <button id="zoom-in-btn" style="padding:4px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:13px;color:#333">+</button>
-          <button id="zoom-fit-btn" style="padding:4px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:13px;color:#333">Fit</button>
+        <span class="erd-toolbar-zoom">
+          <button id="zoom-out-btn">−</button>
+          <span id="zoom-display">100%</span>
+          <button id="zoom-in-btn">+</button>
+          <button id="zoom-fit-btn">Fit</button>
         </span>
       </div>
     </foreignObject>
-    <script type="text/ecmascript"><![CDATA[(${initPortableFunction(erdDocument, viewBox)})();]]></script>
+    <script type="text/ecmascript"><![CDATA[${portableViewer.runtimeScript()}
+(${initPortableFunction(erdDocument, viewBox, portableDocument)})();]]></script>
   </svg>`;
 };
 
+// 色はクラスと CSS 変数で指定し、ルート要素の dark クラスだけでテーマを切り替えられるようにする
+const initSvgCss = (): string => {
+  return `
+${portableTheme.css()}
+${portableViewer.css()}
+svg { background: var(--erd-viewer-canvasBackground); }
+.erd-canvas-background { fill: var(--erd-viewer-canvasBackground); }
+.erd-grid-line { fill: var(--erd-viewer-gridLine); }
+.erd-table-body { fill: var(--mui-palette-erd-tableBody); }
+.erd-table-border { fill: none; stroke: var(--mui-palette-erd-tableBorder); }
+.erd-header-background { fill: var(--erd-bg); }
+.erd-header-text { fill: var(--erd-fg); }
+.erd-header-line { stroke: var(--mui-palette-erd-tableBorder); }
+.erd-row-line { stroke: var(--mui-palette-erd-cellBorder); }
+.erd-row-background { fill: transparent; }
+.erd-key-text-none { fill: var(--mui-palette-erd-tableText); }
+.erd-key-text-primary { fill: var(--mui-palette-erd-keyPrimary); }
+.erd-key-text-foreign { fill: var(--mui-palette-erd-keyForeign); }
+.erd-key-text-primaryForeign { fill: var(--mui-palette-erd-keyPrimaryForeign); }
+.erd-memo-background { fill: var(--erd-bg); }
+.erd-memo-text { fill: var(--erd-fg); }
+.erd-label-text { fill: var(--erd-fg); }
+.search-highlight > .erd-table-border { stroke: var(--erd-viewer-searchHighlight) !important; stroke-width: 3 !important; }
+#popup-overlay { pointer-events: none; overflow: visible; }
+#popup-layer { position: relative; pointer-events: none; }
+#toolbar {
+  display: flex; align-items: center; gap: 12px; padding: 8px 16px; box-sizing: border-box; overflow: hidden;
+  background: var(--erd-viewer-toolbarBackground); border-bottom: 1px solid var(--erd-viewer-toolbarBorder);
+  font-family: sans-serif; font-size: 13px; color: var(--erd-viewer-toolbarText);
+}
+.erd-toolbar-title {
+  font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; flex-shrink: 1;
+}
+.erd-toolbar-label { font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.erd-toolbar-zoom { display: flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap; }
+#toolbar select, #toolbar input, #toolbar button {
+  padding: 4px 8px; border-radius: 4px; border: 1px solid var(--erd-viewer-controlBorder); font-size: 13px;
+  background: var(--erd-viewer-controlBackground); color: var(--erd-viewer-toolbarText);
+}
+#toolbar select { max-width: 340px; flex-shrink: 0; }
+#toolbar input { width: 180px; flex-shrink: 1; min-width: 80px; }
+#toolbar button { padding: 4px 10px; cursor: pointer; }
+#toolbar button:hover { background: var(--erd-viewer-controlHover); }
+#toolbar button:active { background: var(--erd-viewer-controlActive); }
+#toolbar select:focus, #toolbar input:focus { outline: 1px solid var(--erd-viewer-controlBorder); }
+#zoom-display { min-width: 40px; text-align: center; }
+`;
+};
+
 const COL_PAD = 8;
-const FONT_SIZE = 12;
-const HEADER_FONT = 13;
 const BORDER_RADIUS = 10;
 const FALLBACK_HEADER_H = 28;
 const FALLBACK_ROW_H = 24;
-// STRUCT のネスト階層 1 レベルあたりのインデント幅(px)。キャンバス表示 (ErdTableView) と揃える。
-const STRUCT_INDENT_WIDTH = 10;
 
-const initTableSvg = (erdDocument: ErdDocument) => {
-  const tableViewModels = erdDocument.getTableViewModels();
-  const displayNameStyle = erdDocument.getDisplayNameStyle();
-
-  const tableElements = tableViewModels.map(tableView => {
-    const tableModel = tableView.tableModel;
-    const allColumns = erdDocument.toAllColumnsWithStruct(tableModel);
-    const tableName = displayNameStyle.displayName(tableModel.physicalName, tableModel.logicalName);
-
+const initTableSvg = (erdDocument: ErdDocument, portableDocument: PortableDocument) => {
+  const portableTables = new Map(portableDocument.tables.map(table => [table.id, table]));
+  const tableElements = erdDocument.getTableViewModels().map(tableView => {
     const tableDom = document.getElementById(tableView.tableId);
-    if (tableDom == null) {
+    const portableTable = portableTables.get(tableView.tableId);
+    if ((tableDom == null) || (portableTable == null)) {
       return null;
     }
 
-    const tableX = tableView.corner.left;
-    const tableY = tableView.corner.top;
-    const tableWidth = tableDom.offsetWidth;
-    const tableHeight = tableDom.offsetHeight;
-    const tableLocation = { minX: tableX, minY: tableY, maxX: tableX + tableWidth, maxY: tableY + tableHeight };
-
-    const { childRelations } = erdDocument.findRelatedRelations(tableView.tableId);
-    const fkColumnIds = new Set(childRelations.flatMap(relation =>
-      relation.relationModel.relationPairs.map(pair => pair.childColumnModelId)
-    ));
-
-    const tableHeaderDom = tableDom.querySelector("table")?.parentElement?.previousElementSibling as HTMLElement | null;
-    const headerHeight = tableHeaderDom ? tableHeaderDom.offsetHeight : FALLBACK_HEADER_H;
-
-    const tableTrDom = tableDom.querySelectorAll("tr");
-    const rowHeightById = initRowHeightById(tableTrDom);
-
-    const cellDoms = (tableTrDom.length > 0) ? tableTrDom[0].querySelectorAll("td") : null;
-    const pkColumnWidth = (cellDoms && (cellDoms.length >= 1)) ? cellDoms[0].offsetWidth : 20;
-    const fkColumnWidth = (cellDoms && (cellDoms.length >= 2)) ? cellDoms[1].offsetWidth : 20;
-    const nameColumnWidth = (cellDoms && (cellDoms.length >= 3)) ? cellDoms[2].offsetWidth : 100;
-    const typeColumnWidth = (cellDoms && (cellDoms.length >= 4)) ? cellDoms[3].offsetWidth : 80;
-
-    const columnRowContext: ColumnRowContext = {
-      erdDocument, displayNameStyle, tableModel, tableWidth, fkColumnIds,
-      pkColumnWidth, fkColumnWidth, nameColumnWidth, typeColumnWidth
-    };
-
-    const columnRows = expandColumnRows(erdDocument, allColumns);
-    const visibleColumnRows = columnRows.filter(row => isColumnRowVisible(erdDocument, tableModel, row));
-
-    const { svgText: svgColumns } = visibleColumnRows.reduce((acc, { columnModel, rowId, nestCount }) => {
-      const columnRowHeight = rowHeightById.get(rowId) ?? FALLBACK_ROW_H;
-      const textY = acc.height + columnRowHeight * 0.68;
-      const separator = (acc.svgText === "") ? ""
-        : `<line x1="1" y1="${acc.height}" x2="${tableWidth - 1}" y2="${acc.height}" stroke="#e0e0e0" stroke-width="0.5"/>`;
-
-      const rowSvgText = ColumnModel.isStructColumn(columnModel)
-        ? initStructColumnSvgRow(columnModel, columnRowContext, textY, nestCount)
-        : initColumnSvgRow(columnModel, columnRowContext, textY, nestCount);
-      if (rowSvgText == null) {
-        return acc;
-      }
-
-      return { svgText: acc.svgText + separator + rowSvgText, height: acc.height + columnRowHeight };
-    }, { svgText: "", height: headerHeight });
-
-    const bgHex = tableView.headerColor.background.toHex();
-    const fgHex = tableView.headerColor.foreground.toHex();
-
-    const svgTable = [
-      `<g data-model-id="${tableView.tableId}" transform="translate(${tableX}, ${tableY})">`,
-      `<rect width="${tableWidth}" height="${tableHeight}" rx="${BORDER_RADIUS}" fill="#FDFDFD"/>`,
-      `<clipPath id="clip-hdr-${tableView.tableId}">`,
-      `<rect width="${tableWidth}" height="${headerHeight}" rx="${BORDER_RADIUS}"/>`,
-      `</clipPath>`,
-      `<rect width="${tableWidth}" height="${headerHeight}" fill="${bgHex}" clip-path="url(#clip-hdr-${tableView.tableId})"/>`,
-      `<rect x="0" y="${headerHeight - BORDER_RADIUS}" width="${tableWidth}" height="${BORDER_RADIUS}" fill="${bgHex}"/>`,
-      `<text x="${COL_PAD}" y="${headerHeight * 0.68}" fill="${fgHex}" `,
-      `font-size="${HEADER_FONT}" font-weight="600" font-family="sans-serif">${escapeSvg(tableName)}</text>`,
-      `<line x1="0" y1="${headerHeight}" x2="${tableWidth}" y2="${headerHeight}" stroke="#000" stroke-width="0.5"/>`,
-      svgColumns,
-      `<rect width="${tableWidth}" height="${tableHeight}" rx="${BORDER_RADIUS}" fill="none" stroke="#000" stroke-width="1.5"/>`,
-      `</g>`
-    ].join("");
-
-    return { svgTable, tableLocation };
+    return initOneTableSvg(erdDocument, tableView, portableTable, tableDom);
   }).filter(item => item != null);
 
   return tableElements.reduce((acc, { svgTable, tableLocation }) => {
@@ -183,154 +157,230 @@ const initTableSvg = (erdDocument: ErdDocument) => {
   }, { svgTables: [] as string[], location: INIT_LOCATION });
 };
 
-// 描画された <tr> の実高さを、行の rowId をキーに引けるようにする。
-// columnRows の配列位置と実際の <tr> 数は、共有モデル欠損などで描画がスキップされた行がある場合にずれるため、
-// 配列位置ではなく rowId で対応付ける。
-const initRowHeightById = (tableTrDom: NodeListOf<HTMLTableRowElement>): Map<string, number> => {
-  const rowHeightEntries = Array.from(tableTrDom)
-    .map((rowDom): readonly [string, number] | null => {
-      const rowId = rowDom.getAttribute("data-column-id");
-      return (rowId != null) ? [rowId, rowDom.offsetHeight] : null;
-    })
-    .filter((rowHeightEntry): rowHeightEntry is readonly [string, number] => (rowHeightEntry != null));
-
-  return new Map(rowHeightEntries);
-};
-
-const initStructColumnSvgRow = (
-  columnModel: StructColumnModel, context: ColumnRowContext, textY: number, nestCount: number
+const initOneTableSvg = (
+  erdDocument: ErdDocument, tableView: TableViewModel, portableTable: PortableTable, tableDom: HTMLElement
 ) => {
-  const { erdDocument, displayNameStyle, pkColumnWidth, fkColumnWidth, nameColumnWidth, typeColumnWidth } = context;
+  const tableModel = tableView.tableModel;
+  const tableX = tableView.corner.left;
+  const tableY = tableView.corner.top;
+  const tableWidth = tableDom.offsetWidth;
+  const tableHeight = tableDom.offsetHeight;
+  const tableLocation = { minX: tableX, minY: tableY, maxX: tableX + tableWidth, maxY: tableY + tableHeight };
 
-  const structColumnShareModel = erdDocument.findStructColumnShareModel(columnModel.structShareModelId);
-  if (structColumnShareModel == null) {
-    return null;
-  }
+  const layout = measureTableLayout(tableDom, tableModel.uniqueKeysModels.length > 0);
 
-  const overrideName = overrideColumnName(columnModel, structColumnShareModel);
-  const columnName = displayNameStyle.displayName(overrideName.physicalName, overrideName.logicalName);
-  const columnType = structColumnShareModel.simpleColumnType();
-  const indentWidth = nestCount * STRUCT_INDENT_WIDTH;
+  const displayStyle = erdDocument.getDisplayColumnStyle();
+  const allColumns = displayStyle.equals(DisplayColumnStyle.NONE) ? [] : erdDocument.toAllColumnsWithStruct(tableModel);
+  const columnRows = expandColumnRows(erdDocument, allColumns)
+    .filter(row => isColumnRowVisible(erdDocument, tableModel, row))
+    .map(row => portableData.columnRow(erdDocument, tableModel, row))
+    .filter(row => row != null);
 
-  let xOffset = COL_PAD;
-  xOffset += pkColumnWidth;
-  xOffset += fkColumnWidth;
+  const { svgText: svgColumns } = columnRows.reduce((acc, columnRow) => {
+    const rowBox = layout.rowBoxes.get(columnRow.rowId) ?? { top: acc.nextTop, height: FALLBACK_ROW_H };
+    const separator = (acc.svgText === "") ? ""
+      : `<line class="erd-row-line" x1="1" y1="${rowBox.top}" x2="${tableWidth - 1}" y2="${rowBox.top}" stroke-width="0.5"/>`;
+    const rowSvgText = initColumnSvgRow(columnRow, layout, rowBox, tableWidth);
 
-  const nameEl = `<text x="${xOffset + indentWidth}" y="${textY}" fill="#333" font-size="${FONT_SIZE}" ` +
-    `font-family="sans-serif">${escapeSvg(columnName)}</text>`;
-  xOffset += nameColumnWidth;
+    return { svgText: acc.svgText + separator + rowSvgText, nextTop: rowBox.top + rowBox.height };
+  }, { svgText: "", nextTop: layout.headerHeight });
 
-  const typeEl = `<text x="${xOffset + indentWidth}" y="${textY}" fill="#666" font-size="11" ` +
-    `font-family="sans-serif">${escapeSvg(columnType)}</text>`;
-  xOffset += typeColumnWidth;
+  const headerHeight = layout.headerHeight;
+  const colorStyle = [
+    portableTheme.colorVariables("bg", portableTable.background),
+    portableTheme.colorVariables("fg", portableTable.foreground)
+  ].join(";");
+  const headerTitle = initSvgTitle(portableTable.description);
 
-  const optEl = (columnModel.notNull === false) ? ""
-    : `<text x="${xOffset}" y="${textY}" fill="#888" font-size="11" font-family="sans-serif">NN</text>`;
+  const svgTable = [
+    `<g data-model-id="${tableView.tableId}" class="erd-themed" style="${colorStyle}" `,
+    `transform="translate(${tableX}, ${tableY})">`,
+    `<rect class="erd-table-body" width="${tableWidth}" height="${tableHeight}" rx="${BORDER_RADIUS}"/>`,
+    `<clipPath id="clip-hdr-${tableView.tableId}">`,
+    `<rect width="${tableWidth}" height="${headerHeight}" rx="${BORDER_RADIUS}"/>`,
+    `</clipPath>`,
+    `<g>${headerTitle}`,
+    `<rect class="erd-header-background" width="${tableWidth}" height="${headerHeight}" `,
+    `clip-path="url(#clip-hdr-${tableView.tableId})"/>`,
+    `<rect class="erd-header-background" x="0" y="${headerHeight - BORDER_RADIUS}" `,
+    `width="${tableWidth}" height="${BORDER_RADIUS}"/>`,
+    `<text class="erd-header-text" x="${COL_PAD}" y="${headerHeight * 0.68}" `,
+    `font-size="${layout.headerFont.size}" font-weight="${layout.headerFont.weight}" font-family="sans-serif">`,
+    `${escapeSvg(portableTable.name)}</text>`,
+    `</g>`,
+    `<line class="erd-header-line" x1="0" y1="${headerHeight}" x2="${tableWidth}" y2="${headerHeight}" stroke-width="0.5"/>`,
+    svgColumns,
+    `<rect class="erd-table-border" width="${tableWidth}" height="${tableHeight}" rx="${BORDER_RADIUS}" stroke-width="1.5"/>`,
+    `</g>`
+  ].join("");
 
-  return nameEl + typeEl + optEl;
+  return { svgTable, tableLocation };
 };
 
-type ColumnRowContext = {
-  erdDocument: ErdDocument,
-  displayNameStyle: DisplayNameStyle,
-  tableModel: TableModel,
-  tableWidth: number,
-  fkColumnIds: Set<string>,
-  pkColumnWidth: number,
-  fkColumnWidth: number,
-  nameColumnWidth: number,
-  typeColumnWidth: number
+type RowBox = { top: number, height: number };
+
+type TableLayout = {
+  headerHeight: number,
+  headerFont: { size: number, weight: string },
+  rowBoxes: Map<string, RowBox>,
+  columnFontSize: number,
+  attributeFontSize: number,
+  primaryCenterX: number,
+  foreignCenterX: number,
+  nameX: number,
+  typeX: number,
+  optionCenterX: number,
+  uniqueKeyCenterXs: readonly number[],
+  indexCenterXs: readonly number[]
 };
 
-const initColumnSvgRow = (
-  columnModel: SimpleColumnModel, context: ColumnRowContext, textY: number, nestCount: number
+// 描画済みのキャンバスから位置と文字サイズを測り、書き出し後の見た目をキャンバスに揃える。
+// キャンバスはズーム中でも書き出せるため、画面上の寸法はテーブルの論理幅との比で論理座標へ戻す。
+const measureTableLayout = (tableDom: HTMLElement, hasUniqueKeys: boolean): TableLayout => {
+  const tableRect = tableDom.getBoundingClientRect();
+  const ratio = (tableRect.width > 0) ? (tableDom.offsetWidth / tableRect.width) : 1;
+  const toLocalX = (screenX: number) => { return (screenX - tableRect.left) * ratio; };
+  const toLocalY = (screenY: number) => { return (screenY - tableRect.top) * ratio; };
+
+  const headerDom = tableDom.firstElementChild as HTMLElement | null;
+  const headerHeight = (headerDom != null) ? headerDom.offsetHeight : FALLBACK_HEADER_H;
+  const headerStyle = (headerDom != null) ? window.getComputedStyle(headerDom) : null;
+  const headerFont = {
+    size: (headerStyle != null) ? parseFloat(headerStyle.fontSize) : 13,
+    weight: (headerStyle != null) ? headerStyle.fontWeight : "400"
+  };
+
+  const rowDoms = Array.from(tableDom.querySelectorAll<HTMLTableRowElement>("tr[data-column-id]"));
+  const rowBoxEntries = rowDoms.map((rowDom): readonly [string, RowBox] => {
+    const rowRect = rowDom.getBoundingClientRect();
+    const rowId = rowDom.getAttribute("data-column-id") ?? "";
+    return [rowId, { top: toLocalY(rowRect.top), height: rowRect.height * ratio }];
+  });
+
+  const cells = (rowDoms.length > 0) ? Array.from(rowDoms[0].cells) : [];
+  const cellCenterX = (cell: HTMLElement | undefined, fallback: number) => {
+    if (cell == null) {
+      return fallback;
+    }
+    const cellRect = cell.getBoundingClientRect();
+    return toLocalX(cellRect.left + cellRect.width / 2);
+  };
+  const cellContentX = (cell: HTMLElement | undefined, fallback: number) => {
+    if (cell == null) {
+      return fallback;
+    }
+    const paddingLeft = parseFloat(window.getComputedStyle(cell).paddingLeft) || 0;
+    return toLocalX(cell.getBoundingClientRect().left) + paddingLeft;
+  };
+  const markerCenterXs = (cell: HTMLElement | undefined) => {
+    if (cell == null) {
+      return [];
+    }
+    const markerItems = Array.from(cell.querySelectorAll<HTMLElement>(":scope > div > div"));
+    return markerItems.map(markerItem => cellCenterX(markerItem, 0));
+  };
+
+  const nameCell = cells[2];
+  const typeCell = cells[3];
+  const columnFontSize = (nameCell != null) ? parseFloat(window.getComputedStyle(nameCell).fontSize) : 12;
+  const attributeFontSize = (typeCell != null) ? parseFloat(window.getComputedStyle(typeCell).fontSize) : 11;
+
+  // マーカー列はユニークキー・インデックスがあるときだけ、この順に並ぶ
+  const markerCells = cells.slice(5);
+  const uniqueKeyCell = hasUniqueKeys ? markerCells[0] : undefined;
+  const indexCell = hasUniqueKeys ? markerCells[1] : markerCells[0];
+
+  return {
+    headerHeight,
+    headerFont,
+    rowBoxes: new Map(rowBoxEntries),
+    columnFontSize,
+    attributeFontSize,
+    primaryCenterX: cellCenterX(cells[0], COL_PAD + 10),
+    foreignCenterX: cellCenterX(cells[1], COL_PAD + 30),
+    nameX: cellContentX(nameCell, COL_PAD + 40),
+    typeX: cellContentX(typeCell, COL_PAD + 140),
+    optionCenterX: cellCenterX(cells[4], COL_PAD + 240),
+    uniqueKeyCenterXs: markerCenterXs(uniqueKeyCell),
+    indexCenterXs: markerCenterXs(indexCell)
+  };
+};
+
+const initColumnSvgRow = (columnRow: PortableColumnRow, layout: TableLayout, rowBox: RowBox, tableWidth: number) => {
+  const textY = rowBox.top + rowBox.height * 0.68;
+  const indentWidth = columnRow.indentWidth;
+  const textClass = `erd-key-text-${columnRow.keyKind}`;
+  const columnFont = `font-size="${layout.columnFontSize}" font-family="sans-serif"`;
+  const attributeFont = `font-size="${layout.attributeFontSize}" font-family="sans-serif"`;
+  const primaryKey = (columnRow.keyKind === "primary") || (columnRow.keyKind === "primaryForeign");
+  const foreignKey = (columnRow.keyKind === "foreign") || (columnRow.keyKind === "primaryForeign");
+
+  const keyMarks = [
+    primaryKey ? initKeyMark("PK", layout.primaryCenterX, textY, "erd-key-text-primary") : "",
+    foreignKey ? initKeyMark("FK", layout.foreignCenterX, textY, "erd-key-text-foreign") : ""
+  ].join("");
+
+  const nameText = `<text class="${textClass}" x="${layout.nameX + indentWidth}" y="${textY}" ${columnFont}>`
+    + `${initSvgTitle(columnRow.description)}${escapeSvg(columnRow.name)}</text>`;
+  const typeText = `<text class="${textClass}" x="${layout.typeX + indentWidth}" y="${textY}" ${attributeFont}>`
+    + `${escapeSvg(columnRow.columnType)}</text>`;
+  const optionText = (columnRow.option === "") ? ""
+    : `<text class="${textClass}" x="${layout.optionCenterX}" y="${textY}" text-anchor="middle" ${attributeFont}>`
+    + `${escapeSvg(columnRow.option)}</text>`;
+  const uniqueKeyMarks = initKeyNameMarks(columnRow.uniqueKeyNames, layout.uniqueKeyCenterXs, "+", textY, textClass);
+  const indexMarks = initKeyNameMarks(columnRow.indexNames, layout.indexCenterXs, "*", textY, textClass);
+
+  return [
+    `<g data-column-id="${escapeSvg(columnRow.rowId)}">`,
+    `<rect class="erd-row-background" x="1" y="${rowBox.top}" width="${tableWidth - 2}" height="${rowBox.height}"/>`,
+    keyMarks, nameText, typeText, optionText, uniqueKeyMarks, indexMarks,
+    `</g>`
+  ].join("");
+};
+
+const initKeyMark = (label: string, centerX: number, textY: number, textClass: string) => {
+  return `<text class="${textClass}" x="${centerX}" y="${textY}" text-anchor="middle" font-size="10" `
+    + `font-family="monospace">${label}</text>`;
+};
+
+const initKeyNameMarks = (
+  keyNames: readonly (string | null)[], centerXs: readonly number[], marker: string, textY: number, textClass: string
 ) => {
-  const {
-    erdDocument, displayNameStyle, tableModel, fkColumnIds,
-    pkColumnWidth, fkColumnWidth, nameColumnWidth, typeColumnWidth
-  } = context;
+  return keyNames.map((keyName, index) => {
+    const centerX = (index < centerXs.length) ? centerXs[index] : null;
+    if ((keyName == null) || (centerX == null)) {
+      return "";
+    }
 
-  const shareModel = erdDocument.findColumnShareModel(columnModel.columnShareModelId);
-  if (shareModel == null) {
-    return null;
-  }
-
-  const { physicalName, logicalName } = overrideColumnName(columnModel, shareModel);
-  const columnName = displayNameStyle.displayName(physicalName, logicalName);
-  const inRelation = erdDocument.inChildRelation(tableModel.tableModelId, columnModel.columnModelId);
-  const columnType = shareModel.specifiedColumnType(inRelation);
-  const indentWidth = nestCount * STRUCT_INDENT_WIDTH;
-
-  let xOffset = COL_PAD;
-  const pkIcon = (columnModel.primaryKey === false) ? ""
-    : `<text x="${xOffset + 2}" y="${textY}" fill="#90292F" font-size="10" font-family="monospace">PK</text>`;
-  xOffset += pkColumnWidth;
-
-  const fkIcon = (fkColumnIds.has(columnModel.columnModelId) === false) ? ""
-    : `<text x="${xOffset + 2}" y="${textY}" fill="#212490" font-size="10" font-family="monospace">FK</text>`;
-  xOffset += fkColumnWidth;
-
-  const nameColor = columnModel.primaryKey ? "#90292F" : (
-    (fkColumnIds.has(columnModel.columnModelId) ? "#212490" : "#333")
-  );
-  const nameEl = `<text x="${xOffset + indentWidth}" y="${textY}" fill="${nameColor}" font-size="${FONT_SIZE}" ` +
-    `font-family="sans-serif">${escapeSvg(columnName)}</text>`;
-  xOffset += nameColumnWidth;
-
-  const typeEl = `<text x="${xOffset + indentWidth}" y="${textY}" fill="#666" font-size="11" ` +
-    `font-family="sans-serif">${escapeSvg(columnType)}</text>`;
-  xOffset += typeColumnWidth;
-
-  const options = [(columnModel.notNull ? "NN" : null), (columnModel.unique ? "U" : null)]
-    .filter(option => option !== null);
-  const optEl = (options.length === 0) ? ""
-    : `<text x="${xOffset}" y="${textY}" fill="#888" font-size="11" font-family="sans-serif">` +
-    `${escapeSvg(options.join(", "))}</text>`;
-
-  return pkIcon + fkIcon + nameEl + typeEl + optEl;
+    return `<text class="${textClass}" x="${centerX}" y="${textY}" text-anchor="middle" font-size="11" `
+      + `font-family="sans-serif">${initSvgTitle(keyName)}${marker}</text>`;
+  }).join("");
 };
 
-const initMemoSvg = (erdDocument: ErdDocument) => {
+const initSvgTitle = (description: string) => {
+  return (description !== "") ? `<title>${escapeSvg(description)}</title>` : "";
+};
+
+const initMemoSvg = (erdDocument: ErdDocument, portableDocument: PortableDocument) => {
   const { frontMemos, backMemos } = erdDocument.getMemoViewModels();
+  const memoColors = new Map(portableDocument.memos.map(memo => [memo.id, memo]));
 
   const memoElements = [...backMemos, ...frontMemos].map(memoView => {
     const rect = memoView.rectangleViewModel;
     const memoX = rect.positionX;
     const memoY = rect.positionY;
 
-    const horizontalAlign = memoView.horizontalAlign;
-    const { textAnchor, textX } = (horizontalAlign === "center") ? { textAnchor: "middle", textX: rect.width / 2 } : (
-      (horizontalAlign === "end") ? { textAnchor: "end", textX: rect.width - 10 } : { textAnchor: "start", textX: 10 }
-    );
-
-    const memoLines = memoView.memo.split("\n");
-    const fontSize = memoView.fontSize;
-    const lineHeight = fontSize * 1.4;
-    const totalTextH = memoLines.length * lineHeight;
-    const verticalAlign = memoView.verticalAlign;
-    const startY = (verticalAlign === "center") ? ((rect.height - totalTextH) / 2 + lineHeight) : (
-      (verticalAlign === "start") ? lineHeight : (rect.height - totalTextH + lineHeight)
-    );
-
-    const bgHex = memoView.backgroundColor.toHex();
-    const fgHex = memoView.foregroundColor.toHex();
-
-    const textElements = memoLines.map((memoLine, index) => {
-      const attributes = [
-        `x="${textX}"`,
-        `y="${startY + index * lineHeight}"`,
-        `fill="${fgHex}"`,
-        `font-size="${fontSize}"`,
-        `font-family="sans-serif"`,
-        `text-anchor="${textAnchor}"`
-      ];
-
-      return `<text ${attributes.join(" ")}>${escapeSvg(memoLine)}</text>`;
-    });
+    const textElements = initMemoTextSvg(memoView);
+    const memoColor = memoColors.get(memoView.memoId);
+    const colorStyle = (memoColor == null) ? "" : [
+      portableTheme.colorVariables("bg", memoColor.background),
+      portableTheme.colorVariables("fg", memoColor.foreground)
+    ].join(";");
 
     const memoSvg = [
-      `<g data-model-id="${memoView.memoId}" transform="translate(${memoX}, ${memoY})">`,
-      `<rect width="${rect.width}" height="${rect.height}" fill="${bgHex}" rx="2"/>`,
+      `<g data-model-id="${memoView.memoId}" class="erd-themed" style="${colorStyle}" `,
+      `transform="translate(${memoX}, ${memoY})">`,
+      `<rect class="erd-memo-background" width="${rect.width}" height="${rect.height}" rx="2"/>`,
       textElements.join("\n"),
       `</g>`
     ].join("");
@@ -339,7 +389,7 @@ const initMemoSvg = (erdDocument: ErdDocument) => {
       minX: memoX, minY: memoY, maxX: memoX + rect.width, maxY: memoY + rect.height
     };
 
-    return { memoSvg, memoLocation }
+    return { memoSvg, memoLocation };
   });
 
   return memoElements.reduce((acc, { memoSvg, memoLocation }) => {
@@ -352,6 +402,66 @@ const initMemoSvg = (erdDocument: ErdDocument) => {
 
     return { svgMemos: [...acc.svgMemos, memoSvg], location: nextLocation };
   }, { svgMemos: [] as string[], location: INIT_LOCATION });
+};
+
+// メモの文字サイズはキャンバスの基準文字サイズに対する相対値 (em) のため、描画済みの行から位置と実寸を測る
+const initMemoTextSvg = (memoView: MemoViewModel) => {
+  const rect = memoView.rectangleViewModel;
+  const horizontalAlign = memoView.horizontalAlign;
+  const { textAnchor, textX } = (horizontalAlign === "center") ? { textAnchor: "middle", textX: rect.width / 2 } : (
+    (horizontalAlign === "end") ? { textAnchor: "end", textX: rect.width - 10 } : { textAnchor: "start", textX: 10 }
+  );
+
+  const memoLines = memoView.memo.split("\n");
+  const lineBoxes = measureMemoLines(memoView);
+
+  return memoLines.map((memoLine, index) => {
+    const lineBox = (index < lineBoxes.length) ? lineBoxes[index] : fallbackMemoLine(memoView, memoLines.length, index);
+    const attributes = [
+      `class="erd-memo-text"`,
+      `x="${textX}"`,
+      `y="${lineBox.baseline}"`,
+      `font-size="${lineBox.fontSize}"`,
+      `font-family="sans-serif"`,
+      `text-anchor="${textAnchor}"`
+    ];
+
+    return `<text ${attributes.join(" ")}>${escapeSvg(memoLine)}</text>`;
+  });
+};
+
+type MemoLineBox = { baseline: number, fontSize: number };
+
+const measureMemoLines = (memoView: MemoViewModel): MemoLineBox[] => {
+  const memoDom = document.getElementById(memoView.memoId);
+  if (memoDom == null) {
+    return [];
+  }
+
+  const memoRect = memoDom.getBoundingClientRect();
+  const ratio = (memoRect.width > 0) ? (memoView.rectangleViewModel.width / memoRect.width) : 1;
+  const lineDoms = Array.from(memoDom.querySelectorAll<HTMLElement>("span"));
+
+  return lineDoms.map(lineDom => {
+    const fontSize = parseFloat(window.getComputedStyle(lineDom).fontSize);
+    const lineTop = (lineDom.getBoundingClientRect().top - memoRect.top) * ratio;
+    return { baseline: lineTop + fontSize * MEMO_BASELINE_RATIO, fontSize };
+  });
+};
+
+// 行高 1.0 で描画されるため、行の上端から文字サイズの約 8 割下がベースラインになる
+const MEMO_BASELINE_RATIO = 0.82;
+
+const fallbackMemoLine = (memoView: MemoViewModel, lineCount: number, index: number): MemoLineBox => {
+  const rect = memoView.rectangleViewModel;
+  const fontSize = memoView.fontSize * 1.6;
+  const totalTextH = lineCount * fontSize;
+  const verticalAlign = memoView.verticalAlign;
+  const startY = (verticalAlign === "center") ? ((rect.height - totalTextH) / 2) : (
+    (verticalAlign === "start") ? 10 : (rect.height - totalTextH - 10)
+  );
+
+  return { baseline: startY + index * fontSize + fontSize * MEMO_BASELINE_RATIO, fontSize };
 };
 
 const INIT_LOCATION = {
@@ -374,64 +484,81 @@ const calculateViewBox = (tableLocation: ViewBoxLocation, memoLocation: ViewBoxL
   return { x: minX - padding, y: minY - padding, width: maxX - minX + padding * 2, height: maxY - minY + padding * 2 };
 };
 
-
-const initRelationLineSvg = (erdCanvas: HTMLElement) => {
+const initRelationLineSvg = (erdCanvas: HTMLElement, portableDocument: PortableDocument) => {
   const renderedSvg = erdCanvas.querySelector("svg");
   if (renderedSvg == null) {
     return { svgRelationLines: [], edgeDefinition: "" };
   }
 
-  const defs = renderedSvg.querySelector("defs");
-  const edgeDefinition = defs ? defs.innerHTML : "";
+  const definitions = renderedSvg.querySelector("defs")?.cloneNode(true) as Element | undefined;
+  if (definitions != null) {
+    portableTheme.themeMarkerDefinitions(definitions);
+  }
+  const edgeDefinition = (definitions != null) ? definitions.innerHTML : "";
 
-  const relationElements = Array.from(renderedSvg.querySelectorAll("g[data-erd-relation-parent-table-id]"));
-  const relations = relationElements.map(element => {
-    return element.outerHTML + "\n";
-  })
+  const relations = new Map(portableDocument.relations.map(relation => [relation.id, relation]));
+  const relationElements = Array.from(renderedSvg.querySelectorAll("g[data-erd-relation-id]"));
+  const svgRelationLines = relationElements.map(element => {
+    const clonedElement = element.cloneNode(true) as SVGElement;
+    const relation = relations.get(clonedElement.getAttribute("data-erd-relation-id") ?? "");
+    if (relation != null) {
+      portableTheme.themeRelationGroup(clonedElement, relation);
+    }
 
-  return { svgRelationLines: relations, edgeDefinition };
+    return clonedElement.outerHTML + "\n";
+  });
+
+  return { svgRelationLines, edgeDefinition };
 };
 
-const initRelationLabelSvg = (erdCanvas: HTMLElement) => {
-  const labelElements = Array.from(erdCanvas.querySelectorAll("div[data-erd-relation-parent-table-id]"));
+const initRelationLabelSvg = (erdCanvas: HTMLElement, portableDocument: PortableDocument) => {
+  const relations = new Map(portableDocument.relations.map(relation => [relation.id, relation]));
+  const labelElements = Array.from(
+    erdCanvas.querySelectorAll<HTMLElement>("div[data-erd-relation-parent-table-id][data-entity-id]")
+  );
 
-  return labelElements.map(element => {
-    const htmlElement = element as HTMLElement;
-    const parent = htmlElement.getAttribute("data-erd-relation-parent-table-id") ?? "";
-    const child = htmlElement.getAttribute("data-erd-relation-child-table-id") ?? "";
-    const text = htmlElement.textContent;
-    if (!text) {
+  return labelElements.map(labelElement => {
+    const relation = relations.get(labelElement.getAttribute("data-entity-id") ?? "");
+    const text = labelElement.textContent;
+    if ((relation == null) || (text === "")) {
       return "";
     }
 
-    const style = htmlElement.style;
-    const labelX = parseFloat(style.left) || 0;
-    const labelY = parseFloat(style.top) || 0;
-    const fontSize = parseFloat(window.getComputedStyle(htmlElement).fontSize) || 13;
-    const color = style.color || "rgba(60,60,60,0.95)";
-    const fontWeight = style.fontWeight || "400";
-    const fontStyle = style.fontStyle === "italic" ? "italic" : "normal";
-    const decoration = style.textDecoration?.includes("line-through") ? "line-through" : "none";
-
-    const attributes = [
-      `data-erd-relation-parent-table-id="${escapeSvg(parent)}"`,
-      `data-erd-relation-child-table-id="${escapeSvg(child)}"`,
-      `x="${labelX}"`,
-      `y="${labelY + fontSize}"`,
-      `fill="${color}"`,
-      `font-size="${fontSize}"`,
-      `font-weight="${fontWeight}"`,
-      `font-style="${fontStyle}"`,
-      `font-family="sans-serif"`,
-      `text-decoration="${decoration}"`
-    ];
-
-    return `<text ${attributes.join(" ")}>${escapeSvg(text)}</text>`;
+    return initOneLabelSvg(labelElement, relation, text);
   });
 };
 
+const initOneLabelSvg = (labelElement: HTMLElement, relation: PortableRelation, text: string) => {
+  const style = labelElement.style;
+  const labelX = parseFloat(style.left) || 0;
+  const labelY = parseFloat(style.top) || 0;
+  const fontSize = parseFloat(window.getComputedStyle(labelElement).fontSize) || 13;
+  const fontWeight = style.fontWeight || "400";
+  const fontStyle = (style.fontStyle === "italic") ? "italic" : "normal";
+  const decoration = style.textDecoration.includes("line-through") ? "line-through" : "none";
+  const parent = labelElement.getAttribute("data-erd-relation-parent-table-id") ?? "";
+  const child = labelElement.getAttribute("data-erd-relation-child-table-id") ?? "";
+
+  const attributes = [
+    `class="erd-label-text erd-themed"`,
+    `style="${portableTheme.colorVariables("fg", relation.label)}"`,
+    `data-erd-relation-parent-table-id="${escapeSvg(parent)}"`,
+    `data-erd-relation-child-table-id="${escapeSvg(child)}"`,
+    `x="${labelX}"`,
+    `y="${labelY + fontSize}"`,
+    `font-size="${fontSize}"`,
+    `font-weight="${fontWeight}"`,
+    `font-style="${fontStyle}"`,
+    `font-family="sans-serif"`,
+    `text-decoration="${decoration}"`
+  ];
+
+  return `<text ${attributes.join(" ")}>${escapeSvg(text)}</text>`;
+};
+
 const initPortableFunction = (
-  erdDocument: ErdDocument, viewBox: { x: number, y: number, width: number, height: number }
+  erdDocument: ErdDocument, viewBox: { x: number, y: number, width: number, height: number },
+  portableDocument: PortableDocument
 ) => {
 
   const serializedPerspectives = serializePerspective(erdDocument);
@@ -441,24 +568,35 @@ const initPortableFunction = (
     var svg = document.documentElement;
     var content = document.getElementById('erd-content');
     var overlay = document.getElementById('ui-overlay');
+    var popupOverlay = document.getElementById('popup-overlay');
+    var popupLayer = document.getElementById('popup-layer');
     var perspectiveSelect = document.getElementById('perspective-select');
     var zoomDisp = document.getElementById('zoom-display');
-    var PERSPECTIVES = ${escapeCdata(JSON.stringify(serializedPerspectives))};
+    var PERSPECTIVES = ${portableViewer.scriptJson(serializedPerspectives)};
+    var DOCUMENT = ${portableViewer.scriptJson(portableDocument)};
+    var CLICK_TOLERANCE = 4;
+    var TOOLBAR_HEIGHT = 50;
 
     var vbX = ${viewBox.x}, vbY = ${viewBox.y}, vbW = ${viewBox.width}, vbH = ${viewBox.height};
     var curVbX = vbX, curVbY = vbY, curVbW = vbW, curVbH = vbH;
+    var selection = null;
+
+    erdInitTheme(svg, document.getElementById('theme-select'));
 
     var idSets = {};
     PERSPECTIVES.forEach(function(p) {
       var s = {}; p.ids.forEach(function(id) { s[id] = true; }); idSets[p.id] = s;
     });
 
+    function currentScale() {
+      return (window.innerWidth || 800) / curVbW;
+    }
+
     function updateViewBox() {
       svg.setAttribute('viewBox', curVbX + ' ' + curVbY + ' ' + curVbW + ' ' + curVbH);
-      var sw = window.innerWidth || 800;
-      var pct = Math.round((sw / curVbW) * 100);
-      zoomDisp.textContent = pct + '%';
+      zoomDisp.textContent = Math.round(currentScale() * 100) + '%';
       positionOverlay();
+      if (selection != null) { selection.refresh(); }
     }
 
     function matchAspect() {
@@ -477,20 +615,29 @@ const initPortableFunction = (
       }
     }
 
+    // ツールバーとポップアップは画面座標で描くため、viewBox の変化を打ち消すよう拡大して重ねる
     function positionOverlay() {
       var sw = window.innerWidth || 800;
+      var sh = window.innerHeight || 600;
       var s = curVbW / sw;
-      var tbScreenH = 50;
       overlay.setAttribute('x', curVbX);
       overlay.setAttribute('y', curVbY);
       overlay.setAttribute('width', curVbW);
-      overlay.setAttribute('height', tbScreenH * s);
+      overlay.setAttribute('height', TOOLBAR_HEIGHT * s);
       var tb = document.getElementById('toolbar');
       if (tb) {
         tb.style.transform = 'scale(' + s + ')';
         tb.style.transformOrigin = 'top left';
         tb.style.width = sw + 'px';
       }
+      popupOverlay.setAttribute('x', curVbX);
+      popupOverlay.setAttribute('y', curVbY);
+      popupOverlay.setAttribute('width', curVbW);
+      popupOverlay.setAttribute('height', curVbH);
+      popupLayer.style.transform = 'scale(' + s + ')';
+      popupLayer.style.transformOrigin = 'top left';
+      popupLayer.style.width = sw + 'px';
+      popupLayer.style.height = sh + 'px';
     }
     window.addEventListener('resize', function() { matchAspect(); updateViewBox(); });
 
@@ -526,15 +673,40 @@ const initPortableFunction = (
 
     fitAll();
 
-    var isPanning = false, panClientX, panClientY, panVbX, panVbY;
+    function toWorld(clientX, clientY) {
+      var pt = svg.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      var world = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: world.x, y: world.y };
+    }
+
+    function toClient(point) {
+      var pt = svg.createSVGPoint();
+      pt.x = point.x; pt.y = point.y;
+      var client = pt.matrixTransform(svg.getScreenCTM());
+      return { x: client.x, y: client.y };
+    }
+
+    selection = erdInitSelection({
+      data: DOCUMENT,
+      root: content,
+      layer: popupLayer,
+      scale: currentScale,
+      toWorld: toWorld,
+      toClient: toClient,
+      isVisible: function(element) { return element.getAttribute('visibility') !== 'hidden'; },
+      topInset: TOOLBAR_HEIGHT
+    });
+
+    var isPanning = false, panClientX, panClientY, panVbX, panVbY, downTarget = null;
 
     svg.addEventListener('mousedown', function(e) {
-      if (e.target.closest('#ui-overlay')) return;
+      if (e.target.closest('#ui-overlay') || e.target.closest('.erd-popup')) return;
       if (e.button !== 0) return;
       e.preventDefault();
       isPanning = true;
       panClientX = e.clientX; panClientY = e.clientY;
-      panVbX = curVbX; panVbY = curVbY;
+      panVbX = curVbX; panVbY = curVbY; downTarget = e.target;
       svg.style.cursor = 'grabbing';
     });
 
@@ -549,15 +721,17 @@ const initPortableFunction = (
       updateViewBox();
     });
 
-    svg.addEventListener('mouseup', function() { isPanning = false; svg.style.cursor = 'default'; });
-    svg.addEventListener('mouseleave', function() { isPanning = false; svg.style.cursor = 'default'; });
+    svg.addEventListener('mouseup', function(e) {
+      if (isPanning && (Math.hypot(e.clientX - panClientX, e.clientY - panClientY) <= CLICK_TOLERANCE)) {
+        selection.handleClick(downTarget, e.clientX, e.clientY);
+      }
+      isPanning = false; downTarget = null; svg.style.cursor = 'default';
+    });
+    svg.addEventListener('mouseleave', function() { isPanning = false; downTarget = null; svg.style.cursor = 'default'; });
 
     svg.addEventListener('wheel', function(e) {
       e.preventDefault();
-      var pt = svg.createSVGPoint();
-      pt.x = e.clientX; pt.y = e.clientY;
-      var ctm = svg.getScreenCTM().inverse();
-      var svgPt = pt.matrixTransform(ctm);
+      var svgPt = toWorld(e.clientX, e.clientY);
       var factor = e.deltaY > 0 ? 1.1 : 0.9;
       var sw = window.innerWidth || 800;
       var minVbW = sw / 50;
@@ -601,12 +775,15 @@ const initPortableFunction = (
       }
     }
 
-    perspectiveSelect.addEventListener('change', function() { applyPerspective(perspectiveSelect.value); fitAll(); });
+    perspectiveSelect.addEventListener('change', function() {
+      selection.clear(); applyPerspective(perspectiveSelect.value); fitAll();
+    });
 
     function perspectiveStep(delta) {
       var idx = perspectiveSelect.selectedIndex + delta;
       if (idx < 0 || idx >= perspectiveSelect.options.length) return;
       perspectiveSelect.selectedIndex = idx;
+      selection.clear();
       applyPerspective(perspectiveSelect.value);
       fitAll();
     }
@@ -616,36 +793,40 @@ const initPortableFunction = (
       var q = searchBox.value.toLowerCase().trim();
       var tables = document.getElementById('table-layer').querySelectorAll('[data-model-id]');
       for (var i = 0; i < tables.length; i++) {
-        var cls = tables[i].getAttribute('class') || '';
-        tables[i].setAttribute('class', cls.replace(/\\s*search-highlight/g, ''));
+        tables[i].classList.remove('search-highlight');
       }
       if (!q) return;
       for (var j = 0; j < tables.length; j++) {
-        var hdr = tables[j].querySelector('text');
+        var hdr = tables[j].querySelector('.erd-header-text');
         if (hdr && hdr.textContent.toLowerCase().indexOf(q) >= 0) {
-          var c2 = tables[j].getAttribute('class') || '';
-          tables[j].setAttribute('class', c2 + ' search-highlight');
+          tables[j].classList.add('search-highlight');
         }
       }
     });
 
     document.addEventListener('keydown', function(e) {
+      var active = document.activeElement;
+      var inControl = (active === perspectiveSelect) || (active === searchBox) || ((active != null) && (active.id === 'theme-select'));
       if (e.key === '0' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); fitAll(); }
       if (e.key === '=' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); zoom(0.8); }
       if (e.key === '-' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); zoom(1.25); }
       if (e.key === '/' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); searchBox.focus(); }
-      if (e.key === 'Escape') { searchBox.blur(); searchBox.value = ''; searchBox.dispatchEvent(new Event('input')); }
+      if (e.key === 'Escape') {
+        selection.clear();
+        searchBox.blur(); searchBox.value = ''; searchBox.dispatchEvent(new Event('input'));
+      }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        if (document.activeElement === perspectiveSelect || document.activeElement === searchBox) return;
+        if (inControl) return;
         e.preventDefault(); perspectiveStep(1);
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        if (document.activeElement === perspectiveSelect || document.activeElement === searchBox) return;
+        if (inControl) return;
         e.preventDefault(); perspectiveStep(-1);
       }
     });
   }`;
 };
 
-const escapeSvg = (text: string) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escapeSvg = (text: string) => {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+};

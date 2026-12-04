@@ -11,8 +11,8 @@ import RelationModel, { TableReferenceActionType } from "~/models/database/Relat
 import RelationViewModel from "~/models/RelationViewModel";
 import TableModel from "~/models/database/TableModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
-import { overrideColumnName } from "~/models/database/support";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
+import { tableNotation } from "~/features/canvas/tableNotation";
 
 type RelationSummaryCardProps = {
     relationView: RelationViewModel,
@@ -198,10 +198,7 @@ const toColumnDisplayName = (
         return "";
     }
 
-    const displayStyle = erdDocument.getDisplayNameStyle();
-    const columnName = overrideColumnName(columnModel, columnShare);
-
-    return displayStyle.displayName(columnName.physicalName, columnName.logicalName);
+    return tableNotation.columnName(erdDocument, columnModel, columnShare);
 };
 
 export default RelationSummaryCard;

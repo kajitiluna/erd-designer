@@ -35,15 +35,13 @@ import ErdDocument from "~/models/ErdDocument";
 import LineViewModel from "~/models/LineViewModel";
 import RelationViewModel from "~/models/RelationViewModel";
 import ColumnModel from "~/models/database/ColumnModel";
-import ColumnShareModel from "~/models/database/ColumnShareModel";
-import DisplayNameStyle from "~/models/DisplayNameStyle";
 import RelationModel from "~/models/database/RelationModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 import TableModel from "~/models/database/TableModel";
 import TableIndexModel from "~/models/database/TableIndexModel";
 import TableUniqueKeysModel from "~/models/database/TableUniqueKeysModel";
-import { overrideColumnName } from "~/models/database/support";
+import { tableNotation } from "~/features/canvas/tableNotation";
 
 import styleClasses from "./ErdCanvas.module.css";
 import SelectState from "~/models/SelectState";
@@ -51,6 +49,8 @@ import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 
 export const ERD_TABLE_VIEW_CLASS_NAME = "erd-table-view";
+/** Attribute holding the description text of a table, column or key, for renderings without MUI tooltips. */
+export const ERD_DESCRIPTION_ATTRIBUTE = "data-erd-description";
 
 type ErdTableViewProps = {
     tableView: TableViewModel,
@@ -85,7 +85,9 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
 
         return (<>
             <DescriptionTooltip title={tableModel.description} placement="top-end">
-                <Box sx={HEADER_STYLE}>{initDisplayTableName(erdDocument, tableModel)}</Box>
+                <Box sx={HEADER_STYLE} {...toDescriptionAttribute(tableModel.description)}>
+                    {tableNotation.tableName(erdDocument, tableModel)}
+                </Box>
             </DescriptionTooltip>
             <Box sx={BODY_STYLE}>
                 <TableContainer>
@@ -149,17 +151,6 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
     return viewCache;
 };
 
-const initDisplayTableName = (erdDocument: ErdDocument, tableModel: TableModel) => {
-    const dbSchema = erdDocument.findSchema(tableModel.schemaId);
-    const displayNameStyle = erdDocument.getDisplayNameStyle();
-
-    const physicalName = (dbSchema != null)
-        ? `${dbSchema.schemaName}.${tableModel.physicalName}`
-        : tableModel.physicalName;
-
-    return displayNameStyle.displayName(physicalName, tableModel.logicalName);
-};
-
 const HEADER_STYLE = {
     padding: "6px",
     paddingLeft: "8px",
@@ -203,10 +194,10 @@ const initTableSingleColumn = (
 
     const selectedRelationColumn = isSelectedRelationColumn(columnModel.columnModelId, erdDocument, selectState);
 
-    const displayColumnName = initDisplayColumnName(columnModel, columnShare, erdDocument.getDisplayNameStyle());
+    const displayColumnName = tableNotation.columnName(erdDocument, columnModel, columnShare);
     const inChildRelation = erdDocument.inChildRelation(tableModel.tableModelId, columnModel.columnModelId);
-    const displayColumnType = columnShare.specifiedColumnType(inChildRelation).replace("TIME ZONE", "TZ");
-    const displayOption = initDisplayOption(columnModel);
+    const displayColumnType = tableNotation.columnType(columnShare, inChildRelation);
+    const displayOption = tableNotation.simpleOption(columnModel);
 
     const uniqueKeysModels = tableModel.uniqueKeysModels;
     const tableIndexModels = tableModel.tableIndexModels;
@@ -215,7 +206,7 @@ const initTableSingleColumn = (
     const styleRow = selectedRelationColumn ? { backgroundColor: "var(--mui-palette-erd-selectionRow)" } : {};
     const styleTextCell = { whiteSpace: "nowrap", color: fontColor };
     const styleAttributeCell = { whiteSpace: "nowrap", color: fontColor, fontSize: "0.914em" };
-    const indentStyle = { marginLeft: `${row.nestCount * STRUCT_INDENT_WIDTH}px` };
+    const indentStyle = { marginLeft: `${tableNotation.indentWidth(row.nestCount)}px` };
 
     return (
         <TableRow key={`erd-table-column_${row.rowId}`}
@@ -228,7 +219,7 @@ const initTableSingleColumn = (
             </TableCell>
 
             <DescriptionTooltip title={columnShare.description} placement="top">
-                <TableCell sx={styleTextCell}>
+                <TableCell sx={styleTextCell} {...toDescriptionAttribute(columnShare.description)}>
                     <span style={indentStyle}>{displayColumnName}</span>
                 </TableCell>
             </DescriptionTooltip>
@@ -253,12 +244,11 @@ const initTableStructColumnRow = (
         return (<></>);
     }
 
-    const overrideName = overrideColumnName(structColumn, structShare);
-    const columnName = erdDocument.getDisplayNameStyle().displayName(overrideName.physicalName, overrideName.logicalName);
+    const columnName = tableNotation.columnName(erdDocument, structColumn, structShare);
     const displayColumnType = structShare.simpleColumnType();
-    const displayOption = structColumn.notNull ? "(NN)" : "";
+    const displayOption = tableNotation.structOption(structColumn);
 
-    const indentStyle = { marginLeft: `${row.nestCount * STRUCT_INDENT_WIDTH}px` };
+    const indentStyle = { marginLeft: `${tableNotation.indentWidth(row.nestCount)}px` };
 
     return (
         <TableRow key={`erd-table-column_${row.rowId}`}
@@ -267,7 +257,7 @@ const initTableStructColumnRow = (
             <TableCell align="center" sx={STYLE_FOREIGN_CELL} />
 
             <DescriptionTooltip title={structShare.description} placement="top">
-                <TableCell sx={TEXT_CELL_STYLE}>
+                <TableCell sx={TEXT_CELL_STYLE} {...toDescriptionAttribute(structShare.description)}>
                     <span style={indentStyle}>{columnName}</span>
                 </TableCell>
             </DescriptionTooltip>
@@ -286,6 +276,14 @@ const TEXT_CELL_STYLE = { whiteSpace: "nowrap", color: "var(--mui-palette-erd-ta
 const ATTRIBUTE_CELL_STYLE = {
     whiteSpace: "nowrap", color: "var(--mui-palette-erd-tableText)", fontSize: "0.914em"
 } as const;
+
+/**
+ * Marks an element with the description the canvas shows in a MUI tooltip.
+ * MUI tooltips are not part of the canvas DOM, so the HTML export reads this attribute instead.
+ */
+const toDescriptionAttribute = (description: string) => {
+    return (description !== "") ? { [ERD_DESCRIPTION_ATTRIBUTE]: description } : {};
+};
 
 const initEmptyMarkerCell = (markerModels: readonly (TableUniqueKeysModel | TableIndexModel)[]) => {
     if (markerModels.length === 0) {
@@ -326,27 +324,6 @@ const isSelectedRelationColumn = (columnId: string, erdDocument: ErdDocument, se
     return false;
 }
 
-const initDisplayColumnName = (
-    columnModel: ColumnModel, shareModel: ColumnShareModel, displayStyle: DisplayNameStyle
-): string => {
-    const overrideName = overrideColumnName(columnModel, shareModel);
-
-    return displayStyle.displayName(overrideName.physicalName, overrideName.logicalName);
-}
-
-const initDisplayOption = (columnModel: SimpleColumnModel): string => {
-    const columnOptions = [];
-    if (columnModel.unique) {
-        columnOptions.push("U");
-    }
-    if (columnModel.notNull) {
-        columnOptions.push("NN");
-    }
-
-    return (columnOptions.length > 0) ? `(${columnOptions.join("")})` : "";
-};
-
-
 const initUniqueKeysMarkers = (
     columnModel: ColumnModel, uniqueKeysModels: readonly TableUniqueKeysModel[]
 ) => {
@@ -361,7 +338,7 @@ const initUniqueKeysMarkers = (
         const marker = hasIndexed
             ? (
                 <TopLeftTooltip title={uniqueKeysModel.physicalName}>
-                    <span>+</span>
+                    <span {...toDescriptionAttribute(uniqueKeysModel.physicalName)}>+</span>
                 </TopLeftTooltip>
             ) : (<span style={STYLE_MARKER_MARGIN}></span>);
 
@@ -396,7 +373,7 @@ const initTableIndexMarkers = (
         const marker = hasIndexed
             ? (
                 <TopLeftTooltip title={tableIndex.physicalName}>
-                    <span>*</span>
+                    <span {...toDescriptionAttribute(tableIndex.physicalName)}>*</span>
                 </TopLeftTooltip>
             ) : (<span style={STYLE_MARKER_MARGIN}></span>);
 
@@ -434,9 +411,6 @@ const STYLE_MARKER_GRID = {
     whiteSpace: "nowrap", paddingLeft: "6px", paddingRight: "6px"
 };
 const STYLE_MARKER_MARGIN = { margin: "2.8px" };
-
-// STRUCT のネスト階層を視覚化する 1 レベルあたりのインデント幅(px)。nestCount=0 で 0=インデント無し。
-const STRUCT_INDENT_WIDTH = 10;
 
 // 自己関連を作成する制御にあたり、１つ目のテーブル選択時に自己関連を作成しないように制御するための状態
 type SelfSelectableMode = "none" | "start_selecting" | "self_selectable";
@@ -768,7 +742,7 @@ const initColumnTooltip = (
             borderBottom: "none", fontSize: "0.75rem",
             backgroundColor: tableView.headerColor.background.toRgba(colorTheme),
             color: tableView.headerColor.foreground.toRgba(colorTheme)
-        }}>{initDisplayTableName(erdDocument, tableView.tableModel)}</Box>
+        }}>{tableNotation.tableName(erdDocument, tableView.tableModel)}</Box>
     );
 
     return (
