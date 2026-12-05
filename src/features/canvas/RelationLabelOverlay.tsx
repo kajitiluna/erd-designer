@@ -20,7 +20,7 @@ import ColorValue from "~/models/ColorValue";
 import { LabelPosition } from "~/models/LabelViewModel";
 import RelationViewModel from "~/models/RelationViewModel";
 import ColorSelector from "~/components/ColorSelector";
-import { erdPalette } from "~/components/ErdTheme";
+import { ErdPaletteResolver } from "~/components/ErdTheme";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
 
 import styleClasses from "./ErdCanvas.module.css";
@@ -201,7 +201,7 @@ const RelationLabelOverlay = ({ relationView, pathPoints }: RelationLabelOverlay
 
         const anchorLine = (
             <line x1={anchorPoint.x} y1={anchorPoint.y} x2={labelCenter.x} y2={labelCenter.y}
-                stroke={erdPalette.of(colorTheme).labelHandleLine} strokeWidth={1} strokeDasharray="4 3" />
+                stroke={ErdPaletteResolver.of(colorTheme).labelHandleLine} strokeWidth={1} strokeDasharray="4 3" />
         );
         const anchorDot = (
             <div style={{

@@ -5,7 +5,7 @@ import RectangleViewModel from "~/models/RectangleViewModel";
 import TableModel from "~/models/database/TableModel";
 import TableViewModel from "~/models/TableViewModel";
 import SelectState from "~/models/SelectState";
-import { erdPalette } from "~/components/ErdTheme";
+import { ErdPaletteResolver } from "~/components/ErdTheme";
 import type { ColorTheme } from "~/models/ColorValue";
 import { CARDINALITY_MARKER } from "~/features/canvas/support";
 
@@ -31,7 +31,7 @@ export const initCreatingRelationLine = ({
     editMode, relationEdge, selectState, tableRectangles, colorTheme
 }: CreateRelationLineArgs) => {
     // SVG の属性では CSS 変数が書き出し時に解決されないため、解決済みの色を直接指定する
-    const selectionColor = erdPalette.of(colorTheme).selection;
+    const selectionColor = ErdPaletteResolver.of(colorTheme).selection;
 
     if (editMode !== EditModeType.CREATE_RELATION) {
         return (<></>);
@@ -80,7 +80,7 @@ export const initCreatingRelationLine = ({
 
 // リレーションの線の定義
 export const initRelationCardinalityDefinitions = (colorTheme: ColorTheme) => {
-    const markerColor = erdPalette.of(colorTheme).lineMarker;
+    const markerColor = ErdPaletteResolver.of(colorTheme).lineMarker;
     const markerNone = (<circle cx="10" cy="15" r="10" fill={markerColor} />);
     const markerOne = (<line x1="25" y1="0" x2="25" y2="30" stroke={markerColor} />);
     const markerMany = (<path d="M 40,0 L 25,15 L 40,30" fill="none" stroke={markerColor} />);

@@ -1,5 +1,9 @@
 import { TableSnapshot } from "~/models/schema/schema-snapshot";
 
+type TableMatcher = {
+    match: (expected: TableSnapshot[], actual: TableSnapshot[], withSchema: boolean) => TableMatchResult
+};
+
 export type TableMatchResult = {
     pairs: TableMatchPair[];
     missingExpected: TableSnapshot[];
@@ -10,20 +14,9 @@ export type TableMatchResult = {
 
 export type TableMatchPair = { expected: TableSnapshot, actual: TableSnapshot };
 
-export default class TableMatcher {
-
-    private constructor() {
-        // do nothing.
-    }
-
-    public static match(expected: TableSnapshot[], actual: TableSnapshot[], withSchema: boolean): TableMatchResult {
-        return matchTables(expected, actual, withSchema);
-    };
-};
-
 // 大小文字無視の再照合や「既に消費済みの actual を再利用しない」制御が必要なため、
 // Map/Set への逐次登録という状態を持つ蓄積になる。
-const matchTables = (
+const match = (
     expectedTables: TableSnapshot[], actualTables: TableSnapshot[], withSchema: boolean
 ): TableMatchResult => {
     const toKey = (table: TableSnapshot): string => {
@@ -65,3 +58,7 @@ const matchTables = (
 
     return { pairs, missingExpected, unexpectedActual, caseFoldedPairs };
 };
+
+const TableMatcher: TableMatcher = { match } as const;
+
+export default TableMatcher;

@@ -1,12 +1,12 @@
 import * as fs from 'node:fs';
 
-import { ConnectionTimeoutOptions, ConnectionTimeouts } from "~/cli/commands/support/connection-timeout-options";
+import ConnectionTimeoutOptions, { ConnectionTimeouts } from "~/cli/commands/support/connection-timeout-options";
 import { TableFilter } from "~/cli/commands/support/table-filter";
-import { SchemaCompareOptions } from "~/cli/commands/support/schema-compare-options";
+import SchemaCompareOptions from "~/cli/commands/support/schema-compare-options";
 import DbDriver, { DatabaseSnapshotFetcher } from "~/cli/introspect/db-driver";
 import { CommandOptions } from "~/cli/options";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
-import { ErdDocumentFile } from "~/cli/support";
+import ErdDocumentFile from "~/cli/erd-document-file";
 import { DatabaseType } from "~/models/database/DatabaseType";
 import { DestructivePolicy, MigrationDdl, MigrationDdlBuilder } from "~/models/schema/schema-migration-ddl";
 import DesignSnapshot from "~/models/schema/design-snapshot";

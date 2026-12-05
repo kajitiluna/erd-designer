@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { ConnectionTimeoutOptions } from '~/cli/commands/support/connection-timeout-options';
+import ConnectionTimeoutOptions from '~/cli/commands/support/connection-timeout-options';
 import { parseOptions } from '~/cli/options';
 
 const parse = (argv: readonly string[]) => {

@@ -2,9 +2,24 @@ import ColumnShareModel from "~/models/database/ColumnShareModel";
 import ColumnType from "~/models/database/ColumnType";
 import { DatabaseType } from "~/models/database/DatabaseType";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
-import { ColumnTypeQuery, DeclaredColumnType } from "~/models/schema/column-type-match";
+import DeclaredColumnType, { ColumnTypeQuery } from "~/models/schema/declared-column-type";
 import { DdlCommentOption, initDdlComment } from "~/models/schema/ddl-comment";
 import { ColumnSnapshot, SchemaCompareScope } from "~/models/schema/schema-snapshot";
+
+/**
+ * 設計側(.erd)/DB側(introspector)双方の ColumnSnapshot を作る唯一の入口。
+ * 型表現・既定値表現・SERIAL 畳み込み・scope ゲートといった正規化規則をここに集約し、
+ * 両側が同じ規則を通ることを構造的に保証する。
+ *
+ * コメント規則は非対称ではない: 設計側 comment は create-ddl.ts が出力する COMMENT 文字列そのもの、
+ * DB 側はその適用結果であり、両者は既に対称な値として比較できる。DB 側に物理名畳み込み
+ * (initDdlComment 相当の処理)を追加してはならない — DB は既に適用済みの結果を返すため、
+ * 二重に畳み込むと物理名と一致するコメントを持つ列が常に一致してしまう。
+ */
+type ColumnSnapshots = {
+    ofDesignedColumn: (facts: DesignedColumnFacts, scope: SchemaCompareScope) => ColumnSnapshot,
+    ofDatabaseColumn: (facts: DatabaseColumnFacts) => ColumnSnapshot
+};
 
 export type DesignedColumnFacts = {
     columnModel: SimpleColumnModel;
@@ -28,69 +43,55 @@ export type DatabaseColumnFacts = {
     comment: string;
 };
 
-/**
- * 設計側(.erd)/DB側(introspector)双方の ColumnSnapshot を作る唯一の入口。
- * 型表現・既定値表現・SERIAL 畳み込み・scope ゲートといった正規化規則をここに集約し、
- * 両側が同じ規則を通ることを構造的に保証する。
- *
- * コメント規則は非対称ではない: 設計側 comment は create-ddl.ts が出力する COMMENT 文字列そのもの、
- * DB 側はその適用結果であり、両者は既に対称な値として比較できる。DB 側に物理名畳み込み
- * (initDdlComment 相当の処理)を追加してはならない — DB は既に適用済みの結果を返すため、
- * 二重に畳み込むと物理名と一致するコメントを持つ列が常に一致してしまう。
- */
-export class ColumnSnapshots {
+const toDesignedColumnSnapshot = (facts: DesignedColumnFacts, scope: SchemaCompareScope): ColumnSnapshot => {
+    const columnType = facts.columnShare.columnType;
+    const materialized = toMaterialized(columnType, facts.columnModel.autoIncrement);
 
-    public static ofDesignedColumn(facts: DesignedColumnFacts, scope: SchemaCompareScope): ColumnSnapshot {
-        const columnType = facts.columnShare.columnType;
-        const materialized = toMaterialized(columnType, facts.columnModel.autoIncrement);
+    const typeExpression = ofDesignedColumn(
+        materialized.resolvedType, facts.columnShare.precision,
+        facts.columnShare.scale, facts.columnShare.isArray
+    );
 
-        const typeExpression = ofDesignedColumn(
-            materialized.resolvedType, facts.columnShare.precision,
-            facts.columnShare.scale, facts.columnShare.isArray
-        );
+    const comment = initDdlComment(
+        facts.physicalName, facts.logicalName,
+        facts.columnShare.description, facts.commentOption
+    );
 
-        const comment = initDdlComment(
-            facts.physicalName, facts.logicalName,
-            facts.columnShare.description, facts.commentOption
-        );
+    return {
+        columnName: facts.physicalName,
+        logicalName: scope.withLogicalName ? facts.logicalName : "",
+        typeExpression,
+        unsigned: facts.columnShare.unsigned,
+        notNull: facts.columnModel.notNull,
+        defaultValue: toComparableDefaultValue(facts.columnModel.defaultValue),
+        autoIncrement: materialized.autoIncrement,
+        comment
+    };
+};
 
-        return {
-            columnName: facts.physicalName,
-            logicalName: scope.withLogicalName ? facts.logicalName : "",
-            typeExpression,
-            unsigned: facts.columnShare.unsigned,
-            notNull: facts.columnModel.notNull,
-            defaultValue: toComparableDefaultValue(facts.columnModel.defaultValue),
-            autoIncrement: materialized.autoIncrement,
-            comment
-        };
-    }
+// scope を受け取らない: DB 側のコメントは常に実値を持つ(上記 JSDoc の「非対称ではない」規則)。
+// 出し分けが必要なのは migrate-ddl の生成側であり、比較(schema-comparison.ts)側は既にゲート済み。
+const toDatabaseColumnSnapshot = (facts: DatabaseColumnFacts): ColumnSnapshot => {
+    const typeExpression = databaseColumn(facts.databaseType, facts.typeQuery, facts.declaredExpression);
 
-    // scope を受け取らない: DB 側のコメントは常に実値を持つ(上記クラス JSDoc の「非対称ではない」規則)。
-    // 出し分けが必要なのは migrate-ddl の生成側であり、比較(schema-diff.ts)側は既にゲート済み。
-    public static ofDatabaseColumn(facts: DatabaseColumnFacts): ColumnSnapshot {
-        const typeExpression = databaseColumn(facts.databaseType, facts.typeQuery, facts.declaredExpression);
+    // nextval(...) 既定値は SERIAL 由来の内部実装詳細で、
+    // design 側はそもそも defaultValue に持たない(create-ddl.ts は SERIAL 自体を defaultValue として出力しない)。
+    // postgres.ts の is_identity は `attidentity IN ('a','d') OR default LIKE 'nextval(%'` と定義しており、
+    // nextval 既定値を持つ列は必ず autoIncrement=true になるため、
+    // nextval を個別判定せずautoIncrement を起点に一般化して除去できる。
+    const defaultValue = (facts.autoIncrement === true) ? "" : toComparableDefaultValue(facts.defaultValue ?? "");
 
-        // nextval(...) 既定値は SERIAL 由来の内部実装詳細で、
-        // design 側はそもそも defaultValue に持たない(create-ddl.ts は SERIAL 自体を defaultValue として出力しない)。
-        // postgres.ts の is_identity は `attidentity IN ('a','d') OR default LIKE 'nextval(%'` と定義しており、
-        // nextval 既定値を持つ列は必ず autoIncrement=true になるため、
-        // nextval を個別判定せずautoIncrement を起点に一般化して除去できる。
-        const defaultValue = (facts.autoIncrement === true) ? "" : toComparableDefaultValue(facts.defaultValue ?? "");
-
-        return {
-            columnName: facts.columnName,
-            logicalName: "",
-            typeExpression,
-            unsigned: facts.unsigned,
-            notNull: facts.notNull,
-            defaultValue,
-            autoIncrement: facts.autoIncrement,
-            comment: facts.comment
-        };
-    }
-}
-
+    return {
+        columnName: facts.columnName,
+        logicalName: "",
+        typeExpression,
+        unsigned: facts.unsigned,
+        notNull: facts.notNull,
+        defaultValue,
+        autoIncrement: facts.autoIncrement,
+        comment: facts.comment
+    };
+};
 
 // SERIAL 系のような "実DBでは別の型として実体化する" 型は foreignColumn に実体の型を持つ。
 // create-ddl.ts の specifiedColumnType(inChildRelation) は FK 子側でだけこれを畳むが、
@@ -161,3 +162,9 @@ const stripSurroundingQuotes = (value: string): string => {
 
     return trimmed;
 }
+
+const ColumnSnapshots: ColumnSnapshots = {
+    ofDesignedColumn: toDesignedColumnSnapshot, ofDatabaseColumn: toDatabaseColumnSnapshot
+} as const;
+
+export default ColumnSnapshots;

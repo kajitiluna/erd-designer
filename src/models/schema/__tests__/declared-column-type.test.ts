@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DeclaredColumnType } from '~/models/schema/column-type-match';
+import DeclaredColumnType from '~/models/schema/declared-column-type';
 import { findDatabaseColumns } from '~/models/database/columns';
 
 describe('DeclaredColumnType.find', () => {

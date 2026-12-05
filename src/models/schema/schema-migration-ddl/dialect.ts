@@ -3,6 +3,17 @@ import {
 } from "~/models/schema/schema-snapshot";
 import { DestructivePolicy, MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
 
+type DialectSql = {
+    /** 型・NULL可否・DEFAULT句を1列分組み立てる。UNSIGNED接尾辞の綴りだけが方言間で異なる。 */
+    columnAttributes: (column: ColumnSnapshot, unsignedSuffix: string, escapeBackslash: boolean) => string;
+    /**
+     * defaultValue は比較用に ColumnSnapshot が大文字化・引用符除去済みのため、元の大小文字までは再現できない(既知の制約)。
+     * 数値・既知キーワードはそのまま、それ以外は文字列リテラルとして引用する。
+     * escapeBackslash は MySQL(バックスラッシュがエスケープ文字として働く)にのみ true を渡す。
+     */
+    defaultLiteral: (defaultValue: string, escapeBackslash: boolean) => string
+};
+
 export type DialectFormatter = {
     formatAddColumn: (table: TableSnapshot, column: ColumnSnapshot, previousColumnName: string | null) => MigrationStatement[];
     formatModifyColumn: (table: TableSnapshot, expectedColumn: ColumnSnapshot, actualColumn: ColumnSnapshot) => MigrationStatement[];
@@ -18,23 +29,6 @@ export type DialectFormatter = {
 
 /** 方言ごとの DialectFormatter 生成器。postgres-dialect.ts / mysql-dialect.ts がこの型で自らを公開する。 */
 export type DialectFactory = (destructivePolicy: DestructivePolicy, withComment: boolean) => DialectFormatter;
-
-export class DialectSql {
-
-    /** 型・NULL可否・DEFAULT句を1列分組み立てる。UNSIGNED接尾辞の綴りだけが方言間で異なる。 */
-    public static columnAttributes(column: ColumnSnapshot, unsignedSuffix: string, escapeBackslash: boolean): string {
-        return formatColumnAttributes(column, unsignedSuffix, escapeBackslash);
-    }
-
-    /**
-     * defaultValue は比較用に ColumnSnapshot が大文字化・引用符除去済みのため、元の大小文字までは再現できない(既知の制約)。
-     * 数値・既知キーワードはそのまま、それ以外は文字列リテラルとして引用する。
-     * escapeBackslash は MySQL(バックスラッシュがエスケープ文字として働く)にのみ true を渡す。
-     */
-    public static defaultLiteral(defaultValue: string, escapeBackslash: boolean): string {
-        return formatDefaultLiteral(defaultValue, escapeBackslash);
-    }
-};
 
 const formatColumnAttributes = (column: ColumnSnapshot, unsignedSuffix: string, escapeBackslash: boolean): string => {
     const type = column.unsigned ? `${column.typeExpression}${unsignedSuffix}` : column.typeExpression;
@@ -61,3 +55,9 @@ const formatDefaultLiteral = (defaultValue: string, escapeBackslash: boolean): s
     const escaped = escapeBackslash ? defaultValue.replaceAll("\\", "\\\\") : defaultValue;
     return `'${escaped.replaceAll("'", "''")}'`;
 };
+
+const DialectSql: DialectSql = {
+    columnAttributes: formatColumnAttributes, defaultLiteral: formatDefaultLiteral
+} as const;
+
+export default DialectSql;

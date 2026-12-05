@@ -4,23 +4,22 @@ import { DialectFactory, DialectFormatter } from "~/models/schema/schema-migrati
 import { postgresDialect } from "~/models/schema/schema-migration-ddl/postgres-dialect";
 import { mySqlDialect } from "~/models/schema/schema-migration-ddl/mysql-dialect";
 
-export default class DialectRegistry {
-
-    private constructor() {
-        // do nothing.
-    }
-
+type DialectRegistry = {
     /** databaseType に対応する方言が無ければ null(migrate-ddl.ts の DbDriver.supports() で先に弾かれる想定)。 */
-    public static findDialect(
+    findDialect: (
         databaseType: DatabaseType, destructivePolicy: DestructivePolicy, withComment: boolean
-    ): DialectFormatter | null {
-        const factory = DIALECT_FACTORIES[databaseType];
-        if (factory == null) {
-            return null;
-        }
+    ) => DialectFormatter | null
+};
 
-        return factory(destructivePolicy, withComment);
+const findDialect = (
+    databaseType: DatabaseType, destructivePolicy: DestructivePolicy, withComment: boolean
+): DialectFormatter | null => {
+    const factory = DIALECT_FACTORIES[databaseType];
+    if (factory == null) {
+        return null;
     }
+
+    return factory(destructivePolicy, withComment);
 };
 
 // 方言が増えたとき ({[key in DatabaseType]: ...}) がコンパイルエラーで検出させるための網羅レコード。
@@ -33,3 +32,7 @@ const DIALECT_FACTORIES: { [key in DatabaseType]: DialectFactory | null } = {
     bigquery: null,
     snowflake: null
 };
+
+const DialectRegistry: DialectRegistry = { findDialect } as const;
+
+export default DialectRegistry;

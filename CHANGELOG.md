@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261205] - 2026-12-05
+
+### Added
+
+- **Theme switch in HTML / SVG exports**:
+
+  Exported HTML and SVG files have a theme selector in their toolbar: Default, Light, or Dark.
+  Default follows the viewer's OS setting. Table, memo, and relation colors are adjusted for dark backgrounds
+  the same way as on the canvas. PNG and specification exports are still rendered in light.
+
+- **Relation summary card and table tooltip in HTML / SVG exports**:
+
+  Clicking a relation line in an exported file shows the same summary card as the canvas
+  and highlights the paired columns. Clicking a table selects it, and its tooltip appears when zoomed out below 50%,
+  or at any zoom while "Show Columns" hides some columns. Click an empty area or press Esc to clear the selection.
+  Dragging still pans the diagram.
+
+- **Descriptions in HTML / SVG exports**:
+
+  Hovering a table header or a column in an exported file shows its description,
+  and hovering a unique key / index marker shows the key name.
+
+### Fixed
+
+- **SVG export table and memo rendering**:
+
+  Tables in SVG exports now show unique key (+) and index (*) markers, the schema-qualified table name,
+  the PK-and-FK column color, "TZ" for "TIME ZONE", and options in the canvas notation such as "(UNN)".
+  Memo text is drawn at the same size as on the canvas instead of smaller.
+
+
 ## [0.20261129] - 2026-11-29
 
 ### Added
@@ -37,6 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
   Delete/Backspace did not remove the focused column. It now removes it,
   except for rows that the Remove button cannot remove (child columns of a relation).
+
 
 ## [0.20261123] - 2026-11-23
 

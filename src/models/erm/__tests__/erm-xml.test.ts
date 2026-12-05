@@ -1,4 +1,4 @@
-import { ErmParseError, ErmXmlParser } from '../erm-xml';
+import ErmXmlParser, { ErmParseError } from '../erm-xml';
 
 describe('parseErmXml', () => {
     test('should parse a minimal element tree', () => {

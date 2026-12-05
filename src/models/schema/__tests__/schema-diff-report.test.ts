@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { SchemaDiffReport } from '~/models/schema/schema-diff-report';
+import SchemaDiffReport from '~/models/schema/schema-diff-report';
 import { SchemaDiff, SchemaDifference, SchemaDiffReportContext } from '~/models/schema/schema-difference';
 
 const DB_DIFF_CONTEXT: SchemaDiffReportContext = {

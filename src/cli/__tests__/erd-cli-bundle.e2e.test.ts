@@ -131,5 +131,5 @@ describe('erd-cli bundle (e2e smoke)', () => {
 // 項目4 (ドライバ未解決時の案内メッセージ) について:
 // pg/mysql2 が解決できない状況はこのリポジトリの devDependencies に両方インストールされているため、
 // 通常の実行環境では再現できない。db-driver.ts の loadDriverModule を直接検証する既存の単体テストも
-// 存在しない (db-driver.test.ts は driverConnectionSupport / maskDsn のみを対象にしている) ため、
+// 存在しない (db-driver.test.ts は DriverConnectionSupport / maskDsn のみを対象にしている) ため、
 // このE2Eファイルでは項目4を割愛する。

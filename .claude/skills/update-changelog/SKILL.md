@@ -73,6 +73,7 @@ Formatting rules:
 - Body indented with two spaces, separated from the title line by a blank line
 - English only, concise, present tense ("Users can now...", "The dialog now shows...")
 - Group multiple related sub-points under one bullet using indented sub-bullets if needed
+- Separate version entries with two blank lines: the entry ends with two blank lines before the next `## [...]` heading (the single blank line right after `## [Unreleased]` is the only exception)
 
 ## Step 4: Present and confirm
 

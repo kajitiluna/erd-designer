@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import CommandRunner from '~/cli/command-runner';
 import { dbDifference } from '~/cli/commands/db-diff';
-import { integrationDdl } from '~/cli/commands/__tests__/integration/support/integration-ddl';
+import IntegrationDdl from '~/cli/commands/__tests__/integration/support/integration-ddl';
 import { IntegrationDatabaseTargets } from '~/cli/commands/__tests__/integration/support/integration-database';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
@@ -75,15 +75,15 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             logLines.push(String(message));
         });
 
-        databaseName = integrationDdl.uniqueName('test_db');
-        await integrationDdl.mysql.createDatabase(adminDsn, databaseName);
-        databaseDsn = integrationDdl.mysql.toDatabaseDsn(adminDsn, databaseName);
-        connection = await integrationDdl.mysql.connect(databaseDsn);
+        databaseName = IntegrationDdl.uniqueName('test_db');
+        await IntegrationDdl.mysql.createDatabase(adminDsn, databaseName);
+        databaseDsn = IntegrationDdl.mysql.toDatabaseDsn(adminDsn, databaseName);
+        connection = await IntegrationDdl.mysql.connect(databaseDsn);
     });
 
     afterEach(async () => {
         await connection.end();
-        await integrationDdl.mysql.dropDatabase(adminDsn, databaseName);
+        await IntegrationDdl.mysql.dropDatabase(adminDsn, databaseName);
         fs.rmSync(workDirectory, { recursive: true, force: true });
         logSpy.mockRestore();
     });
@@ -209,7 +209,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             relationViewModels: [relationView]
         });
 
-        await integrationDdl.mysql.execute(connection, [
+        await IntegrationDdl.mysql.execute(connection, [
             `CREATE TABLE shop (
                 id INT NOT NULL AUTO_INCREMENT,
                 name VARCHAR(100) NOT NULL,
@@ -277,7 +277,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             columnShareModels: [shareId, shareName, shareNote]
         });
 
-        await integrationDdl.mysql.execute(connection, [
+        await IntegrationDdl.mysql.execute(connection, [
             `CREATE TABLE widget (
                 id INT NOT NULL AUTO_INCREMENT,
                 name VARCHAR(50) NOT NULL,
@@ -327,7 +327,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             columnShareModels: [shareId, shareValue]
         });
 
-        await integrationDdl.mysql.execute(connection, [
+        await IntegrationDdl.mysql.execute(connection, [
             `CREATE TABLE numbers (
                 id INT NOT NULL AUTO_INCREMENT,
                 value INT(11) NOT NULL,
@@ -377,7 +377,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             columnShareModels: [shareId, shareUpdatedAt]
         });
 
-        await integrationDdl.mysql.execute(connection, [
+        await IntegrationDdl.mysql.execute(connection, [
             `CREATE TABLE events (
                 id INT NOT NULL AUTO_INCREMENT,
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -426,7 +426,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb match ($id)', target =>
             columnShareModels: [shareId, shareIsActive]
         });
 
-        await integrationDdl.mysql.execute(connection, [
+        await IntegrationDdl.mysql.execute(connection, [
             `CREATE TABLE flags (
                 id INT NOT NULL AUTO_INCREMENT,
                 is_active TINYINT(1) NOT NULL,

@@ -5,45 +5,48 @@ import { dbDifference } from "./commands/db-diff";
 import { ddlMigration } from "./commands/migrate-ddl";
 import DbDriver from "./introspect/db-driver";
 
+/** erd-cli.ts / erd-agent.ts が共有する、コマンド表の解決・実行・終了コード化の枠組み。 */
+type CommandRunner = {
+    find: (commandName: string) => SchemaCommand | null,
+    usages: () => string[],
+    /** command.optionSpecs で argv を解析してから実行する。 */
+    execute: (command: SchemaCommand, argv: readonly string[]) => Promise<SchemaCommandResult>,
+    toExitCode: (result: SchemaCommandResult) => number
+};
+
 const commands: SchemaCommand[] = [erdDifference, dbDifference, ddlMigration] as const;
 
-/** erd-cli.ts / erd-agent.ts が共有する、コマンド表の解決・実行・終了コード化の枠組み。 */
-export default class CommandRunner {
+const find = (commandName: string): SchemaCommand | null => {
+    return commands.find(command => (command.name === commandName)) ?? null;
+};
 
-    private constructor() {
-        // do nothing.
+const usages = () => {
+    return commands.map(command => command.usage);
+};
+
+const execute = async (command: SchemaCommand, argv: readonly string[]): Promise<SchemaCommandResult> => {
+    const parsedOptions = parseOptions(argv, command.optionSpecs);
+    if (parsedOptions.resultType === "invalid") {
+        console.error(parsedOptions.message);
+        return "error";
     }
 
-    public static find(commandName: string): SchemaCommand | null {
-        return commands.find(command => (command.name === commandName)) ?? null;
+    const runCommand = command.create(DbDriver.fetchSnapshot);
+    return runCommand(parsedOptions.options);
+};
+
+const toExitCode = (result: SchemaCommandResult): number => {
+    if (result === "ok") {
+        return 0;
     }
 
-    public static usages() {
-        return commands.map(command => command.usage);
+    if (result === "detected") {
+        return 1;
     }
 
-    /**
-     * command.optionSpecs で argv を解析してから実行する。
-     */
-    public static async execute(command: SchemaCommand, argv: readonly string[]): Promise<SchemaCommandResult> {
-        const parsedOptions = parseOptions(argv, command.optionSpecs);
-        if (parsedOptions.resultType === "invalid") {
-            console.error(parsedOptions.message);
-            return "error";
-        }
+    return 2;
+};
 
-        const execute = command.create(DbDriver.fetchSnapshot)
-        return execute(parsedOptions.options);
-    }
+const CommandRunner: CommandRunner = { find, usages, execute, toExitCode } as const;
 
-    public static toExitCode(result: SchemaCommandResult): number {
-        if (result === "ok") {
-            return 0;
-        }
-        if (result === "detected") {
-            return 1;
-        }
-
-        return 2;
-    }
-}
+export default CommandRunner;

@@ -7,33 +7,31 @@ import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 import { overrideColumnName } from "~/models/database/support";
 
-type EstimatedSize = { width: number; height: number };
-
 /**
  * Estimates the on-canvas size of a table when no rendered rectangle is available (e.g. the CLI,
  * which never draws the canvas). The result is an approximation derived from the same row
  * expansion the canvas uses, so agents can reserve space when placing tables.
  */
-export default class TableSizeEstimator {
+type TableSizeEstimator = {
+    /** Estimates the width and height in px of the table drawn for `tableView`. */
+    estimate: (erdDocument: ErdDocument, tableView: TableViewModel) => EstimatedSize
+};
 
-    private constructor() {
-        // do nothing
-    }
+type EstimatedSize = { width: number; height: number };
 
-    public static estimate(erdDocument: ErdDocument, tableView: TableViewModel): EstimatedSize {
-        const columnRows = toVisibleRows(erdDocument, tableView);
+const estimate = (erdDocument: ErdDocument, tableView: TableViewModel): EstimatedSize => {
+    const columnRows = toVisibleRows(erdDocument, tableView);
 
-        // 列が 0 件でも、キャンバスは空行を 1 行描画する。
-        const rowCount = Math.max(columnRows.length, 1);
-        const height = HEADER_HEIGHT + (rowCount * ROW_HEIGHT);
+    // 列が 0 件でも、キャンバスは空行を 1 行描画する。
+    const rowCount = Math.max(columnRows.length, 1);
+    const height = HEADER_HEIGHT + (rowCount * ROW_HEIGHT);
 
-        const headerWidth = estimateHeaderWidth(erdDocument, tableView);
-        const bodyWidth = estimateBodyWidth(erdDocument, tableView, columnRows);
-        const width = Math.max(headerWidth, bodyWidth);
+    const headerWidth = estimateHeaderWidth(erdDocument, tableView);
+    const bodyWidth = estimateBodyWidth(erdDocument, tableView, columnRows);
+    const width = Math.max(headerWidth, bodyWidth);
 
-        return { width: Math.ceil(width), height };
-    }
-}
+    return { width: Math.ceil(width), height };
+};
 
 const toVisibleRows = (erdDocument: ErdDocument, tableView: TableViewModel): ColumnRowEntry[] => {
     const tableModel = tableView.tableModel;
@@ -195,3 +193,7 @@ const measureText = (text: string): number => {
 
 // 半角 1 文字あたりの描画幅(px)。全角は 2 文字分として数える。
 const CHAR_WIDTH = 7;
+
+const TableSizeEstimator: TableSizeEstimator = { estimate } as const;
+
+export default TableSizeEstimator;

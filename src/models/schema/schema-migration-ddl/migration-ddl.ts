@@ -1,25 +1,12 @@
 import { Database, DatabaseType } from "~/models/database/DatabaseType";
 import { SchemaSnapshot, TableSnapshot } from "~/models/schema/schema-snapshot";
 import TableMatcher, { TableMatchPair } from "~/models/schema/table-matcher";
-import {
-    DestructivePolicy, MigrationStatement, MigrationStatements
-} from "~/models/schema/schema-migration-ddl/migration-statement";
+import MigrationStatements, { DestructivePolicy, MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
 import DialectRegistry from "~/models/schema/schema-migration-ddl/dialect-registry";
 import TableDifference from "~/models/schema/schema-migration-ddl/table-difference";
 import { DialectFormatter } from "~/models/schema/schema-migration-ddl/dialect";
 
-export type MigrationDdl = {
-    statements: readonly MigrationStatement[];
-    unsupportedCount: number;
-    destructiveCount: number;
-};
-
-export class MigrationDdlBuilder {
-
-    private constructor() {
-        // do nothing.
-    }
-
+type MigrationDdlBuilder = {
     /**
      * expected と actual の差から ALTER 文を組み立てる。
      * SchemaDiff(表示用の整形済み値)ではなく生の SchemaSnapshot を直接受け取る
@@ -30,22 +17,30 @@ export class MigrationDdlBuilder {
      * これは create-ddl.ts のテーブル生成ロジックを SchemaSnapshot 向けに作り直す独立した仕事であり、
      * そのケースは既存の export-ddl で代替できるため、本段階のスコープからは意図的に外す。
      */
-    public static build(args: BuildMigrationDdlArgs): MigrationDdl {
-        const { databaseType, destructivePolicy, withComment } = args;
-        const dialect = DialectRegistry.findDialect(databaseType, destructivePolicy, withComment);
+    build: (args: BuildMigrationDdlArgs) => MigrationDdl
+};
 
-        // CLI 側(migrate-ddl.ts)は DbDriver.supports() で未対応方言を先に弾くため、ここへの到達は構造的な保険。
-        // 方言テーブルが網羅レコードである以上、対応漏れはコンパイルで検出される。
-        if (dialect == null) {
-            return {
-                statements: [toUnsupportedDialectStatement(databaseType)],
-                unsupportedCount: 1,
-                destructiveCount: 0
-            };
-        }
+export type MigrationDdl = {
+    statements: readonly MigrationStatement[];
+    unsupportedCount: number;
+    destructiveCount: number;
+};
 
-        return buildMigrationDdl(dialect, args)
+const build = (args: BuildMigrationDdlArgs): MigrationDdl => {
+    const { databaseType, destructivePolicy, withComment } = args;
+    const dialect = DialectRegistry.findDialect(databaseType, destructivePolicy, withComment);
+
+    // CLI 側(migrate-ddl.ts)は DbDriver.supports() で未対応方言を先に弾くため、ここへの到達は構造的な保険。
+    // 方言テーブルが網羅レコードである以上、対応漏れはコンパイルで検出される。
+    if (dialect == null) {
+        return {
+            statements: [toUnsupportedDialectStatement(databaseType)],
+            unsupportedCount: 1,
+            destructiveCount: 0
+        };
     }
+
+    return buildMigrationDdl(dialect, args);
 };
 
 // データベース全体が未対応方言のため、単一テーブルに紐づかない。MigrationStatements.unsupported とは別枠で組み立てる。
@@ -125,3 +120,7 @@ const toCaseFoldedTableNotice = (pair: TableMatchPair): MigrationStatement => {
 
     return MigrationStatements.unsupported(pair.actual, reason);
 };
+
+const MigrationDdlBuilder: MigrationDdlBuilder = { build } as const;
+
+export default MigrationDdlBuilder;

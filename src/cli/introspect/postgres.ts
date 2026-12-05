@@ -1,7 +1,7 @@
 import type { SqlConnection, SqlQueryRow } from "~/cli/introspect/sql-connection";
 import { Database } from "~/models/database/DatabaseType";
 import { TableReferenceActionType } from "~/models/database/RelationModel";
-import { ColumnSnapshots, DatabaseColumnFacts } from "~/models/schema/column-snapshot";
+import ColumnSnapshots, { DatabaseColumnFacts } from "~/models/schema/column-snapshot";
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, SchemaWarning,
     TableSnapshot, UniqueKeySnapshot
@@ -282,7 +282,7 @@ type PostgresForeignKeyRow = {
 const toTableSnapshot = (row: PostgresTableRow, scope: SchemaCompareScope): TableSnapshotResult => {
     const indexResult = toIndexSnapshots(row, scope);
 
-    // テーブルコメントは常に実値を持つ。設計側と比較する際の出し分けは schema-diff.ts が
+    // テーブルコメントは常に実値を持つ。設計側と比較する際の出し分けは schema-comparison.ts が
     // scope.withComment でゲートするため、ここで潰すと migrate-ddl の comment 保持に必要な値を失う。
     const table: TableSnapshot = {
         schemaName: row.schemaName,
@@ -349,7 +349,7 @@ const toColumnSnapshot = (column: PostgresColumnRow): ColumnSnapshot => {
     // DeclaredColumnType.find が null を返すのは、この方言に存在しない型表記を DB が返した場合のみ
     // (postgres の候補表は EMPTY を含め全カテゴリを網羅している)。呼び出し元(fetchSnapshot の
     // 利用者)が "type.unresolved" warning を出す設計にするため、ここでは素通しの表現に留める
-    // (ComparableColumnType.ofDatabaseColumn がそのフォールバックを内包する)。
+    // (ColumnSnapshots.ofDatabaseColumn がそのフォールバックを内包する)。
     const facts: DatabaseColumnFacts = {
         databaseType: "postgres",
         columnName: column.columnName,

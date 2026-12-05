@@ -20,7 +20,7 @@ export type SchemaCompareScope = {
     withLogicalName: boolean;
     /**
      * ExportDdlSetting.commentStyle と同じ値。commentStyle="logical_name" のとき comment は論理名そのものであり、
-     * logicalName 差分との二重報告抑止の判定に使う(schema-diff.ts の compareColumnPair 参照)。
+     * logicalName 差分との二重報告抑止の判定に使う(schema-comparison.ts の compareColumnPair 参照)。
      */
     commentStyle: DdlCommentStyle;
 };

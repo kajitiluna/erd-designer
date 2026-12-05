@@ -21,7 +21,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { dbDifference } from '~/cli/commands/db-diff';
 import CommandRunner from '~/cli/command-runner';
 import { SchemaCommandResult } from '~/cli/commands/schema-command';
-import { integrationDdl } from '~/cli/commands/__tests__/integration/support/integration-ddl';
+import IntegrationDdl from '~/cli/commands/__tests__/integration/support/integration-ddl';
 import { IntegrationDatabaseTargets } from '~/cli/commands/__tests__/integration/support/integration-database';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
@@ -149,7 +149,7 @@ type CategoriesFixture = { erdDocument: ErdDocument, billingSchemaName: string }
 
 const buildCategoriesDocument = (schemaName: string): CategoriesFixture => {
     const mainSchema = DbSchemaModel.create(schemaName, '');
-    const billingSchema = DbSchemaModel.create(integrationDdl.uniqueName('cat_billing'), '');
+    const billingSchema = DbSchemaModel.create(IntegrationDdl.uniqueName('cat_billing'), '');
     const schemaConfig = DbSchemaConfig.create({
         defaultSchemaId: mainSchema.schemaId, schemas: [mainSchema, billingSchema]
     });
@@ -340,14 +340,14 @@ describe.each(postgresTargets)('db-diff postgres categories ($id)', target => {
     beforeAll(async () => {
         workDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-categories-'));
         dsn = IntegrationDatabaseTargets.resolveDsn(target);
-        schemaName = integrationDdl.uniqueName('cat_main');
-        orphanSchemaName = integrationDdl.uniqueName('cat_orphan');
+        schemaName = IntegrationDdl.uniqueName('cat_main');
+        orphanSchemaName = IntegrationDdl.uniqueName('cat_orphan');
 
-        client = await integrationDdl.postgres.connect(dsn);
-        await integrationDdl.postgres.createSchema(client, schemaName);
+        client = await IntegrationDdl.postgres.connect(dsn);
+        await IntegrationDdl.postgres.createSchema(client, schemaName);
         // schema.unexpected 用: design側には一切宣言しない、実DBにだけ存在するスキーマ。
-        await integrationDdl.postgres.createSchema(client, orphanSchemaName);
-        await integrationDdl.postgres.execute(client, buildCategoriesDdl(schemaName));
+        await IntegrationDdl.postgres.createSchema(client, orphanSchemaName);
+        await IntegrationDdl.postgres.execute(client, buildCategoriesDdl(schemaName));
 
         const fixture = buildCategoriesDocument(schemaName);
         billingSchemaName = fixture.billingSchemaName;
@@ -363,8 +363,8 @@ describe.each(postgresTargets)('db-diff postgres categories ($id)', target => {
     }, 30_000);
 
     afterAll(async () => {
-        await integrationDdl.postgres.dropSchema(client, schemaName);
-        await integrationDdl.postgres.dropSchema(client, orphanSchemaName);
+        await IntegrationDdl.postgres.dropSchema(client, schemaName);
+        await IntegrationDdl.postgres.dropSchema(client, orphanSchemaName);
         await client.end();
         fs.rmSync(workDirectory, { recursive: true, force: true });
     });

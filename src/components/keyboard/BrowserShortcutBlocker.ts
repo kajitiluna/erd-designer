@@ -5,12 +5,7 @@ import { isTextInputFocused } from "~/components/support";
  * while the canvas is shown, so that a stray key press never leaves the page.
  * Reserved shortcuts (Cmd+T/N/W ...) cannot be stopped from a page and are out of scope.
  */
-export default class BrowserShortcutBlocker {
-
-    private constructor() {
-        /* do nothing */
-    }
-
+type BrowserShortcutBlocker = {
     /**
      * Starts calling preventDefault on the keydown events that trigger those shortcuts.
      * Text inputs and IME composition are left untouched.
@@ -18,15 +13,17 @@ export default class BrowserShortcutBlocker {
      * @param target the document whose keydown events are handled
      * @returns the function that stops handling
      */
-    public static attach(target: Document): () => void {
-        // キャプチャ段階で受けるのは、行やダイアログが先に stopPropagation しても確実に既定動作を止めるため。
-        target.addEventListener("keydown", handleKeyDown, true);
+    attach: (target: Document) => () => void
+};
 
-        return () => {
-            target.removeEventListener("keydown", handleKeyDown, true);
-        };
-    }
-}
+const attach = (target: Document): () => void => {
+    // キャプチャ段階で受けるのは、行やダイアログが先に stopPropagation しても確実に既定動作を止めるため。
+    target.addEventListener("keydown", handleKeyDown, true);
+
+    return () => {
+        target.removeEventListener("keydown", handleKeyDown, true);
+    };
+};
 
 // preventDefault だけを呼び、伝播は止めない。
 // キャンバスの複製 (Cmd+D、event-handlers.ts) や行の Ctrl/Cmd+矢印の処理を妨げないため。
@@ -57,6 +54,10 @@ const isComposingKey = (event: KeyboardEvent): boolean => {
     return (event.isComposing) || (event.keyCode === IME_KEY_CODE);
 };
 
+const IME_KEY_CODE = 229;
+
+const HISTORY_ARROW_KEYS: readonly string[] = ["ArrowLeft", "ArrowRight"];
+
 // Mac の戻る・進む (Cmd+←/→)。Ctrl は Windows/Linux 側で同じ位置を占めるため同列に扱う。
 const isCommandHistoryArrow = (event: KeyboardEvent): boolean => {
     const hasCommandModifier = event.ctrlKey || event.metaKey;
@@ -68,6 +69,8 @@ const isCommandHistoryArrow = (event: KeyboardEvent): boolean => {
 const isCommandHistoryBracket = (event: KeyboardEvent): boolean => {
     return event.metaKey && HISTORY_BRACKET_KEYS.includes(event.key);
 };
+
+const HISTORY_BRACKET_KEYS: readonly string[] = ["[", "]"];
 
 // Windows/Linux の戻る・進む (Alt+←/→)
 const isAltHistoryArrow = (event: KeyboardEvent): boolean => {
@@ -83,8 +86,6 @@ const isBookmarkKey = (event: KeyboardEvent): boolean => {
     return hasCommandModifier && (event.key.toLowerCase() === "d");
 };
 
-const IME_KEY_CODE = 229;
+const BrowserShortcutBlocker: BrowserShortcutBlocker = { attach } as const;
 
-const HISTORY_ARROW_KEYS: readonly string[] = ["ArrowLeft", "ArrowRight"];
-
-const HISTORY_BRACKET_KEYS: readonly string[] = ["[", "]"];
+export default BrowserShortcutBlocker;

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import DbDriver, { driverConnectionSupport } from '../db-driver';
+import DbDriver, { DriverConnectionSupport } from '../db-driver';
 
-describe('driverConnectionSupport.toPostgresClientConfig', () => {
+describe('DriverConnectionSupport.toPostgresClientConfig', () => {
     test('converts connectSeconds/querySeconds (seconds) to the millisecond fields pg.Client expects', () => {
-        const config = driverConnectionSupport.toPostgresClientConfig(
+        const config = DriverConnectionSupport.toPostgresClientConfig(
             'postgres://user@host/db', { connectSeconds: 10, querySeconds: 30 }
         );
 
@@ -16,9 +16,9 @@ describe('driverConnectionSupport.toPostgresClientConfig', () => {
     });
 });
 
-describe('driverConnectionSupport.toMySqlConnectionOptions', () => {
+describe('DriverConnectionSupport.toMySqlConnectionOptions', () => {
     test('wraps the connection string as { uri } and converts connectSeconds to connectTimeout (ms)', () => {
-        const options = driverConnectionSupport.toMySqlConnectionOptions(
+        const options = DriverConnectionSupport.toMySqlConnectionOptions(
             'mysql://user@host/db', { connectSeconds: 10, querySeconds: 30 }
         );
 
@@ -26,9 +26,9 @@ describe('driverConnectionSupport.toMySqlConnectionOptions', () => {
     });
 });
 
-describe('driverConnectionSupport.appendTimeoutHint', () => {
+describe('DriverConnectionSupport.appendTimeoutHint', () => {
     test('appends a hint with the configured seconds when the driver error spells out "timeout"', () => {
-        const message = driverConnectionSupport.appendTimeoutHint(
+        const message = DriverConnectionSupport.appendTimeoutHint(
             'Failed to connect to the database.', 'Connection terminated due to connection timeout', 'connection', 10
         );
 
@@ -36,7 +36,7 @@ describe('driverConnectionSupport.appendTimeoutHint', () => {
     });
 
     test('also appends the hint for Node\'s OS-level "ETIMEDOUT" spelling', () => {
-        const message = driverConnectionSupport.appendTimeoutHint(
+        const message = DriverConnectionSupport.appendTimeoutHint(
             'Failed to connect to the database.', 'connect ETIMEDOUT 10.0.3.21:3306', 'connection', 10
         );
 
@@ -44,7 +44,7 @@ describe('driverConnectionSupport.appendTimeoutHint', () => {
     });
 
     test('leaves the message untouched when the driver error has nothing to do with a timeout', () => {
-        const message = driverConnectionSupport.appendTimeoutHint(
+        const message = DriverConnectionSupport.appendTimeoutHint(
             'Failed to connect to the database.', 'password authentication failed for user "app"', 'connection', 10
         );
 

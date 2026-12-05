@@ -22,7 +22,7 @@ import { EditModeType } from "~/models/EditMode";
 import ErdDocument from "~/models/ErdDocument";
 import ColorValue from "~/models/ColorValue";
 import ColorSelector from "~/components/ColorSelector";
-import { erdPalette } from "~/components/ErdTheme";
+import { ErdPaletteResolver } from "~/components/ErdTheme";
 import LineSelectorIcon from "~/components/icons/LineSelectorIcon";
 import LineWidthIcon from "~/components/icons/LineWidthIcon";
 import LineStraightIcon from "~/components/icons/LineStraightIcon";
@@ -693,7 +693,7 @@ const useStraightLineView = (
     // ドラッグ可能な Edge を描画する
     const initSvgEdges = (relationView: RelationViewModel) => {
         // 書き出し画像では CSS 変数が解決されないため、解決済みの色を属性として直接指定する
-        const palette = erdPalette.of(colorTheme);
+        const palette = ErdPaletteResolver.of(colorTheme);
         const edges = relationView.lineViewModel.edges;
 
         if ((selectState.relationId !== relationView.relationId) || (edges.length === 0)) {
@@ -818,6 +818,7 @@ const useStraightLineView = (
             tableIds: [relationModel.parentTableModelId, relationModel.childTableModelId],
             path: (
                 <g key={`relation-line_${relationView.relationId}`}
+                    data-erd-relation-id={relationView.relationId}
                     data-erd-relation-parent-table-id={relationModel.parentTableModelId}
                     data-erd-relation-child-table-id={relationModel.childTableModelId}>
                     <path d={lineSegment.drawingPath} className={cssClassName} fill="none"
@@ -1047,6 +1048,7 @@ const useOrthogonalLine = (
             tableIds: [relationModel.parentTableModelId, relationModel.childTableModelId],
             path: (
                 <g key={`relation-line_${relationView.relationId}`}
+                    data-erd-relation-id={relationView.relationId}
                     data-erd-relation-parent-table-id={relationModel.parentTableModelId}
                     data-erd-relation-child-table-id={relationModel.childTableModelId}>
                     <path d={drawingLine} fill="none"

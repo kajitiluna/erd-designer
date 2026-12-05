@@ -2,7 +2,7 @@ import type { SqlConnection, SqlQueryRow } from "~/cli/introspect/sql-connection
 import { DatabaseType } from "~/models/database/DatabaseType";
 import { TableReferenceActionType } from "~/models/database/RelationModel";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
-import { ColumnSnapshots, DatabaseColumnFacts } from "~/models/schema/column-snapshot";
+import ColumnSnapshots, { DatabaseColumnFacts } from "~/models/schema/column-snapshot";
 import {
     ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, SchemaWarning,
     TableSnapshot, UniqueKeySnapshot
@@ -290,7 +290,7 @@ const toTableSnapshot = (row: MySqlTableRow, erdDatabaseType: "mysql" | "mariadb
     const groupedIndexes = groupIndexColumnRows(row.indexColumnRows, scope);
 
     // テーブルコメントは常に実値を持つ。
-    // 設計側と比較する際の出し分けは schema-diff.ts が scope.withComment でゲートするため、
+    // 設計側と比較する際の出し分けは schema-comparison.ts が scope.withComment でゲートするため、
     // ここで潰すと migrate-ddl の comment 保持に必要な値を失う。
     const table: TableSnapshot = {
         schemaName: "",
