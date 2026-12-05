@@ -1,16 +1,16 @@
-import { ConnectionTimeoutOptions, ConnectionTimeouts } from "~/cli/commands/support/connection-timeout-options";
+import ConnectionTimeoutOptions, { ConnectionTimeouts } from "~/cli/commands/support/connection-timeout-options";
 import { TableFilter } from "~/cli/commands/support/table-filter";
-import { SchemaCompareOptions } from "~/cli/commands/support/schema-compare-options";
+import SchemaCompareOptions from "~/cli/commands/support/schema-compare-options";
 import DbDriver, { DatabaseSnapshotFetcher } from "~/cli/introspect/db-driver";
 import { CommandOptions } from "~/cli/options";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
-import { ErdDocumentFile } from "~/cli/support";
+import ErdDocumentFile from "~/cli/erd-document-file";
 import ErdDocument from "~/models/ErdDocument";
 import { DatabaseType } from "~/models/database/DatabaseType";
 import DesignSnapshot from "~/models/schema/design-snapshot";
-import { SchemaComparison } from "~/models/schema/schema-diff";
+import SchemaComparison from "~/models/schema/schema-comparison";
 import { SchemaDiffFormat, SchemaDiffReportContext } from "~/models/schema/schema-difference";
-import { SchemaDiffReport } from "~/models/schema/schema-diff-report";
+import SchemaDiffReport from "~/models/schema/schema-diff-report";
 import { SchemaCompareScope } from "~/models/schema/schema-snapshot";
 
 const usage = `\

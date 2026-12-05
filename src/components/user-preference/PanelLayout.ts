@@ -2,23 +2,25 @@
 export type PanelLayoutType = "normal" | "compact";
 
 /** Owns the values of `PanelLayoutType` and restores them from their serialized form. */
-export default class PanelLayout {
-
-    private constructor() {
-        /* do nothing */
-    }
-
+type PanelLayout = {
     /** Layout used while the user has not chosen one (and for unreadable stored values). */
-    public static initial(): PanelLayoutType {
-        return "normal";
-    }
-
+    initial: () => PanelLayoutType,
     /** Restores a layout from an untrusted serialized value. Unknown values become `initial()`. */
-    public static toObject(value: unknown): PanelLayoutType {
-        if ((value === "normal") || (value === "compact")) {
-            return value;
-        }
+    toObject: (value: unknown) => PanelLayoutType
+};
 
-        return PanelLayout.initial();
+const initial = (): PanelLayoutType => {
+    return "normal";
+};
+
+const toObject = (value: unknown): PanelLayoutType => {
+    if ((value === "normal") || (value === "compact")) {
+        return value;
     }
-}
+
+    return initial();
+};
+
+const PanelLayout: PanelLayout = { initial, toObject } as const;
+
+export default PanelLayout;

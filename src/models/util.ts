@@ -63,10 +63,7 @@ export function toDateTime(org: any, defaultDate: Date | null = null): Date {
  * A duplicate takes the original name plus a `_copy` suffix, with a sequence number
  * (`_copy2`, `_copy3`, ...) when that name is already taken.
  */
-export class DuplicateName {
-
-    private constructor() { /* do nothing */ }
-
+type DuplicateName = {
     /**
      * Resolves the name of one duplicate.
      * An empty name stays empty: the original has no name to derive a copy name from.
@@ -74,21 +71,7 @@ export class DuplicateName {
      * @param baseName name of the original
      * @param usedNames names already taken in the scope the duplicate is created in
      */
-    public static resolve(baseName: string, usedNames: ReadonlySet<string>): string {
-        if (baseName === "") {
-            return baseName;
-        }
-
-        let sequence = 1;
-        let candidate = toCandidate(baseName, sequence);
-        while (usedNames.has(candidate) && (sequence < 99)) {
-            sequence += 1;
-            candidate = toCandidate(baseName, sequence);
-        }
-
-        return candidate;
-    }
-
+    resolve: (baseName: string, usedNames: ReadonlySet<string>) => string,
     /**
      * Resolves the names of several duplicates created in the same scope.
      * Each resolved name is treated as taken by the following entries, so entries never collide with each other.
@@ -97,21 +80,42 @@ export class DuplicateName {
      * @param usedNames names already taken in the scope the duplicates are created in
      * @returns resolved name per `id`, and the taken names including the resolved ones
      */
-    public static resolveEach(
+    resolveEach: (
         entries: readonly { id: string, name: string }[], usedNames: ReadonlySet<string>
-    ): { sourceIdToDuplicatedNames: ReadonlyMap<string, string>, usedNames: Set<string> } {
-        const initial = { sourceIdToDuplicatedNames: new Map<string, string>(), usedNames: new Set(usedNames) };
+    ) => { sourceIdToDuplicatedNames: ReadonlyMap<string, string>, usedNames: Set<string> }
+};
 
-        return entries.reduce((state, entry) => {
-            const duplicatedName = DuplicateName.resolve(entry.name, state.usedNames);
-            const names = new Map(state.sourceIdToDuplicatedNames).set(entry.id, duplicatedName);
-            const nextUsedNames = state.usedNames.add(duplicatedName);
-
-            return { sourceIdToDuplicatedNames: names, usedNames: nextUsedNames };
-        }, initial);
+const resolve = (baseName: string, usedNames: ReadonlySet<string>): string => {
+    if (baseName === "") {
+        return baseName;
     }
-}
+
+    let sequence = 1;
+    let candidate = toCandidate(baseName, sequence);
+    while (usedNames.has(candidate) && (sequence < 99)) {
+        sequence += 1;
+        candidate = toCandidate(baseName, sequence);
+    }
+
+    return candidate;
+};
 
 const toCandidate = (baseName: string, sequence: number): string => {
     return (sequence === 1) ? `${baseName}_copy` : `${baseName}_copy${sequence}`;
 };
+
+const resolveEach = (
+    entries: readonly { id: string, name: string }[], usedNames: ReadonlySet<string>
+): { sourceIdToDuplicatedNames: ReadonlyMap<string, string>, usedNames: Set<string> } => {
+    const initial = { sourceIdToDuplicatedNames: new Map<string, string>(), usedNames: new Set(usedNames) };
+
+    return entries.reduce((state, entry) => {
+        const duplicatedName = resolve(entry.name, state.usedNames);
+        const names = new Map(state.sourceIdToDuplicatedNames).set(entry.id, duplicatedName);
+        const nextUsedNames = state.usedNames.add(duplicatedName);
+
+        return { sourceIdToDuplicatedNames: names, usedNames: nextUsedNames };
+    }, initial);
+};
+
+export const DuplicateName: DuplicateName = { resolve, resolveEach } as const;

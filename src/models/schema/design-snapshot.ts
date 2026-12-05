@@ -7,7 +7,7 @@ import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import { overrideColumnName } from "~/models/database/support";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import TableModel from "~/models/database/TableModel";
-import { ColumnSnapshots, DesignedColumnFacts } from "~/models/schema/column-snapshot";
+import ColumnSnapshots, { DesignedColumnFacts } from "~/models/schema/column-snapshot";
 import { DdlCommentOption, initDdlComment } from "~/models/schema/ddl-comment";
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, SchemaWarning,
@@ -16,39 +16,37 @@ import {
 import TableViewModel from "~/models/TableViewModel";
 
 /** .erd から中立表現を作る。CLI・イントロスペクタ双方の入口を1本に保つ。 */
-export default class DesignSnapshot {
-
-    private constructor() {
-        // do nothing
-    }
-
-    public static toSchemaSnapshot(erdDocument: ErdDocument, scope: SchemaCompareScope): SchemaSnapshot {
-        const databaseType = erdDocument.getDatabase().databaseType;
-        const schemaNames = toSchemaNames(erdDocument, scope);
-        const foreignKeysByChildTable = toForeignKeySnapshotsByChildTable(erdDocument, scope);
-
-        const tableResults = erdDocument.getTableViewModels()
-            .map(tableView => toTableSnapshot(erdDocument, tableView, scope, foreignKeysByChildTable));
-
-        const tables = tableResults.map(result => result.table);
-        const warnings = tableResults.flatMap(result => result.warnings);
-
-        return { databaseType, schemaNames, tables, warnings };
-    }
-
+type DesignSnapshot = {
+    toSchemaSnapshot: (erdDocument: ErdDocument, scope: SchemaCompareScope) => SchemaSnapshot,
     /**
      * db-diff/migrate-ddl が実際に問い合わせるべき物理スキーマの集合(重複なし)。
      * schemaNames(schema.missing/unexpected の比較対象)とは別の事実であり、
      * withSchema の影響を受けない — --no-schema はスキーマ名の比較有無を左右するだけで、テーブルの所在には無関係のため。
      */
-    public static toDeclaredTableSchemaNames(snapshot: SchemaSnapshot): readonly string[] {
-        const schemaNames = snapshot.tables
-            .map(table => table.schemaName)
-            .filter(schemaName => (schemaName !== ""));
+    toDeclaredTableSchemaNames: (snapshot: SchemaSnapshot) => readonly string[]
+};
 
-        return Array.from(new Set(schemaNames));
-    }
-}
+const toSchemaSnapshot = (erdDocument: ErdDocument, scope: SchemaCompareScope): SchemaSnapshot => {
+    const databaseType = erdDocument.getDatabase().databaseType;
+    const schemaNames = toSchemaNames(erdDocument, scope);
+    const foreignKeysByChildTable = toForeignKeySnapshotsByChildTable(erdDocument, scope);
+
+    const tableResults = erdDocument.getTableViewModels()
+        .map(tableView => toTableSnapshot(erdDocument, tableView, scope, foreignKeysByChildTable));
+
+    const tables = tableResults.map(result => result.table);
+    const warnings = tableResults.flatMap(result => result.warnings);
+
+    return { databaseType, schemaNames, tables, warnings };
+};
+
+const toDeclaredTableSchemaNames = (snapshot: SchemaSnapshot): readonly string[] => {
+    const schemaNames = snapshot.tables
+        .map(table => table.schemaName)
+        .filter(schemaName => (schemaName !== ""));
+
+    return Array.from(new Set(schemaNames));
+};
 
 const toSchemaNames = (erdDocument: ErdDocument, scope: SchemaCompareScope): string[] => {
     const database = erdDocument.getDatabase();
@@ -177,7 +175,7 @@ const toTableSchemaName = (erdDocument: ErdDocument, tableModel: TableModel): st
 
 // withComment は常に true で initDdlComment に渡す:
 // 設計側のコメントは常に実値を持ち、出し分けは migrate-ddl の生成側で行う
-// (scope.withComment は schema-diff.ts の比較ゲートにのみ使う)。
+// (scope.withComment は schema-comparison.ts の比較ゲートにのみ使う)。
 // initDdlComment は create-ddl.ts の export-ddl とも共有しており、
 // そちらの withComment はDDL 出力設定という別の関心のため、共有関数自体はここでは変更しない。
 const toCommentOption = (erdDocument: ErdDocument): DdlCommentOption => {
@@ -339,3 +337,7 @@ const DEFAULT_INDEX_TYPES: { [key in DatabaseType]: TableIndexType } = {
     bigquery: "",
     snowflake: ""
 };
+
+const DesignSnapshot: DesignSnapshot = { toSchemaSnapshot, toDeclaredTableSchemaNames } as const;
+
+export default DesignSnapshot;

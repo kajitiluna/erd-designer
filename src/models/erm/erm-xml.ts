@@ -5,6 +5,15 @@
 // (実体展開 DoS、正規表現インジェクション等) の主要因でもあるため、パースせずに拒否することで
 // 該当するリスクのクラスを構造的に排除する。
 
+type ErmXmlParser = {
+    parse: (source: string) => ErmElement,
+    findChild: (element: ErmElement | null, tagName: string) => ErmElement | null,
+    findChildren: (element: ErmElement | null, tagName: string) => ErmElement[],
+    childText: (element: ErmElement | null, tagName: string) => string,
+    childInt: (element: ErmElement, tagName: string, defaultValue: number) => number,
+    childBoolean: (element: ErmElement, tagName: string, defaultValue: boolean) => boolean
+};
+
 export type ErmElement = {
     tagName: string;
     children: readonly ErmElement[];
@@ -19,72 +28,67 @@ export class ErmParseError extends Error {
     }
 }
 
-export class ErmXmlParser {
+const parse = (source: string): ErmElement => {
+    const text = stripBom(source);
 
-    private constructor() { }
+    const afterProlog = skipProlog(text, 0);
+    const { element, nextIndex } = parseElement(text, afterProlog);
+    const afterTrailing = skipMisc(text, nextIndex);
 
-    public static parse(source: string): ErmElement {
-        const text = stripBom(source);
-
-        const afterProlog = skipProlog(text, 0);
-        const { element, nextIndex } = parseElement(text, afterProlog);
-        const afterTrailing = skipMisc(text, nextIndex);
-
-        if (afterTrailing !== text.length) {
-            throw new ErmParseError(`Unexpected trailing content after the root element at position ${afterTrailing}.`);
-        }
-
-        return element;
+    if (afterTrailing !== text.length) {
+        throw new ErmParseError(`Unexpected trailing content after the root element at position ${afterTrailing}.`);
     }
 
-    // 直接の子要素のみを引く。ERMaster の loader は getElementsByTagName でサブツリー全体を走査するため
-    // 同名タグが複数深度に出現すると誤読するが、直接子検索に統一することでこの罠を構造的に回避する。
-    public static findChild(element: ErmElement | null, tagName: string): ErmElement | null {
-        if (element == null) {
-            return null;
-        }
+    return element;
+};
 
-        return element.children.find(child => (child.tagName === tagName)) ?? null;
+// 直接の子要素のみを引く。ERMaster の loader は getElementsByTagName でサブツリー全体を走査するため
+// 同名タグが複数深度に出現すると誤読するが、直接子検索に統一することでこの罠を構造的に回避する。
+const findChild = (element: ErmElement | null, tagName: string): ErmElement | null => {
+    if (element == null) {
+        return null;
     }
 
-    public static findChildren(element: ErmElement | null, tagName: string): ErmElement[] {
-        if (element == null) {
-            return [];
-        }
+    return element.children.find(child => (child.tagName === tagName)) ?? null;
+};
 
-        return element.children.filter(child => (child.tagName === tagName));
+const findChildren = (element: ErmElement | null, tagName: string): ErmElement[] => {
+    if (element == null) {
+        return [];
     }
 
-    public static childText(element: ErmElement | null, tagName: string): string {
-        if (element == null) {
-            return "";
-        }
+    return element.children.filter(child => (child.tagName === tagName));
+};
 
-        const child = ErmXmlParser.findChild(element, tagName);
-        return (child != null) ? child.text : "";
+const childText = (element: ErmElement | null, tagName: string): string => {
+    if (element == null) {
+        return "";
     }
 
-    public static childInt(element: ErmElement, tagName: string, defaultValue: number): number {
-        const text = ErmXmlParser.childText(element, tagName);
-        if (text === "") {
-            return defaultValue;
-        }
+    const child = findChild(element, tagName);
+    return (child != null) ? child.text : "";
+};
 
-        const parsed = Number.parseInt(text, 10);
-        return Number.isNaN(parsed) ? defaultValue : parsed;
+const childInt = (element: ErmElement, tagName: string, defaultValue: number): number => {
+    const text = childText(element, tagName);
+    if (text === "") {
+        return defaultValue;
     }
 
-    // ERMaster の Boolean.valueOf 相当: 要素が存在すれば "true" (大小無視) 以外はすべて false とみなす。
-    // defaultValue が使われるのは要素そのものが存在しない場合のみ。
-    public static childBoolean(element: ErmElement, tagName: string, defaultValue: boolean): boolean {
-        const child = ErmXmlParser.findChild(element, tagName);
-        if (child == null) {
-            return defaultValue;
-        }
+    const parsed = Number.parseInt(text, 10);
+    return Number.isNaN(parsed) ? defaultValue : parsed;
+};
 
-        return child.text.toLowerCase() === "true";
+// ERMaster の Boolean.valueOf 相当: 要素が存在すれば "true" (大小無視) 以外はすべて false とみなす。
+// defaultValue が使われるのは要素そのものが存在しない場合のみ。
+const childBoolean = (element: ErmElement, tagName: string, defaultValue: boolean): boolean => {
+    const child = findChild(element, tagName);
+    if (child == null) {
+        return defaultValue;
     }
-}
+
+    return child.text.toLowerCase() === "true";
+};
 
 const WHITESPACE = /\s/;
 const TAG_NAME_END = /[\s/>]/;
@@ -314,3 +318,9 @@ const decodeNumericEntity = (digits: string, radix: number, entityBody: string):
 
     return String.fromCodePoint(codePoint);
 };
+
+const ErmXmlParser: ErmXmlParser = {
+    parse, findChild, findChildren, childText, childInt, childBoolean
+} as const;
+
+export default ErmXmlParser;

@@ -259,10 +259,10 @@ const resolveErdPalette = (colorTheme: ColorTheme): ErdPalette => {
   return (colorTheme === 'dark') ? darkErdPalette : lightErdPalette;
 };
 
-export type ErdPaletteResolver = {
+type ErdPaletteResolver = {
   of: (colorTheme: ColorTheme) => ErdPalette;
 };
 
-export const erdPalette: ErdPaletteResolver = { of: resolveErdPalette } as const;
+export const ErdPaletteResolver: ErdPaletteResolver = { of: resolveErdPalette } as const;
 
 export default erdTheme;

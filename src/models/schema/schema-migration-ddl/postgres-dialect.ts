@@ -1,10 +1,8 @@
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, TableSnapshot, UniqueKeySnapshot
 } from "~/models/schema/schema-snapshot";
-import {
-    DestructivePolicy, MigrationStatement, MigrationStatements
-} from "~/models/schema/schema-migration-ddl/migration-statement";
-import { DialectFactory, DialectSql } from "~/models/schema/schema-migration-ddl/dialect";
+import MigrationStatements, { DestructivePolicy, MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
+import DialectSql, { DialectFactory } from "~/models/schema/schema-migration-ddl/dialect";
 
 export const postgresDialect: DialectFactory = (destructivePolicy, withComment) => {
     // identifier はイントロスペクションで取得した実DBの名前であり、ERD Designer の名前検証を通らない。

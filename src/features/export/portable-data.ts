@@ -1,4 +1,4 @@
-import { tableNotation } from "~/features/canvas/tableNotation";
+import TableNotation from "~/features/canvas/TableNotation";
 import ColorValue from "~/models/ColorValue";
 import { ColumnRowEntry, expandColumnRows } from "~/models/column-row-expansion";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
@@ -127,7 +127,7 @@ const toPortableTable = (erdDocument: ErdDocument, tableView: TableViewModel): P
 
     return {
         id: tableView.tableId,
-        name: tableNotation.tableName(erdDocument, tableModel),
+        name: TableNotation.tableName(erdDocument, tableModel),
         description: tableModel.description,
         background: toThemedColor(tableView.headerColor.background),
         foreground: toThemedColor(tableView.headerColor.foreground),
@@ -174,10 +174,10 @@ const toSimpleColumnRow = (
     return {
         rowId: row.rowId,
         columnModelId: columnModel.columnModelId,
-        indentWidth: tableNotation.indentWidth(row.nestCount),
-        name: tableNotation.columnName(erdDocument, columnModel, columnShare),
-        columnType: tableNotation.columnType(columnShare, inChildRelation),
-        option: tableNotation.simpleOption(columnModel),
+        indentWidth: TableNotation.indentWidth(row.nestCount),
+        name: TableNotation.columnName(erdDocument, columnModel, columnShare),
+        columnType: TableNotation.columnType(columnShare, inChildRelation),
+        option: TableNotation.simpleOption(columnModel),
         keyKind: toKeyKind(columnModel.primaryKey, inChildRelation),
         description: columnShare.description,
         uniqueKeyNames,
@@ -209,10 +209,10 @@ const toStructColumnRow = (
     return {
         rowId: row.rowId,
         columnModelId: structColumn.columnModelId,
-        indentWidth: tableNotation.indentWidth(row.nestCount),
-        name: tableNotation.columnName(erdDocument, structColumn, structShare),
+        indentWidth: TableNotation.indentWidth(row.nestCount),
+        name: TableNotation.columnName(erdDocument, structColumn, structShare),
         columnType: structShare.simpleColumnType(),
-        option: tableNotation.structOption(structColumn),
+        option: TableNotation.structOption(structColumn),
         keyKind: "none",
         description: structShare.description,
         uniqueKeyNames: tableModel.uniqueKeysModels.map(() => null),
@@ -298,7 +298,8 @@ const toColumnDisplayName = (
         return "";
     }
 
-    return tableNotation.columnName(erdDocument, columnModel, columnShare);
+    return TableNotation.columnName(erdDocument, columnModel, columnShare);
 };
 
-export const portableData: PortableData = { of: toPortableDocument, columnRow: toPortableColumnRow } as const;
+const PortableData: PortableData = { of: toPortableDocument, columnRow: toPortableColumnRow } as const;
+export default PortableData;

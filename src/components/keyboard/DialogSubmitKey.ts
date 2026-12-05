@@ -1,11 +1,28 @@
 import type React from "react";
 
-type SubmitKeyTarget = {
-    tagName: string,
-    role: string | null,
-    inputType: string | null,
-    ariaExpanded: string | null,
-    isContentEditable: boolean
+/** Keyboard shortcuts that run a dialog's confirm action. */
+type DialogSubmitKey = {
+    /**
+     * Builds the dialog root's `onKeyDownCapture` handler: Ctrl/Cmd + Enter runs `onSubmitRequest`
+     * whichever element inside the dialog has focus, and the focused element never receives the key.
+     * Pass the same function the confirm button uses, so its disabled/validation state is respected.
+     */
+    initHandleCtrlEnterCapture: (onSubmitRequest: (() => void) | undefined) => DialogKeyHandler,
+    /**
+     * Builds the dialog root's `onKeyDown` handler: a plain Enter runs `onSubmitRequest` when no focused
+     * control handles Enter itself (not in a multiline field, not on a button or row, not while a popup is open).
+     */
+    initHandleEnter: (onSubmitRequest: (() => void) | undefined) => DialogKeyHandler
+};
+
+type DialogKeyHandler = (event: React.KeyboardEvent<HTMLElement>) => void;
+
+const initHandleCtrlEnterCapture = (onSubmitRequest: (() => void) | undefined): DialogKeyHandler => {
+    return initHandleSubmitKey(onSubmitRequest, decideByCtrlEnter);
+};
+
+const initHandleEnter = (onSubmitRequest: (() => void) | undefined): DialogKeyHandler => {
+    return initHandleSubmitKey(onSubmitRequest, decideByEnter);
 };
 
 type SubmitKeyEvent = {
@@ -20,32 +37,13 @@ type SubmitKeyEvent = {
     target: SubmitKeyTarget
 };
 
-type DialogKeyHandler = (event: React.KeyboardEvent<HTMLElement>) => void;
-
-/** Keyboard shortcuts that run a dialog's confirm action. */
-export default class DialogSubmitKey {
-
-    private constructor() {
-        /* do nothing */
-    }
-
-    /**
-     * Builds the dialog root's `onKeyDownCapture` handler: Ctrl/Cmd + Enter runs `onSubmitRequest`
-     * whichever element inside the dialog has focus, and the focused element never receives the key.
-     * Pass the same function the confirm button uses, so its disabled/validation state is respected.
-     */
-    public static initHandleCtrlEnterCapture(onSubmitRequest: (() => void) | undefined): DialogKeyHandler {
-        return initHandleSubmitKey(onSubmitRequest, decideByCtrlEnter);
-    }
-
-    /**
-     * Builds the dialog root's `onKeyDown` handler: a plain Enter runs `onSubmitRequest` when no focused
-     * control handles Enter itself (not in a multiline field, not on a button or row, not while a popup is open).
-     */
-    public static initHandleEnter(onSubmitRequest: (() => void) | undefined): DialogKeyHandler {
-        return initHandleSubmitKey(onSubmitRequest, decideByEnter);
-    }
-}
+type SubmitKeyTarget = {
+    tagName: string,
+    role: string | null,
+    inputType: string | null,
+    ariaExpanded: string | null,
+    isContentEditable: boolean
+};
 
 /** What a keydown means for the dialog: confirm it, consume the key without confirming, or leave the key alone. */
 type SubmitKeyDecision = "submit" | "swallow" | "pass";
@@ -165,3 +163,7 @@ const ENTER_HANDLING_ROLES: ReadonlySet<string> = new Set([
 const BUTTON_INPUT_TYPES: ReadonlySet<string> = new Set([
     "button", "submit", "reset", "image", "file", "color"
 ]);
+
+const DialogSubmitKey: DialogSubmitKey = { initHandleCtrlEnterCapture, initHandleEnter } as const;
+
+export default DialogSubmitKey;

@@ -1,18 +1,15 @@
 import { ColumnSnapshot, TableSnapshot } from "~/models/schema/schema-snapshot";
-import { MigrationStatement, MigrationStatements } from "~/models/schema/schema-migration-ddl/migration-statement";
+import MigrationStatements, { MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
 import { DialectFormatter } from "~/models/schema/schema-migration-ddl/dialect";
 
-export default class ColumnDifference {
+type ColumnDifference = {
+    toStatements: (args: ToStatementArgs) => StatementGroup
+};
 
-    private constructor() {
-        // do nothing.
-    }
-
-    public static toStatements({
-        expectedTable, actualTable, dialect, withComment, isCaseSensitive
-    }: ToStatementArgs): StatementGroup {
-        return buildColumnStatements(expectedTable, actualTable, dialect, withComment, isCaseSensitive);
-    }
+const toStatements = ({
+    expectedTable, actualTable, dialect, withComment, isCaseSensitive
+}: ToStatementArgs): StatementGroup => {
+    return buildColumnStatements(expectedTable, actualTable, dialect, withComment, isCaseSensitive);
 };
 
 type ToStatementArgs = {
@@ -139,3 +136,7 @@ const buildAddColumnStatements = (
 
     return dialect.formatAddColumn(table, column, previousColumnName);
 };
+
+const ColumnDifference: ColumnDifference = { toStatements } as const;
+
+export default ColumnDifference;

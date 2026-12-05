@@ -12,7 +12,7 @@ import RelationViewModel from "~/models/RelationViewModel";
 import TableModel from "~/models/database/TableModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
-import { tableNotation } from "~/features/canvas/tableNotation";
+import TableNotation from "~/features/canvas/TableNotation";
 
 type RelationSummaryCardProps = {
     relationView: RelationViewModel,
@@ -198,7 +198,7 @@ const toColumnDisplayName = (
         return "";
     }
 
-    return tableNotation.columnName(erdDocument, columnModel, columnShare);
+    return TableNotation.columnName(erdDocument, columnModel, columnShare);
 };
 
 export default RelationSummaryCard;

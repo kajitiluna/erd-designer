@@ -12,7 +12,7 @@ import { Alter, AST, Create, DataType, Parser, ValueExpr } from "node-sql-parser
 import {
     Database, DatabaseType, IndexColumnModel, TableReferenceActionType
 } from "~/models/database";
-import { DeclaredColumnType } from "~/models/schema/column-type-match";
+import DeclaredColumnType from "~/models/schema/declared-column-type";
 import ErdDocument from "~/models/ErdDocument";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";

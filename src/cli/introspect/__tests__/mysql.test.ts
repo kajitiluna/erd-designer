@@ -528,7 +528,7 @@ describe('MySqlIntrospector.toSnapshot: table/index/foreign key assembly', () =>
     });
 
     // 出し分けは migrate-ddl の生成側で行うため、スナップショットは withComment に関わらず
-    // 常に実値を保持する(schema-diff.ts の比較ゲートは schema-diff.test.ts で別途検証済み)。
+    // 常に実値を保持する(schema-comparison.ts の比較ゲートは schema-comparison.test.ts で別途検証済み)。
     test('table and column comments are kept as-is regardless of withComment', () => {
         const snapshot = MySqlIntrospector.toSnapshot(
             buildRawRows({

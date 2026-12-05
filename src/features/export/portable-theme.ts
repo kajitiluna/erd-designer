@@ -1,4 +1,4 @@
-import { erdPalette, ErdPalette } from "~/components/ErdTheme";
+import { ErdPaletteResolver, ErdPalette } from "~/components/ErdTheme";
 import type { ColorTheme } from "~/models/ColorValue";
 import type { PortableRelation, ThemedColor } from "~/features/export/portable-data";
 
@@ -43,7 +43,7 @@ const initCss = (): string => {
 const THEMED_COLOR_SLOTS: readonly ThemedColorSlot[] = ["bg", "fg", "line"] as const;
 
 const initRootVariables = (colorTheme: ColorTheme): string => {
-    const palette = erdPalette.of(colorTheme);
+    const palette = ErdPaletteResolver.of(colorTheme);
     const paletteEntries = Object.entries(palette) as [keyof ErdPalette, string][];
     const paletteVariables = paletteEntries.map(([token, value]) => `--mui-palette-erd-${token}: ${value};`);
     const viewerEntries = Object.entries(VIEWER_COLORS[colorTheme]);
@@ -88,7 +88,7 @@ const initColorVariables = (slot: ThemedColorSlot, color: ThemedColor): string =
 
 const themeRelationGroup = (group: SVGElement, relation: PortableRelation) => {
     group.classList.add("erd-themed");
-    portableTheme.applyColorVariables(group, "line", relation.line);
+    PortableTheme.applyColorVariables(group, "line", relation.line);
 
     const drawnPaths = Array.from(group.querySelectorAll("path")).filter(path => isPainted(path.getAttribute("stroke")));
     drawnPaths.forEach(path => {
@@ -118,10 +118,11 @@ const themeMarkerDefinitions = (definitions: Element) => {
     });
 };
 
-export const portableTheme: PortableTheme = {
+const PortableTheme: PortableTheme = {
     css: initCss,
     colorVariables: initColorVariables,
     applyColorVariables,
     themeRelationGroup,
     themeMarkerDefinitions
 } as const;
+export default PortableTheme;

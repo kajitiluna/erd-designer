@@ -7,47 +7,44 @@ import {
 import { arraysEqual } from "~/models/schema/support";
 import TableMatcher, { TableMatchPair } from "~/models/schema/table-matcher";
 
-export class SchemaComparison {
-
-    private constructor() {
-        // do nothing
-    }
-
+type SchemaComparison = {
     /**
      * expected を正、actual を比較対象として差分を取る。方向中立。
      * missing / unexpected は常に actual 側から見た意味で、表示語への翻訳は出力層(schema-diff-report.ts)が担う。
      */
-    public static compare(expected: SchemaSnapshot, actual: SchemaSnapshot, scope: SchemaCompareScope): SchemaDiff {
-        const tableMatch = TableMatcher.match(expected.tables, actual.tables, scope.withSchema);
-        const actualDatabase = Database.get(actual.databaseType);
-        const isCaseSensitiveColumnName = actualDatabase.caseSensitiveColumnName;
+    compare: (expected: SchemaSnapshot, actual: SchemaSnapshot, scope: SchemaCompareScope) => SchemaDiff
+};
 
-        const schemaDifferences = compareSchemaNames(expected.schemaNames, actual.schemaNames);
-        const tableMissingExpects = tableMatch.missingExpected.map(table =>
-            toDifference("table.missing", table.schemaName, table.tableName, table.tableName,
-                PRESENT_VALUE, ABSENT_VALUE)
-        );
-        const tableUnexpectedActual = tableMatch.unexpectedActual.map(table =>
-            toDifference("table.unexpected", table.schemaName, table.tableName, table.tableName,
-                ABSENT_VALUE, PRESENT_VALUE)
-        );
-        const tablePairResults = tableMatch.pairs.map(pair =>
-            compareTablePair(pair.expected, pair.actual, scope, isCaseSensitiveColumnName)
-        );
-        const caseFoldedTableWarnings = tableMatch.caseFoldedPairs.map(pair => toCaseFoldedTableWarning(pair));
+const compare = (expected: SchemaSnapshot, actual: SchemaSnapshot, scope: SchemaCompareScope): SchemaDiff => {
+    const tableMatch = TableMatcher.match(expected.tables, actual.tables, scope.withSchema);
+    const actualDatabase = Database.get(actual.databaseType);
+    const isCaseSensitiveColumnName = actualDatabase.caseSensitiveColumnName;
 
-        const differences = [
-            ...schemaDifferences, ...tableMissingExpects, ...tableUnexpectedActual,
-            ...tablePairResults.flatMap(result => result.differences)
-        ];
-        const warnings = [
-            ...expected.warnings, ...actual.warnings, ...caseFoldedTableWarnings,
-            ...tablePairResults.flatMap(result => result.warnings)
-        ];
+    const schemaDifferences = compareSchemaNames(expected.schemaNames, actual.schemaNames);
+    const tableMissingExpects = tableMatch.missingExpected.map(table =>
+        toDifference("table.missing", table.schemaName, table.tableName, table.tableName,
+            PRESENT_VALUE, ABSENT_VALUE)
+    );
+    const tableUnexpectedActual = tableMatch.unexpectedActual.map(table =>
+        toDifference("table.unexpected", table.schemaName, table.tableName, table.tableName,
+            ABSENT_VALUE, PRESENT_VALUE)
+    );
+    const tablePairResults = tableMatch.pairs.map(pair =>
+        compareTablePair(pair.expected, pair.actual, scope, isCaseSensitiveColumnName)
+    );
+    const caseFoldedTableWarnings = tableMatch.caseFoldedPairs.map(pair => toCaseFoldedTableWarning(pair));
 
-        return { differences, warnings };
-    }
-}
+    const differences = [
+        ...schemaDifferences, ...tableMissingExpects, ...tableUnexpectedActual,
+        ...tablePairResults.flatMap(result => result.differences)
+    ];
+    const warnings = [
+        ...expected.warnings, ...actual.warnings, ...caseFoldedTableWarnings,
+        ...tablePairResults.flatMap(result => result.warnings)
+    ];
+
+    return { differences, warnings };
+};
 
 const toCaseFoldedTableWarning = (pair: TableMatchPair): SchemaWarning => {
     return {
@@ -456,3 +453,7 @@ const toAutoIncrementValue = (autoIncrement: boolean): DifferenceValue => {
 
 const ABSENT_VALUE: DifferenceValue = { state: "absent" };
 const PRESENT_VALUE: DifferenceValue = { state: "present" };
+
+const SchemaComparison: SchemaComparison = { compare } as const;
+
+export default SchemaComparison;

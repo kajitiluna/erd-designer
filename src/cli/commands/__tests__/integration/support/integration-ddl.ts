@@ -6,7 +6,7 @@ import { createConnection, Connection as MySqlConnectionInstance } from "mysql2/
  * CLI 本体(db-driver.ts)とは無関係のテスト専用コードであり、
  * pg/mysql2 を直接使う(db-driver.ts のような遅延 require は行わない — devDependencies として常に存在するため)。
  */
-export type IntegrationDdl = {
+type IntegrationDdl = {
     uniqueName: (prefix: string) => string;
     postgres: {
         connect: (dsn: string) => Promise<Client>;
@@ -109,7 +109,7 @@ const runSequentially = async (
     }
 };
 
-export const integrationDdl: IntegrationDdl = {
+const IntegrationDdl: IntegrationDdl = {
     uniqueName: toUniqueName,
     postgres: {
         connect: connectPostgres,
@@ -125,3 +125,5 @@ export const integrationDdl: IntegrationDdl = {
         execute: executeMySqlStatements
     }
 } as const;
+
+export default IntegrationDdl;

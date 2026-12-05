@@ -11,7 +11,7 @@ import { CREATE_DOCUMENT_TOOL_NAME } from "~/agent-tools/tools/documents";
 import { McpServerRegisterToolArgs, toOsFilePath } from "~/agent-tools/tools/support";
 import { OptionSpec, parseOptions } from "~/cli/options";
 import CommandRunner from "~/cli/command-runner";
-import { ErdDocumentFile } from "~/cli/support";
+import ErdDocumentFile from "~/cli/erd-document-file";
 
 const RUN_OPTION_SPECS: readonly OptionSpec[] = [
     { name: "--file", arity: "single" },

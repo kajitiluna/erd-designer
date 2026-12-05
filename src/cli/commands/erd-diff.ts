@@ -1,11 +1,11 @@
 import { TableFilter } from "~/cli/commands/support/table-filter";
-import { SchemaCompareOptions } from "~/cli/commands/support/schema-compare-options";
+import SchemaCompareOptions from "~/cli/commands/support/schema-compare-options";
 import { CommandOptions } from "~/cli/options";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
-import { ErdDocumentFile } from "~/cli/support";
+import ErdDocumentFile from "~/cli/erd-document-file";
 import DesignSnapshot from "~/models/schema/design-snapshot";
-import { SchemaComparison } from "~/models/schema/schema-diff";
-import { SchemaDiffReport } from "~/models/schema/schema-diff-report";
+import SchemaComparison from "~/models/schema/schema-comparison";
+import SchemaDiffReport from "~/models/schema/schema-diff-report";
 import { SchemaDiffReportContext } from "~/models/schema/schema-difference";
 
 const usage = `\

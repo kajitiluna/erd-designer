@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { SchemaComparison } from '~/models/schema/schema-diff';
+import SchemaComparison from '~/models/schema/schema-comparison';
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, TableSnapshot,
     UniqueKeySnapshot

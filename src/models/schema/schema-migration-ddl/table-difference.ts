@@ -3,15 +3,12 @@ import { MigrationStatement } from "~/models/schema/schema-migration-ddl/migrati
 import { DialectFormatter } from "~/models/schema/schema-migration-ddl/dialect";
 import ColumnDifference from "~/models/schema/schema-migration-ddl/column-difference";
 
-export default class TableDifference {
+type TableDifference = {
+    toStatements: (args: ToStatementArgs) => TableStatements
+};
 
-    private constructor() {
-        // do nothing.
-    }
-
-    public static toStatements(args: ToStatementArgs): TableStatements {
-        return buildTableStatements(args);
-    }
+const toStatements = (args: ToStatementArgs): TableStatements => {
+    return buildTableStatements(args);
 };
 
 type ToStatementArgs = {
@@ -66,7 +63,7 @@ const buildIndexStatements = (
     expectedTable: TableSnapshot, actualTable: TableSnapshot, dialect: DialectFormatter
 ): TableStatements => {
 
-    // indexName は db-diff (schema-diff.ts の compareIndexes) が名前照合の一次キーに使う一方、
+    // indexName は db-diff (schema-comparison.ts の compareIndexes) が名前照合の一次キーに使う一方、
     // migrate-ddl は命名の割り当てを行わないため対象外。
     // 列構成に加えて indexOption/indexType(BTREE→HASH 等)の変更も見逃さないよう、indexName を除く全フィールドをキーに含める。
     const toIndexMatchKey = (index: IndexSnapshot): string => {
@@ -146,3 +143,7 @@ const toKeyCounts = <TYPE>(items: readonly TYPE[], toMatchKey: (item: TYPE) => s
 
     return counts;
 };
+
+const TableDifference: TableDifference = { toStatements } as const;
+
+export default TableDifference;

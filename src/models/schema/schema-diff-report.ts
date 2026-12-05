@@ -4,31 +4,30 @@ import {
 } from "~/models/schema/schema-difference";
 import { SchemaWarning } from "~/models/schema/schema-snapshot";
 
+type SchemaDiffReport = {
+    /** models 層はコンソールを持たないため、出力先ごとの文字列を返して CLI に書かせる。 */
+    format: (
+        diff: SchemaDiff, context: SchemaDiffReportContext, format: SchemaDiffFormat
+    ) => SchemaDiffReportResult
+};
+
 type SchemaDiffReportResult = { stdout: string, stderr: string };
 
-export class SchemaDiffReport {
+const formatReport = (
+    diff: SchemaDiff, context: SchemaDiffReportContext, format: SchemaDiffFormat
+): SchemaDiffReportResult => {
+    const stderr = formatWarningsAsText(diff.warnings);
 
-    private constructor() {
-        // do nothing
+    if (format === "json") {
+        return { stdout: formatSchemaDiffAsJson(diff, context), stderr };
     }
 
-    /** models 層はコンソールを持たないため、出力先ごとの文字列を返して CLI に書かせる。 */
-    public static format(
-        diff: SchemaDiff, context: SchemaDiffReportContext, format: SchemaDiffFormat
-    ): SchemaDiffReportResult {
-        const stderr = formatWarningsAsText(diff.warnings);
-
-        if (format === "json") {
-            return { stdout: formatSchemaDiffAsJson(diff, context), stderr };
-        }
-
-        if (format === "markdown") {
-            return { stdout: formatSchemaDiffAsMarkdown(diff, context), stderr };
-        }
-
-        return { stdout: formatSchemaDiffAsText(diff, context), stderr };
+    if (format === "markdown") {
+        return { stdout: formatSchemaDiffAsMarkdown(diff, context), stderr };
     }
-}
+
+    return { stdout: formatSchemaDiffAsText(diff, context), stderr };
+};
 
 const formatWarningsAsText = (warnings: readonly SchemaWarning[]): string => {
     if (warnings.length === 0) {
@@ -301,3 +300,7 @@ const formatMarkdownValue = (value: string): string => {
 
     return `\`\` ${escaped} \`\``;
 };
+
+const SchemaDiffReport: SchemaDiffReport = { format: formatReport } as const;
+
+export default SchemaDiffReport;

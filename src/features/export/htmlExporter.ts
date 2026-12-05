@@ -4,9 +4,9 @@ import { calculateImageArea } from "~/features/canvas/canvasArea";
 import { serializePerspective } from "~/features/export/support";
 import { ERD_DESCRIPTION_ATTRIBUTE, ERD_TABLE_VIEW_CLASS_NAME } from "~/features/canvas/ErdTableView";
 import { ERD_MEMO_VIEW_CLASS_NAME } from "~/features/canvas/StickyMemoView";
-import { portableData, PortableDocument, ThemedColor } from "~/features/export/portable-data";
-import { portableTheme } from "~/features/export/portable-theme";
-import { portableViewer } from "~/features/export/portable-viewer";
+import PortableData, { PortableDocument, ThemedColor } from "~/features/export/portable-data";
+import PortableTheme from "~/features/export/portable-theme";
+import PortableViewer from "~/features/export/portable-viewer";
 
 export const downloadHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
   const portableHtml = initPotableHtml(erdDocument, erdCanvas);
@@ -17,7 +17,7 @@ export const downloadHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) =
 };
 
 const initPotableHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
-  const portableDocument = portableData.of(erdDocument);
+  const portableDocument = PortableData.of(erdDocument);
   const clonedCanvas = cloneCanvas(erdCanvas, portableDocument);
 
   return `<!DOCTYPE html>
@@ -36,7 +36,7 @@ const initPotableHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
     <option value="all" selected>All</option>
   </select>
   <input id="search-box" type="text" placeholder="Search tables...">
-  ${portableViewer.themeSelectHtml()}
+  ${PortableViewer.themeSelectHtml()}
   <div class="zoom-controls">
     <button id="zoom-out">−</button>
     <span id="zoom-display">100%</span>
@@ -46,7 +46,7 @@ const initPotableHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
 </div>
 <div id="viewport"><div id="canvas-wrapper">${clonedCanvas.outerHTML}</div></div>
 <div id="popup-layer"></div>
-<script>${portableViewer.runtimeScript()}
+<script>${PortableViewer.runtimeScript()}
 (${initPortableFunction(erdDocument, erdCanvas, portableDocument)})();</script>
 </body>
 </html>`;
@@ -116,7 +116,7 @@ const applyThemedColors = (clonedCanvas: HTMLElement, portableDocument: Portable
   portableDocument.relations.forEach(relation => {
     const relationGroup = clonedCanvas.querySelector<SVGGElement>(`g[data-erd-relation-id="${relation.id}"]`);
     if (relationGroup != null) {
-      portableTheme.themeRelationGroup(relationGroup, relation);
+      PortableTheme.themeRelationGroup(relationGroup, relation);
     }
 
     const labelElement = clonedCanvas.querySelector<HTMLElement>(
@@ -125,12 +125,12 @@ const applyThemedColors = (clonedCanvas: HTMLElement, portableDocument: Portable
     if (labelElement != null) {
       labelElement.classList.add("erd-themed");
       labelElement.style.color = "var(--erd-fg)";
-      portableTheme.applyColorVariables(labelElement, "fg", relation.label);
+      PortableTheme.applyColorVariables(labelElement, "fg", relation.label);
     }
   });
 
   clonedCanvas.querySelectorAll("svg defs").forEach(definitions => {
-    portableTheme.themeMarkerDefinitions(definitions);
+    PortableTheme.themeMarkerDefinitions(definitions);
   });
 };
 
@@ -142,8 +142,8 @@ const setThemedColors = (element: HTMLElement, background: ThemedColor, foregrou
   element.classList.add("erd-themed");
   element.style.backgroundColor = "var(--erd-bg)";
   element.style.color = "var(--erd-fg)";
-  portableTheme.applyColorVariables(element, "bg", background);
-  portableTheme.applyColorVariables(element, "fg", foreground);
+  PortableTheme.applyColorVariables(element, "bg", background);
+  PortableTheme.applyColorVariables(element, "fg", foreground);
 };
 
 // キャンバスの説明文は MUI のツールチップで表示され DOM に残らないため、ブラウザ標準の title で表示する
@@ -167,8 +167,8 @@ const initPortableCss = () => {
 
   return `
     ${inlinedCss}
-    ${portableTheme.css()}
-    ${portableViewer.css()}
+    ${PortableTheme.css()}
+    ${PortableViewer.css()}
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: var(--erd-viewer-pageBackground); }
     #toolbar {
@@ -236,8 +236,8 @@ const initPortableFunction = (erdDocument: ErdDocument, erdCanvas: HTMLElement, 
     const zoomDisplay = document.getElementById('zoom-display');
     const cropX = ${leftEdge - padding}, cropY = ${topEdge - padding};
     const contentW = ${rightEdge - leftEdge + padding * 2}, contentH = ${bottomEdge - topEdge + padding * 2};
-    const PERSPECTIVES = ${portableViewer.scriptJson(serializedPerspectives)};
-    const DOCUMENT = ${portableViewer.scriptJson(portableDocument)};
+    const PERSPECTIVES = ${PortableViewer.scriptJson(serializedPerspectives)};
+    const DOCUMENT = ${PortableViewer.scriptJson(portableDocument)};
     const CLICK_TOLERANCE = 4;
 
     erdInitTheme(document.documentElement, document.getElementById('theme-select'));

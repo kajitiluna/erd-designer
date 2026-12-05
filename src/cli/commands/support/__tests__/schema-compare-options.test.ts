@@ -1,7 +1,7 @@
 import process from 'process';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { SchemaCompareOptions } from '~/cli/commands/support/schema-compare-options';
+import SchemaCompareOptions from '~/cli/commands/support/schema-compare-options';
 import { parseOptions } from '~/cli/options';
 
 describe('SchemaCompareOptions.toCompareScope', () => {

@@ -9,6 +9,17 @@ import { SqlConnection, SqlQueryRow } from "~/cli/introspect/sql-connection";
 import { DatabaseType } from "~/models/database/DatabaseType";
 import { SchemaCompareScope, SchemaSnapshot } from "~/models/schema/schema-snapshot";
 
+type DbDriver = {
+    supports: (databaseType: DatabaseType) => boolean,
+    /** 方言別のイントロスペクタへディスパッチする。未対応方言は呼び出し側(db-diff コマンド)が先に弾く。 */
+    fetchSnapshot: DatabaseSnapshotFetcher,
+    /**
+     * 接続失敗時のエラーメッセージに DSN をそのまま載せない。
+     * パスワードだけをマスクし、接続先を特定できる情報は残す。
+     */
+    maskConnectionUrl: (connectionUrl: string) => string
+};
+
 export type SnapshotTarget = {
 
     /** --schema の値。postgres のみが解釈する(未指定は "")。 */
@@ -38,103 +49,94 @@ const INTROSPECTION_SUPPORT: { [key in DatabaseType]: boolean } = {
     snowflake: false
 };
 
-export default class DbDriver {
+const supports = (databaseType: DatabaseType): boolean => {
+    return INTROSPECTION_SUPPORT[databaseType];
+};
 
-    public static supports(databaseType: DatabaseType): boolean {
-        return INTROSPECTION_SUPPORT[databaseType];
+const fetchSnapshot = async (
+    databaseType: DatabaseType, connectionUrl: string, target: SnapshotTarget, scope: SchemaCompareScope,
+    timeouts: ConnectionTimeouts
+): Promise<FetchDatabaseSnapshotResult> => {
+    if (databaseType === "postgres") {
+        return fetchPostgresSnapshot(connectionUrl, target, scope, timeouts);
     }
 
-    /** 方言別のイントロスペクタへディスパッチする。未対応方言は呼び出し側(db-diff コマンド)が先に弾く。 */
-    public static async fetchSnapshot(
-        databaseType: DatabaseType, connectionUrl: string, target: SnapshotTarget, scope: SchemaCompareScope,
-        timeouts: ConnectionTimeouts
-    ): Promise<FetchDatabaseSnapshotResult> {
-        if (databaseType === "postgres") {
-            return PostgresDriver.fetchSnapshot(connectionUrl, target, scope, timeouts);
-        }
-
-        if ((databaseType === "mysql") || (databaseType === "mariadb")) {
-            return MySqlDriver.fetchSnapshot(connectionUrl, databaseType, scope, timeouts);
-        }
-
-        return { resultType: "failed", message: `Unsupported database type for db-diff: ${databaseType}` };
+    if ((databaseType === "mysql") || (databaseType === "mariadb")) {
+        return fetchMySqlSnapshot(connectionUrl, databaseType, scope, timeouts);
     }
 
-    /**
-     * 接続失敗時のエラーメッセージに DSN をそのまま載せない。
-     * パスワードだけをマスクし、接続先を特定できる情報は残す。
-     */
-    public static maskConnectionUrl(connectionUrl: string): string {
-        return maskDsn(connectionUrl)
-    };
-}
+    return { resultType: "failed", message: `Unsupported database type for db-diff: ${databaseType}` };
+};
 
-class PostgresDriver {
+const maskConnectionUrl = (connectionUrl: string): string => {
+    return maskDsn(connectionUrl);
+};
 
-    /**
-     * PostgreSQL に接続してスキーマを取得する。
-     */
-    public static async fetchSnapshot(
-        connectionUrl: string, target: SnapshotTarget, scope: SchemaCompareScope, timeouts: ConnectionTimeouts
-    ): Promise<FetchDatabaseSnapshotResult> {
-        const connectResult = await PostgresDriver.connect(connectionUrl, timeouts);
-        if (connectResult.resultType === "failed") {
-            return connectResult;
-        }
-
-        const connection = connectResult.connection;
-
-        try {
-            const targetSchemas = toPostgresTargetSchemas(target);
-            const introspector = new PostgresIntrospector(connection);
-            const snapshot = await introspector.fetchSnapshot(targetSchemas, scope);
-
-            return { resultType: "fetched", snapshot };
-        } catch (error: unknown) {
-            const detail = (error instanceof Error) ? error.message : String(error);
-            const baseMessage = `Failed to read schema from ${maskDsn(connectionUrl)}.\n  cause: ${detail}`;
-            const message = appendTimeoutHint(baseMessage, detail, "query", timeouts.querySeconds);
-
-            return { resultType: "failed", message };
-        } finally {
-            await connection.close();
-        }
+/**
+ * PostgreSQL に接続してスキーマを取得する。
+ */
+const fetchPostgresSnapshot = async (
+    connectionUrl: string, target: SnapshotTarget, scope: SchemaCompareScope, timeouts: ConnectionTimeouts
+): Promise<FetchDatabaseSnapshotResult> => {
+    const connectResult = await connectPostgres(connectionUrl, timeouts);
+    if (connectResult.resultType === "failed") {
+        return connectResult;
     }
 
-    private static async connect(connectionUrl: string, timeouts: ConnectionTimeouts): Promise<PostgresConnectResult> {
-        const driverResult = loadDriverModule("pg");
-        if (driverResult.resultType === "missing") {
-            return { resultType: "failed", message: driverResult.message };
-        }
+    const connection = connectResult.connection;
 
-        const clientConstructor = PostgresDriver.initClientConstructor(driverResult.driverModule);
-        if (clientConstructor == null) {
-            const message = "The 'pg' module does not export a usable Client constructor.";
-            return { resultType: "failed", message };
-        }
+    try {
+        const targetSchemas = toPostgresTargetSchemas(target);
+        const introspector = new PostgresIntrospector(connection);
+        const snapshot = await introspector.fetchSnapshot(targetSchemas, scope);
 
-        try {
-            const client = new clientConstructor(toPostgresClientConfig(connectionUrl, timeouts));
-            return doConnectPostgres(client);
-        } catch (error: unknown) {
-            const detail = (error instanceof Error) ? error.message : String(error);
-            const baseMessage = "Failed to connect to the database.\n"
-                + `  target: ${maskDsn(connectionUrl)}\n  cause : ${detail}`;
-            const message = appendTimeoutHint(baseMessage, detail, "connection", timeouts.connectSeconds);
+        return { resultType: "fetched", snapshot };
+    } catch (error: unknown) {
+        const detail = (error instanceof Error) ? error.message : String(error);
+        const baseMessage = `Failed to read schema from ${maskDsn(connectionUrl)}.\n  cause: ${detail}`;
+        const message = appendTimeoutHint(baseMessage, detail, "query", timeouts.querySeconds);
 
-            return { resultType: "failed", message };
-        }
+        return { resultType: "failed", message };
+    } finally {
+        await connection.close();
+    }
+};
+
+const connectPostgres = async (
+    connectionUrl: string, timeouts: ConnectionTimeouts
+): Promise<PostgresConnectResult> => {
+    const driverResult = loadDriverModule("pg");
+    if (driverResult.resultType === "missing") {
+        return { resultType: "failed", message: driverResult.message };
     }
 
-    private static initClientConstructor(driverModule: unknown): PostgresClientConstructor | null {
-        if ((typeof driverModule !== "object") || (driverModule == null)) {
-            return null;
-        }
-
-        const candidate = (driverModule as Record<string, unknown>).Client;
-        return (typeof candidate === "function") ? (candidate as PostgresClientConstructor) : null;
+    const clientConstructor = initPostgresClientConstructor(driverResult.driverModule);
+    if (clientConstructor == null) {
+        const message = "The 'pg' module does not export a usable Client constructor.";
+        return { resultType: "failed", message };
     }
-}
+
+    try {
+        const client = new clientConstructor(toPostgresClientConfig(connectionUrl, timeouts));
+        return doConnectPostgres(client);
+    } catch (error: unknown) {
+        const detail = (error instanceof Error) ? error.message : String(error);
+        const baseMessage = "Failed to connect to the database.\n"
+            + `  target: ${maskDsn(connectionUrl)}\n  cause : ${detail}`;
+        const message = appendTimeoutHint(baseMessage, detail, "connection", timeouts.connectSeconds);
+
+        return { resultType: "failed", message };
+    }
+};
+
+const initPostgresClientConstructor = (driverModule: unknown): PostgresClientConstructor | null => {
+    if ((typeof driverModule !== "object") || (driverModule == null)) {
+        return null;
+    }
+
+    const candidate = (driverModule as Record<string, unknown>).Client;
+    return (typeof candidate === "function") ? (candidate as PostgresClientConstructor) : null;
+};
 
 type PostgresClientConfig = {
     connectionString: string;
@@ -197,98 +199,95 @@ const doConnectPostgres = async (client: PostgresClientInstance): Promise<Postgr
     };
 };
 
-class MySqlDriver {
-
-    /**
-     * MySQL/MariaDB に接続してスキーマを取得する。ドライバは mysql2/promise で共通。
-     */
-    public static async fetchSnapshot(
-        connectionUrl: string, databaseType: "mysql" | "mariadb", scope: SchemaCompareScope,
-        timeouts: ConnectionTimeouts
-    ): Promise<FetchDatabaseSnapshotResult> {
-        const connectResult = await MySqlDriver.connect(connectionUrl, timeouts);
-        if (connectResult.resultType === "failed") {
-            return connectResult;
-        }
-
-        const connection = connectResult.connection;
-
-        try {
-            await MySqlDriver.applyQueryTimeout(connection, databaseType, timeouts.querySeconds);
-            const introspector = new MySqlIntrospector(connection);
-            const snapshot = await introspector.fetchSnapshot(databaseType, scope);
-
-            return { resultType: "fetched", snapshot };
-        } catch (error: unknown) {
-            const detail = (error instanceof Error) ? error.message : String(error);
-            const baseMessage = `Failed to read schema from ${maskDsn(connectionUrl)}.\n  cause: ${detail}`;
-            const message = appendTimeoutHint(baseMessage, detail, "query", timeouts.querySeconds);
-
-            return { resultType: "failed", message };
-        } finally {
-            await connection.close();
-        }
+/**
+ * MySQL/MariaDB に接続してスキーマを取得する。ドライバは mysql2/promise で共通。
+ */
+const fetchMySqlSnapshot = async (
+    connectionUrl: string, databaseType: "mysql" | "mariadb", scope: SchemaCompareScope,
+    timeouts: ConnectionTimeouts
+): Promise<FetchDatabaseSnapshotResult> => {
+    const connectResult = await connectMySql(connectionUrl, timeouts);
+    if (connectResult.resultType === "failed") {
+        return connectResult;
     }
 
-    /**
-     * mysql2 の query() には statement 単位のサーバ側タイムアウトが無いため、セッション変数で設定する。
-     * MAX_EXECUTION_TIME(MySQL, ミリ秒)と max_statement_time(MariaDB, 秒/小数可)は変数名・単位が異なる。
-     */
-    private static async applyQueryTimeout(
-        connection: SqlConnection, databaseType: "mysql" | "mariadb", querySeconds: number
-    ): Promise<void> {
-        if (databaseType === "mariadb") {
-            await connection.selectRows("SET SESSION max_statement_time = ?", [querySeconds]);
-            return;
-        }
+    const connection = connectResult.connection;
 
-        await connection.selectRows("SET SESSION MAX_EXECUTION_TIME = ?", [querySeconds * 1000]);
+    try {
+        await applyMySqlQueryTimeout(connection, databaseType, timeouts.querySeconds);
+        const introspector = new MySqlIntrospector(connection);
+        const snapshot = await introspector.fetchSnapshot(databaseType, scope);
+
+        return { resultType: "fetched", snapshot };
+    } catch (error: unknown) {
+        const detail = (error instanceof Error) ? error.message : String(error);
+        const baseMessage = `Failed to read schema from ${maskDsn(connectionUrl)}.\n  cause: ${detail}`;
+        const message = appendTimeoutHint(baseMessage, detail, "query", timeouts.querySeconds);
+
+        return { resultType: "failed", message };
+    } finally {
+        await connection.close();
+    }
+};
+
+/**
+ * mysql2 の query() には statement 単位のサーバ側タイムアウトが無いため、セッション変数で設定する。
+ * MAX_EXECUTION_TIME(MySQL, ミリ秒)と max_statement_time(MariaDB, 秒/小数可)は変数名・単位が異なる。
+ */
+const applyMySqlQueryTimeout = async (
+    connection: SqlConnection, databaseType: "mysql" | "mariadb", querySeconds: number
+): Promise<void> => {
+    if (databaseType === "mariadb") {
+        await connection.selectRows("SET SESSION max_statement_time = ?", [querySeconds]);
+        return;
     }
 
-    private static async connect(connectionUrl: string, timeouts: ConnectionTimeouts): Promise<MySqlConnectResult> {
-        const driverResult = loadDriverModule("mysql2/promise");
-        if (driverResult.resultType === "missing") {
-            return { resultType: "failed", message: driverResult.message };
-        }
+    await connection.selectRows("SET SESSION MAX_EXECUTION_TIME = ?", [querySeconds * 1000]);
+};
 
-        const mysqlModule = MySqlDriver.initModule(driverResult.driverModule);
-        if (mysqlModule == null) {
-            const message = "The 'mysql2' module does not export a usable createConnection().";
-            return { resultType: "failed", message };
-        }
-
-        try {
-            const connection = await mysqlModule.createConnection(toMySqlConnectionOptions(connectionUrl, timeouts));
-
-            return {
-                resultType: "connected",
-                connection: {
-                    selectRows: async (sql, params) => {
-                        const [rows] = await connection.query(sql, params);
-                        return rows;
-                    },
-                    close: async () => await connection.end()
-                }
-            };
-        } catch (error: unknown) {
-            const detail = (error instanceof Error) ? error.message : String(error);
-            const baseMessage = "Failed to connect to the database.\n"
-                + `  target: ${maskDsn(connectionUrl)}\n  cause : ${detail}`;
-            const message = appendTimeoutHint(baseMessage, detail, "connection", timeouts.connectSeconds);
-
-            return { resultType: "failed", message: message };
-        }
+const connectMySql = async (connectionUrl: string, timeouts: ConnectionTimeouts): Promise<MySqlConnectResult> => {
+    const driverResult = loadDriverModule("mysql2/promise");
+    if (driverResult.resultType === "missing") {
+        return { resultType: "failed", message: driverResult.message };
     }
 
-    private static initModule(driverModule: unknown) {
-        if ((typeof driverModule !== "object") || (driverModule == null)) {
-            return null;
-        }
-
-        const candidate = (driverModule as Record<string, unknown>).createConnection;
-        return (typeof candidate === "function") ? (driverModule as MySqlModule) : null;
+    const mysqlModule = initMySqlModule(driverResult.driverModule);
+    if (mysqlModule == null) {
+        const message = "The 'mysql2' module does not export a usable createConnection().";
+        return { resultType: "failed", message };
     }
-}
+
+    try {
+        const connection = await mysqlModule.createConnection(toMySqlConnectionOptions(connectionUrl, timeouts));
+
+        return {
+            resultType: "connected",
+            connection: {
+                selectRows: async (sql, params) => {
+                    const [rows] = await connection.query(sql, params);
+                    return rows;
+                },
+                close: async () => await connection.end()
+            }
+        };
+    } catch (error: unknown) {
+        const detail = (error instanceof Error) ? error.message : String(error);
+        const baseMessage = "Failed to connect to the database.\n"
+            + `  target: ${maskDsn(connectionUrl)}\n  cause : ${detail}`;
+        const message = appendTimeoutHint(baseMessage, detail, "connection", timeouts.connectSeconds);
+
+        return { resultType: "failed", message: message };
+    }
+};
+
+const initMySqlModule = (driverModule: unknown) => {
+    if ((typeof driverModule !== "object") || (driverModule == null)) {
+        return null;
+    }
+
+    const candidate = (driverModule as Record<string, unknown>).createConnection;
+    return (typeof candidate === "function") ? (driverModule as MySqlModule) : null;
+};
 
 type MySqlConnectResult =
     { resultType: "connected", connection: SqlConnection }
@@ -339,9 +338,9 @@ type DriverConnectionSupport = {
 
 /**
  * pg/mysql2 の実ドライバなしに timeouts の変換結果を検証するための公開面。
- * PostgresDriver/MySqlDriver 自体は非公開のため、接続オプション組み立てのロジックだけをここで公開する。
+ * 各ドライバの接続処理自体は非公開のため、接続オプション組み立てのロジックだけをここで公開する。
  */
-export const driverConnectionSupport: DriverConnectionSupport = {
+export const DriverConnectionSupport: DriverConnectionSupport = {
     toPostgresClientConfig, toMySqlConnectionOptions, appendTimeoutHint
 } as const;
 
@@ -443,3 +442,7 @@ const parseDsn = (connectionUrl: string): ParseDsnResult => {
         return { resultType: "invalid", message: `Invalid connection URL: ${detail}` };
     }
 };
+
+const DbDriver: DbDriver = { supports, fetchSnapshot, maskConnectionUrl } as const;
+
+export default DbDriver;

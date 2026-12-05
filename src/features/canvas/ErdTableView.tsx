@@ -41,7 +41,7 @@ import StructColumnModel from "~/models/database/StructColumnModel";
 import TableModel from "~/models/database/TableModel";
 import TableIndexModel from "~/models/database/TableIndexModel";
 import TableUniqueKeysModel from "~/models/database/TableUniqueKeysModel";
-import { tableNotation } from "~/features/canvas/tableNotation";
+import TableNotation from "~/features/canvas/TableNotation";
 
 import styleClasses from "./ErdCanvas.module.css";
 import SelectState from "~/models/SelectState";
@@ -86,7 +86,7 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
         return (<>
             <DescriptionTooltip title={tableModel.description} placement="top-end">
                 <Box sx={HEADER_STYLE} {...toDescriptionAttribute(tableModel.description)}>
-                    {tableNotation.tableName(erdDocument, tableModel)}
+                    {TableNotation.tableName(erdDocument, tableModel)}
                 </Box>
             </DescriptionTooltip>
             <Box sx={BODY_STYLE}>
@@ -194,10 +194,10 @@ const initTableSingleColumn = (
 
     const selectedRelationColumn = isSelectedRelationColumn(columnModel.columnModelId, erdDocument, selectState);
 
-    const displayColumnName = tableNotation.columnName(erdDocument, columnModel, columnShare);
+    const displayColumnName = TableNotation.columnName(erdDocument, columnModel, columnShare);
     const inChildRelation = erdDocument.inChildRelation(tableModel.tableModelId, columnModel.columnModelId);
-    const displayColumnType = tableNotation.columnType(columnShare, inChildRelation);
-    const displayOption = tableNotation.simpleOption(columnModel);
+    const displayColumnType = TableNotation.columnType(columnShare, inChildRelation);
+    const displayOption = TableNotation.simpleOption(columnModel);
 
     const uniqueKeysModels = tableModel.uniqueKeysModels;
     const tableIndexModels = tableModel.tableIndexModels;
@@ -206,7 +206,7 @@ const initTableSingleColumn = (
     const styleRow = selectedRelationColumn ? { backgroundColor: "var(--mui-palette-erd-selectionRow)" } : {};
     const styleTextCell = { whiteSpace: "nowrap", color: fontColor };
     const styleAttributeCell = { whiteSpace: "nowrap", color: fontColor, fontSize: "0.914em" };
-    const indentStyle = { marginLeft: `${tableNotation.indentWidth(row.nestCount)}px` };
+    const indentStyle = { marginLeft: `${TableNotation.indentWidth(row.nestCount)}px` };
 
     return (
         <TableRow key={`erd-table-column_${row.rowId}`}
@@ -244,11 +244,11 @@ const initTableStructColumnRow = (
         return (<></>);
     }
 
-    const columnName = tableNotation.columnName(erdDocument, structColumn, structShare);
+    const columnName = TableNotation.columnName(erdDocument, structColumn, structShare);
     const displayColumnType = structShare.simpleColumnType();
-    const displayOption = tableNotation.structOption(structColumn);
+    const displayOption = TableNotation.structOption(structColumn);
 
-    const indentStyle = { marginLeft: `${tableNotation.indentWidth(row.nestCount)}px` };
+    const indentStyle = { marginLeft: `${TableNotation.indentWidth(row.nestCount)}px` };
 
     return (
         <TableRow key={`erd-table-column_${row.rowId}`}
@@ -742,7 +742,7 @@ const initColumnTooltip = (
             borderBottom: "none", fontSize: "0.75rem",
             backgroundColor: tableView.headerColor.background.toRgba(colorTheme),
             color: tableView.headerColor.foreground.toRgba(colorTheme)
-        }}>{tableNotation.tableName(erdDocument, tableView.tableModel)}</Box>
+        }}>{TableNotation.tableName(erdDocument, tableView.tableModel)}</Box>
     );
 
     return (

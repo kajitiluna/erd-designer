@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { dbDifference } from '~/cli/commands/db-diff';
 import CommandRunner from '~/cli/command-runner';
 import { SchemaCommandResult } from '~/cli/commands/schema-command';
-import { integrationDdl } from '~/cli/commands/__tests__/integration/support/integration-ddl';
+import IntegrationDdl from '~/cli/commands/__tests__/integration/support/integration-ddl';
 import { IntegrationDatabaseTargets } from '~/cli/commands/__tests__/integration/support/integration-database';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
@@ -353,19 +353,19 @@ describe.each(postgresTargets)('db-diff postgres match ($id)', target => {
         workDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-match-'));
         dsn = IntegrationDatabaseTargets.resolveDsn(target);
         // PostgreSQL は "pg_" で始まるスキーマ名の作成を予約済みとして拒否するため、接頭辞に pg_ を使わない。
-        schemaName = integrationDdl.uniqueName('match');
-        client = await integrationDdl.postgres.connect(dsn);
-        await integrationDdl.postgres.createSchema(client, schemaName);
+        schemaName = IntegrationDdl.uniqueName('match');
+        client = await IntegrationDdl.postgres.connect(dsn);
+        await IntegrationDdl.postgres.createSchema(client, schemaName);
     });
 
     afterEach(async () => {
-        await integrationDdl.postgres.dropSchema(client, schemaName);
+        await IntegrationDdl.postgres.dropSchema(client, schemaName);
         await client.end();
         fs.rmSync(workDirectory, { recursive: true, force: true });
     });
 
     test('a comprehensive matching schema reports ok with no differences', async () => {
-        await integrationDdl.postgres.execute(client, buildComprehensiveMatchDdl(schemaName));
+        await IntegrationDdl.postgres.execute(client, buildComprehensiveMatchDdl(schemaName));
         const erdDocument = buildComprehensiveMatchDocument(schemaName);
 
         const { result, report } = await runDbDiff(workDirectory, erdDocument, dsn);
@@ -375,7 +375,7 @@ describe.each(postgresTargets)('db-diff postgres match ($id)', target => {
     });
 
     test('a design-only extra column is detected as column.missing', async () => {
-        await integrationDdl.postgres.execute(client, buildExtraDesignColumnDdl(schemaName));
+        await IntegrationDdl.postgres.execute(client, buildExtraDesignColumnDdl(schemaName));
         const erdDocument = buildExtraDesignColumnDocument(schemaName);
 
         const { result, report } = await runDbDiff(workDirectory, erdDocument, dsn);
@@ -387,10 +387,10 @@ describe.each(postgresTargets)('db-diff postgres match ($id)', target => {
     });
 
     test('an .erd with no declared schema matches a table created in the public schema', async () => {
-        const tableName = integrationDdl.uniqueName('match_public');
+        const tableName = IntegrationDdl.uniqueName('match_public');
 
         try {
-            await integrationDdl.postgres.execute(client, buildDefaultSchemaDdl(tableName));
+            await IntegrationDdl.postgres.execute(client, buildDefaultSchemaDdl(tableName));
             const erdDocument = buildDefaultSchemaDocument(tableName);
 
             const { result, report } = await runDbDiff(workDirectory, erdDocument, dsn);
@@ -398,12 +398,12 @@ describe.each(postgresTargets)('db-diff postgres match ($id)', target => {
             expect(result).toBe('ok');
             expect(report.differences).toEqual([]);
         } finally {
-            await integrationDdl.postgres.execute(client, [`DROP TABLE IF EXISTS public.${tableName}`]);
+            await IntegrationDdl.postgres.execute(client, [`DROP TABLE IF EXISTS public.${tableName}`]);
         }
     });
 
     test('an INTEGER[] array column matches a design column with isArray: true', async () => {
-        await integrationDdl.postgres.execute(client, buildArrayColumnDdl(schemaName));
+        await IntegrationDdl.postgres.execute(client, buildArrayColumnDdl(schemaName));
         const erdDocument = buildArrayColumnDocument(schemaName);
 
         const { result, report } = await runDbDiff(workDirectory, erdDocument, dsn);
@@ -413,7 +413,7 @@ describe.each(postgresTargets)('db-diff postgres match ($id)', target => {
     });
 
     test('a SERIAL PRIMARY KEY matches a design column typed as serial (autoIncrement)', async () => {
-        await integrationDdl.postgres.execute(client, buildSerialPrimaryKeyDdl(schemaName));
+        await IntegrationDdl.postgres.execute(client, buildSerialPrimaryKeyDdl(schemaName));
         const erdDocument = buildSerialPrimaryKeyDocument(schemaName);
 
         const { result, report } = await runDbDiff(workDirectory, erdDocument, dsn);

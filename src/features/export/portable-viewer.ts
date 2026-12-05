@@ -312,9 +312,11 @@ const initThemeSelectHtml = (): string => {
         + `</select>`;
 };
 
-export const portableViewer: PortableViewer = {
+const PortableViewer: PortableViewer = {
     runtimeScript: initRuntimeScript,
     scriptJson: toScriptJson,
     css: initCss,
     themeSelectHtml: initThemeSelectHtml
 } as const;
+
+export default PortableViewer;

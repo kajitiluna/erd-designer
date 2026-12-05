@@ -5,9 +5,9 @@ import MemoViewModel from "~/models/MemoViewModel";
 import TableViewModel from "~/models/TableViewModel";
 import download from "~/components/file-downloader";
 import { serializePerspective } from "~/features/export/support";
-import { portableData, PortableColumnRow, PortableDocument, PortableRelation, PortableTable } from "~/features/export/portable-data";
-import { portableTheme } from "~/features/export/portable-theme";
-import { portableViewer } from "~/features/export/portable-viewer";
+import PortableData, { PortableColumnRow, PortableDocument, PortableRelation, PortableTable } from "~/features/export/portable-data";
+import PortableTheme from "~/features/export/portable-theme";
+import PortableViewer from "~/features/export/portable-viewer";
 
 export const downloadSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
   const svgContent = initPortableSvg(erdDocument, erdCanvas);
@@ -19,7 +19,7 @@ export const downloadSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) =>
 };
 
 const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
-  const portableDocument = portableData.of(erdDocument);
+  const portableDocument = PortableData.of(erdDocument);
   const { svgTables, location: tableLocation } = initTableSvg(erdDocument, portableDocument);
   const { svgMemos, location: memoLocation } = initMemoSvg(erdDocument, portableDocument);
   const { svgRelationLines, edgeDefinition } = initRelationLineSvg(erdCanvas, portableDocument);
@@ -63,7 +63,7 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
           ${perspectiveOptions}
         </select>
         <input id="search-box" type="text" placeholder="Search tables..."/>
-        ${portableViewer.themeSelectHtml()}
+        ${PortableViewer.themeSelectHtml()}
         <span style="flex:1"></span>
         <span class="erd-toolbar-zoom">
           <button id="zoom-out-btn">−</button>
@@ -73,7 +73,7 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
         </span>
       </div>
     </foreignObject>
-    <script type="text/ecmascript"><![CDATA[${portableViewer.runtimeScript()}
+    <script type="text/ecmascript"><![CDATA[${PortableViewer.runtimeScript()}
 (${initPortableFunction(erdDocument, viewBox, portableDocument)})();]]></script>
   </svg>`;
 };
@@ -81,8 +81,8 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
 // 色はクラスと CSS 変数で指定し、ルート要素の dark クラスだけでテーマを切り替えられるようにする
 const initSvgCss = (): string => {
   return `
-${portableTheme.css()}
-${portableViewer.css()}
+${PortableTheme.css()}
+${PortableViewer.css()}
 svg { background: var(--erd-viewer-canvasBackground); }
 .erd-canvas-background { fill: var(--erd-viewer-canvasBackground); }
 .erd-grid-line { fill: var(--erd-viewer-gridLine); }
@@ -173,7 +173,7 @@ const initOneTableSvg = (
   const allColumns = displayStyle.equals(DisplayColumnStyle.NONE) ? [] : erdDocument.toAllColumnsWithStruct(tableModel);
   const columnRows = expandColumnRows(erdDocument, allColumns)
     .filter(row => isColumnRowVisible(erdDocument, tableModel, row))
-    .map(row => portableData.columnRow(erdDocument, tableModel, row))
+    .map(row => PortableData.columnRow(erdDocument, tableModel, row))
     .filter(row => row != null);
 
   const { svgText: svgColumns } = columnRows.reduce((acc, columnRow) => {
@@ -187,8 +187,8 @@ const initOneTableSvg = (
 
   const headerHeight = layout.headerHeight;
   const colorStyle = [
-    portableTheme.colorVariables("bg", portableTable.background),
-    portableTheme.colorVariables("fg", portableTable.foreground)
+    PortableTheme.colorVariables("bg", portableTable.background),
+    PortableTheme.colorVariables("fg", portableTable.foreground)
   ].join(";");
   const headerTitle = initSvgTitle(portableTable.description);
 
@@ -286,7 +286,9 @@ const measureTableLayout = (tableDom: HTMLElement, hasUniqueKeys: boolean): Tabl
   const attributeFontSize = (typeCell != null) ? parseFloat(window.getComputedStyle(typeCell).fontSize) : 11;
 
   // マーカー列はユニークキー・インデックスがあるときだけ、この順に並ぶ
-  const markerCells = cells.slice(5);
+  // STRUCT 行のマーカーセルは空なので、キーの並びは単純列の行から測る
+  const markerRowDom = rowDoms.find(rowDom => rowDom.querySelector(":scope > td > div > div") != null);
+  const markerCells = (markerRowDom != null) ? Array.from(markerRowDom.cells).slice(5) : [];
   const uniqueKeyCell = hasUniqueKeys ? markerCells[0] : undefined;
   const indexCell = hasUniqueKeys ? markerCells[1] : markerCells[0];
 
@@ -373,8 +375,8 @@ const initMemoSvg = (erdDocument: ErdDocument, portableDocument: PortableDocumen
     const textElements = initMemoTextSvg(memoView);
     const memoColor = memoColors.get(memoView.memoId);
     const colorStyle = (memoColor == null) ? "" : [
-      portableTheme.colorVariables("bg", memoColor.background),
-      portableTheme.colorVariables("fg", memoColor.foreground)
+      PortableTheme.colorVariables("bg", memoColor.background),
+      PortableTheme.colorVariables("fg", memoColor.foreground)
     ].join(";");
 
     const memoSvg = [
@@ -492,7 +494,7 @@ const initRelationLineSvg = (erdCanvas: HTMLElement, portableDocument: PortableD
 
   const definitions = renderedSvg.querySelector("defs")?.cloneNode(true) as Element | undefined;
   if (definitions != null) {
-    portableTheme.themeMarkerDefinitions(definitions);
+    PortableTheme.themeMarkerDefinitions(definitions);
   }
   const edgeDefinition = (definitions != null) ? definitions.innerHTML : "";
 
@@ -502,7 +504,7 @@ const initRelationLineSvg = (erdCanvas: HTMLElement, portableDocument: PortableD
     const clonedElement = element.cloneNode(true) as SVGElement;
     const relation = relations.get(clonedElement.getAttribute("data-erd-relation-id") ?? "");
     if (relation != null) {
-      portableTheme.themeRelationGroup(clonedElement, relation);
+      PortableTheme.themeRelationGroup(clonedElement, relation);
     }
 
     return clonedElement.outerHTML + "\n";
@@ -541,7 +543,7 @@ const initOneLabelSvg = (labelElement: HTMLElement, relation: PortableRelation, 
 
   const attributes = [
     `class="erd-label-text erd-themed"`,
-    `style="${portableTheme.colorVariables("fg", relation.label)}"`,
+    `style="${PortableTheme.colorVariables("fg", relation.label)}"`,
     `data-erd-relation-parent-table-id="${escapeSvg(parent)}"`,
     `data-erd-relation-child-table-id="${escapeSvg(child)}"`,
     `x="${labelX}"`,
@@ -572,8 +574,8 @@ const initPortableFunction = (
     var popupLayer = document.getElementById('popup-layer');
     var perspectiveSelect = document.getElementById('perspective-select');
     var zoomDisp = document.getElementById('zoom-display');
-    var PERSPECTIVES = ${portableViewer.scriptJson(serializedPerspectives)};
-    var DOCUMENT = ${portableViewer.scriptJson(portableDocument)};
+    var PERSPECTIVES = ${PortableViewer.scriptJson(serializedPerspectives)};
+    var DOCUMENT = ${PortableViewer.scriptJson(portableDocument)};
     var CLICK_TOLERANCE = 4;
     var TOOLBAR_HEIGHT = 50;
 

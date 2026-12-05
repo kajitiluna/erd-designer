@@ -3,7 +3,7 @@ import ColumnType from "~/models/database/ColumnType";
 import { CardinalityType, TableReferenceActionType } from "~/models/database/RelationModel";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import { DatabaseType } from "~/models/database/DatabaseType";
-import { ErmElement, ErmXmlParser } from "~/models/erm/erm-xml";
+import ErmXmlParser, { ErmElement } from "~/models/erm/erm-xml";
 import { ErmSourceDatabase, resolveErmColumnType } from "~/models/erm/erm-sql-type";
 import {
     ErmCategoryDefinition, ErmColumnDefinition, ErmColumnEntry, ErmColumnGroupDefinition,

@@ -283,42 +283,46 @@ Not enforced by Oxlint — manual review rule.
 
 Do not `export` functions directly with no declared contract — a file that keeps exporting functions this way
 accumulates an unreadable, unbounded export list. Declare the module's public surface as a named contract
-instead. Two shapes are both correct; choose by design, not mechanically:
+instead. Choose the shape by whether the module holds instance state:
 
-- **`type` + one exported `const` object** implementing it (a name-only `type` for multiple operations, a named
-  function-type alias for a single one).
-- **A class whose `public`/`public static` members are the contract** — including a stateless class with a
-  `private constructor()`, when grouping related static operations under one name reads better than an object
-  literal.
+- **Stateless set of operations** — a `type` plus one `const` object with the **same PascalCase name**
+  (mandatory). Data members (e.g. `OPTION_SPECS`) may sit beside the operations. The PascalCase call site
+  (`TableNotation.tableName(...)`) tells the reader this is a stateless call, not a method on an instance.
+  A stateless class (`private constructor()` + `public static` members) is not allowed: it only adds a wrapper
+  and indentation. Publish the `const` as the module's default export when the file is named after it. Use a named
+  export when the module's default is already taken by another value, or when the file is a collection of unrelated
+  exports (e.g. `util.ts`): a default whose name differs from its file name hides what the file exports.
+- **Holds instance state** (fields set by a constructor/factory, instance methods) — a class.
 
 ```ts
 // NG — functions exported directly; no declared contract, and the export list grows unchecked
-export const formatColumnAttributes = (column: ColumnSnapshot, unsignedSuffix: string): string => { ... };
-export const formatDefaultLiteral = (defaultValue: string): string => { ... };
+export const toTableName = (tableModel: TableModel): string => { ... };
+export const toIndentWidth = (nestCount: number): number => { ... };
 
-// OK — type + const object
-type DialectSql = {
-    columnAttributes: (column: ColumnSnapshot, unsignedSuffix: string) => string;
-    defaultLiteral: (defaultValue: string) => string;
-};
-const formatColumnAttributes = (column: ColumnSnapshot, unsignedSuffix: string): string => { ... };
-const formatDefaultLiteral = (defaultValue: string): string => { ... };
-export const dialectSql: DialectSql = {
-    columnAttributes: formatColumnAttributes, defaultLiteral: formatDefaultLiteral
-} as const;
+// NG — camelCase const reads like an instance variable, not a stateless operation set
+export const tableNotation: TableNotation = { tableName: toTableName, indentWidth: toIndentWidth } as const;
 
-// OK — a single operation still gets a named type, not a bare export
-export type MigrationDdlBuilder = { build: (args: BuildMigrationDdlArgs) => MigrationDdl };
-const buildMigrationDdl = (args: BuildMigrationDdlArgs): MigrationDdl => { ... };
-export const migrationDdlBuilder: MigrationDdlBuilder = { build: buildMigrationDdl } as const;
+// NG — named export in a file dedicated to this const (named after it) while the module's default is free
+export const TableNotation: TableNotation = { tableName: toTableName, indentWidth: toIndentWidth } as const;
 
-// OK — a stateless class as the contract; public static members are the public surface
-export default class TableDifference {
+// NG — stateless class: wrapper and indentation with no instance state
+export default class TableNotation {
     private constructor() { /* do nothing */ }
-    public static toStatements(expected: TableSnapshot, actual: TableSnapshot): TableStatements { ... }
+    public static tableName(tableModel: TableModel): string { ... }
+    public static indentWidth(nestCount: number): number { ... }
 }
 
-// OK — instance state (regexes) makes a class the right shape regardless of this rule
+// OK — type, top-level functions, then one const object with the same name as the type
+type TableNotation = {
+    tableName: (tableModel: TableModel) => string,
+    indentWidth: (nestCount: number) => number
+};
+const toTableName = (tableModel: TableModel): string => { ... };
+const toIndentWidth = (nestCount: number): number => { ... };
+const TableNotation: TableNotation = { tableName: toTableName, indentWidth: toIndentWidth } as const;
+export default TableNotation;
+
+// OK — instance state (regexes) makes a class the right shape
 export class TableFilter {
     private readonly regexes: readonly RegExp[];
     private constructor(regexes: readonly RegExp[]) { this.regexes = regexes; }
@@ -326,6 +330,9 @@ export class TableFilter {
     public filterTables(snapshot: SchemaSnapshot): SchemaSnapshot { ... }
 }
 ```
+
+A single operation still gets a named type (a function-type alias or a one-member `type`), not a bare export.
+Export the `type` itself only when another directory imports it (23-02).
 
 Exception: a module that exports only types is exempt — types cannot be wrapped in a value export. Keep such
 a module's imports to the minimum the type definitions themselves require, so it stays a neutral dependency
@@ -385,7 +392,7 @@ src/models/schema/schema-migration-ddl/
 // index.ts — this is the whole file, nothing else
 export type { DestructivePolicy } from "~/models/schema/schema-migration-ddl/migration-statement";
 export type { MigrationDdl } from "~/models/schema/schema-migration-ddl/migration-ddl";
-export { migrationDdlBuilder } from "~/models/schema/schema-migration-ddl/migration-ddl";
+export { default as MigrationDdlBuilder } from "~/models/schema/schema-migration-ddl/migration-ddl";
 ```
 
 Oxlint: `no-restricted-imports` in `.oxlintrc.json` with a `patterns` entry for the directory (e.g. `["**/schema-migration-ddl/*"]`), and an `overrides` entry for the directory itself that lists every pattern except its own (an override replaces the whole rule option, so each file set must carry all patterns that apply to it).

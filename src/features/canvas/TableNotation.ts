@@ -66,7 +66,10 @@ const toIndentWidth = (nestCount: number): number => {
     return nestCount * STRUCT_INDENT_WIDTH;
 };
 
-export const tableNotation: TableNotation = {
+// STRUCT のネスト階層を視覚化する 1 レベルあたりのインデント幅(px)。nestCount=0 で 0=インデント無し。
+const STRUCT_INDENT_WIDTH = 10;
+
+const TableNotation: TableNotation = {
     tableName: toTableName,
     columnName: toColumnName,
     columnType: toColumnType,
@@ -75,5 +78,4 @@ export const tableNotation: TableNotation = {
     indentWidth: toIndentWidth
 } as const;
 
-// STRUCT のネスト階層を視覚化する 1 レベルあたりのインデント幅(px)。nestCount=0 で 0=インデント無し。
-const STRUCT_INDENT_WIDTH = 10;
+export default TableNotation;

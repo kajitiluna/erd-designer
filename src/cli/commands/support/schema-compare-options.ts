@@ -7,39 +7,14 @@ import { DdlCommentStyle } from "~/models/ExportDdlSettingModel";
 import { SchemaDiffDirection, SchemaDiffFormat } from "~/models/schema/schema-difference";
 import { SchemaCompareScope } from "~/models/schema/schema-snapshot";
 
-type DiffFormatResult =
-    { resultType: "parsed", format: SchemaDiffFormat }
-    | { resultType: "invalid", message: string };
-
 /** db-diff / erd-diff / migrate-ddl が共有する、比較系オプション(--ignore-table 系を除く)の解釈。 */
-export class SchemaCompareOptions {
-
-    // erd-diff / db-diff / migrate-ddl に共通するオプション
-    public static readonly OPTION_SPECS: readonly OptionSpec[] = [
-        { name: "--ignore-table", arity: "repeatable" },
-        { name: "--no-index", arity: "flag" },
-        { name: "--no-foreign-key", arity: "flag" },
-        { name: "--no-comment", arity: "flag" },
-        { name: "--no-schema", arity: "flag" },
-        { name: "--format", arity: "single" }
-    ] as const;
-
-    private constructor() {
-        // do nothing
-    }
+type SchemaCompareOptions = {
+    OPTION_SPECS: readonly OptionSpec[],
 
     /**
      * DB 接続先を決める。コマンドライン引数は ps の出力・シェル履歴・CI ログに残るため、環境変数を優先する。
      */
-    public static findConnectionUrl(options: CommandOptions): string | null {
-        const fromEnv = process.env.ERD_DB_URL;
-        if ((fromEnv != null) && (fromEnv !== "")) {
-            return fromEnv;
-        }
-
-        return options.findValue("--dsn");
-    }
-
+    findConnectionUrl: (options: CommandOptions) => string | null,
     /**
      * CLI フラグから比較範囲を決める。
      * db-diff では実DBが論理名を持たないため、呼び出し側が direction="designToDatabase" を渡すことで
@@ -47,48 +22,87 @@ export class SchemaCompareOptions {
      * commentStyle も CLI フラグを持たない — 呼び出し側が読み込み済み ErdDocument の
      * ExportDdlSetting.commentStyle(design-snapshot.ts の toCommentOption と同じ経路)を渡す。
      */
-    public static toCompareScope(
+    toCompareScope: (
         options: CommandOptions, direction: SchemaDiffDirection, commentStyle: DdlCommentStyle
-    ): SchemaCompareScope {
-        return {
-            withIndex: options.hasFlag("--no-index") === false,
-            withForeignKey: options.hasFlag("--no-foreign-key") === false,
-            withComment: options.hasFlag("--no-comment") === false,
-            withSchema: options.hasFlag("--no-schema") === false,
-            withLogicalName: (direction === "designToRevision"),
-            commentStyle
-        };
-    }
+    ) => SchemaCompareScope,
 
     /**
      * イントロスペクション対象を決める。
      * `--schema` を解釈できるかは Database.supportsSchema (DBMS がスキーマ概念を持つか) で判定する。
      */
-    public static toSnapshotTarget(
+    toSnapshotTarget: (
         options: CommandOptions, databaseType: DatabaseType, designSchemaNames: readonly string[]
-    ): SnapshotTarget {
-        const schemaOption = options.findValue("--schema") ?? "";
-        const database = Database.get(databaseType);
-        const supportsSchemaOption = database.supportsSchema;
+    ) => SnapshotTarget,
 
-        if ((supportsSchemaOption === false) && (schemaOption !== "")) {
-            console.warn(`warn: --schema is ignored for ${databaseType}.`
-                + " The target database is the one selected by the connection URL.");
-        }
+    toDiffFormat: (options: CommandOptions) => DiffFormatResult
+};
 
-        return {
-            schemaOption: supportsSchemaOption ? schemaOption : "",
-            designSchemaNames
-        };
+type DiffFormatResult =
+    { resultType: "parsed", format: SchemaDiffFormat }
+    | { resultType: "invalid", message: string };
+
+// erd-diff / db-diff / migrate-ddl に共通するオプション
+const OPTION_SPECS: readonly OptionSpec[] = [
+    { name: "--ignore-table", arity: "repeatable" },
+    { name: "--no-index", arity: "flag" },
+    { name: "--no-foreign-key", arity: "flag" },
+    { name: "--no-comment", arity: "flag" },
+    { name: "--no-schema", arity: "flag" },
+    { name: "--format", arity: "single" }
+] as const;
+
+const findConnectionUrl = (options: CommandOptions): string | null => {
+    const fromEnv = process.env.ERD_DB_URL;
+    if ((fromEnv != null) && (fromEnv !== "")) {
+        return fromEnv;
     }
 
-    public static toDiffFormat(options: CommandOptions): DiffFormatResult {
-        const value = options.findValue("--format") ?? "text";
-        if ((value !== "text") && (value !== "json") && (value !== "markdown")) {
-            const message = `Invalid --format value: ${value}. Expected one of: text, json, markdown.`;
-            return { resultType: "invalid", message };
-        }
+    return options.findValue("--dsn");
+};
 
-        return { resultType: "parsed", format: value };
+const toCompareScope = (
+    options: CommandOptions, direction: SchemaDiffDirection, commentStyle: DdlCommentStyle
+): SchemaCompareScope => {
+    return {
+        withIndex: options.hasFlag("--no-index") === false,
+        withForeignKey: options.hasFlag("--no-foreign-key") === false,
+        withComment: options.hasFlag("--no-comment") === false,
+        withSchema: options.hasFlag("--no-schema") === false,
+        withLogicalName: (direction === "designToRevision"),
+        commentStyle
+    };
+};
+
+const toSnapshotTarget = (
+    options: CommandOptions, databaseType: DatabaseType, designSchemaNames: readonly string[]
+): SnapshotTarget => {
+    const schemaOption = options.findValue("--schema") ?? "";
+    const database = Database.get(databaseType);
+    const supportsSchemaOption = database.supportsSchema;
+
+    if ((supportsSchemaOption === false) && (schemaOption !== "")) {
+        console.warn(`warn: --schema is ignored for ${databaseType}.`
+            + " The target database is the one selected by the connection URL.");
     }
-}
+
+    return {
+        schemaOption: supportsSchemaOption ? schemaOption : "",
+        designSchemaNames
+    };
+};
+
+const toDiffFormat = (options: CommandOptions): DiffFormatResult => {
+    const value = options.findValue("--format") ?? "text";
+    if ((value !== "text") && (value !== "json") && (value !== "markdown")) {
+        const message = `Invalid --format value: ${value}. Expected one of: text, json, markdown.`;
+        return { resultType: "invalid", message };
+    }
+
+    return { resultType: "parsed", format: value };
+};
+
+const SchemaCompareOptions: SchemaCompareOptions = {
+    OPTION_SPECS, findConnectionUrl, toCompareScope, toSnapshotTarget, toDiffFormat
+} as const;
+
+export default SchemaCompareOptions;

@@ -4,7 +4,7 @@ import ColumnShareModel from '~/models/database/ColumnShareModel';
 import SimpleColumnModel from '~/models/database/SimpleColumnModel';
 import { findDatabaseColumns } from '~/models/database/columns';
 import { DatabaseType } from '~/models/database/DatabaseType';
-import { ColumnSnapshots, DatabaseColumnFacts, DesignedColumnFacts } from '~/models/schema/column-snapshot';
+import ColumnSnapshots, { DatabaseColumnFacts, DesignedColumnFacts } from '~/models/schema/column-snapshot';
 import { DdlCommentOption } from '~/models/schema/ddl-comment';
 import { SchemaCompareScope } from '~/models/schema/schema-snapshot';
 
@@ -135,7 +135,7 @@ describe('ColumnSnapshots.ofDatabaseColumn typeExpression', () => {
 });
 
 // DB 側のコメントはスナップショットの時点では常に実値を持つ。設計側との比較時に
-// scope.withComment でゲートするのは schema-diff.ts の役割であり(schema-diff.test.ts で別途検証)、
+// scope.withComment でゲートするのは schema-comparison.ts の役割であり(schema-comparison.test.ts で別途検証)、
 // migrate-ddl は MySQL の MODIFY COLUMN が既存コメントを消さないよう、この実値を必要とする。
 describe('ColumnSnapshots.ofDatabaseColumn comment', () => {
     test('the comment is always kept as the raw value from the database', () => {

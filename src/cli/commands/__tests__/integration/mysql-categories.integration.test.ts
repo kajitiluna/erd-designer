@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import CommandRunner from '~/cli/command-runner';
 import { dbDifference } from '~/cli/commands/db-diff';
-import { integrationDdl } from '~/cli/commands/__tests__/integration/support/integration-ddl';
+import IntegrationDdl from '~/cli/commands/__tests__/integration/support/integration-ddl';
 import { IntegrationDatabaseTargets } from '~/cli/commands/__tests__/integration/support/integration-database';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
@@ -384,13 +384,13 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb categories ($id)', targ
             logLines.push(String(message));
         });
 
-        databaseName = integrationDdl.uniqueName('test_db');
-        await integrationDdl.mysql.createDatabase(adminDsn, databaseName);
-        databaseDsn = integrationDdl.mysql.toDatabaseDsn(adminDsn, databaseName);
-        connection = await integrationDdl.mysql.connect(databaseDsn);
+        databaseName = IntegrationDdl.uniqueName('test_db');
+        await IntegrationDdl.mysql.createDatabase(adminDsn, databaseName);
+        databaseDsn = IntegrationDdl.mysql.toDatabaseDsn(adminDsn, databaseName);
+        connection = await IntegrationDdl.mysql.connect(databaseDsn);
 
         const fixture = buildCategoriesFixture(target.databaseType);
-        await integrationDdl.mysql.execute(connection, fixture.statements);
+        await IntegrationDdl.mysql.execute(connection, fixture.statements);
 
         const erdPath = writeErdDocument(workDirectory, 'design.erd', fixture.erdDocument);
         await CommandRunner.execute(dbDifference, ['--file', erdPath, '--dsn', databaseDsn, '--format', 'json']);
@@ -401,7 +401,7 @@ describe.each(mysqlFamilyTargets)('db-diff mysql/mariadb categories ($id)', targ
 
     afterEach(async () => {
         await connection.end();
-        await integrationDdl.mysql.dropDatabase(adminDsn, databaseName);
+        await IntegrationDdl.mysql.dropDatabase(adminDsn, databaseName);
         fs.rmSync(workDirectory, { recursive: true, force: true });
         logSpy.mockRestore();
     });
