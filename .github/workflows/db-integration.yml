@@ -53,7 +53,7 @@ jobs:
           --health-retries 30
 
       mariadb11:
-        image: mariadb:11@sha256:c4124d1afa875e47f2892edf26b482fa54f796e2f342d3717a04ca091a22a9bd
+        image: mariadb:11@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
         env:
           MARIADB_ROOT_PASSWORD: root_password
           MARIADB_USER: db_user
