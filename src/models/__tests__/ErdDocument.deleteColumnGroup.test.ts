@@ -158,4 +158,111 @@ describe('ErdDocument.deleteColumnGroup', () => {
         expect(updatedRelation?.relationModel.relationPairs).toHaveLength(1);
         expect(updatedRelation?.relationModel.relationPairs[0].parentColumnModelId).toBe('parent-pk-col');
     });
+
+    test('グループ削除でテーブルが空になると、テーブルは消え getTableViewModels に undefined も含まれない', () => {
+        const emptiedTableModel = new TableModel({
+            tableModelId: 'table-emptied',
+            physicalName: 'emptied_table',
+            columnEntries: [{ modelType: 'group', columnGroupId: 'group-1' }]
+        });
+        const document = ErdDocument.create({
+            documentName: 'test-document',
+            erdSettingModel: ErdSettingModel.create('test-document'),
+            databaseSettingModel: DatabaseSettingModel.create('postgres'),
+            schemaConfig: DbSchemaConfig.create(),
+            tableViewModels: [initTableViewModel(parentTableModel), initTableViewModel(emptiedTableModel)],
+            columnGroupModels: [columnGroup],
+            columnModels: [parentPkColumn, groupMemberColumn]
+        });
+
+        const nextDocument = document.deleteColumnGroup('group-1');
+
+        const tableViewModels = nextDocument.getTableViewModels();
+        expect(tableViewModels.map(tableView => tableView.tableId)).toEqual(['table-parent']);
+        expect(tableViewModels.every(tableView => (tableView != null))).toBe(true);
+    });
+
+    test('グループ削除で消えたテーブルを親とするリレーションも削除される', () => {
+        const emptiedTableModel = new TableModel({
+            tableModelId: 'table-emptied',
+            physicalName: 'emptied_table',
+            columnEntries: [{ modelType: 'group', columnGroupId: 'group-1' }]
+        });
+        const relationModel = new RelationModel({
+            relationModelId: 'relation-emptied',
+            parentTableModelId: 'table-emptied',
+            childTableModelId: 'table-child',
+            relationPairs: [new RelationPair({
+                parentColumnModelId: 'group-member-col',
+                childColumnModelId: 'child-own-col'
+            })]
+        });
+        const document = ErdDocument.create({
+            documentName: 'test-document',
+            erdSettingModel: ErdSettingModel.create('test-document'),
+            databaseSettingModel: DatabaseSettingModel.create('postgres'),
+            schemaConfig: DbSchemaConfig.create(),
+            tableViewModels: [initTableViewModel(emptiedTableModel), initTableViewModel(childTableModel)],
+            columnGroupModels: [columnGroup],
+            columnModels: [childOwnColumn, groupMemberColumn],
+            relationViewModels: [initRelationViewModel(relationModel)]
+        });
+
+        const nextDocument = document.deleteColumnGroup('group-1');
+
+        expect(nextDocument.findTableViewModel('table-emptied')).toBeNull();
+        expect(nextDocument.findRelationViewModel('relation-emptied')).toBeNull();
+    });
+
+    // 親 PK 2本 (parent-pk-col, parent-pk-col-2) に対し、子 FK が single 1本 + グループメンバー1本のリレーションを持つドキュメントを構築する
+    const initMultiPairDocument = (): ErdDocument => {
+        const parentPkColumn2 = new SimpleColumnModel({
+            columnModelId: 'parent-pk-col-2', columnShareModelId: '', primaryKey: true
+        });
+        const twoPkParentTableModel = new TableModel({
+            tableModelId: 'table-parent',
+            physicalName: 'parent_table',
+            columnEntries: [
+                { modelType: 'single', columnModelId: 'parent-pk-col' },
+                { modelType: 'single', columnModelId: 'parent-pk-col-2' }
+            ]
+        });
+        const relationModel = new RelationModel({
+            relationModelId: 'relation-multi-pair',
+            parentTableModelId: 'table-parent',
+            childTableModelId: 'table-child',
+            relationPairs: [
+                new RelationPair({ parentColumnModelId: 'parent-pk-col', childColumnModelId: 'child-own-col' }),
+                new RelationPair({ parentColumnModelId: 'parent-pk-col-2', childColumnModelId: 'group-member-col' })
+            ]
+        });
+
+        return ErdDocument.create({
+            documentName: 'test-document',
+            erdSettingModel: ErdSettingModel.create('test-document'),
+            databaseSettingModel: DatabaseSettingModel.create('postgres'),
+            schemaConfig: DbSchemaConfig.create(),
+            tableViewModels: [initTableViewModel(twoPkParentTableModel), initTableViewModel(childTableModel)],
+            columnGroupModels: [columnGroup],
+            columnModels: [parentPkColumn, parentPkColumn2, childOwnColumn, groupMemberColumn],
+            relationViewModels: [initRelationViewModel(relationModel)]
+        });
+    };
+
+    test('updateColumnGroup で子側 FK のメンバーを外すと、リレーションごと削除される', () => {
+        const document = initMultiPairDocument();
+
+        const emptiedGroup = new ColumnGroupModel({ ...columnGroup, columnModelIds: [] });
+        const nextDocument = document.updateColumnGroup(emptiedGroup, [], document.getColumnShareModelStorage());
+
+        expect(nextDocument.findRelationViewModel('relation-multi-pair')).toBeNull();
+    });
+
+    test('複数ペアのうち子側のグループメンバーを含む状態で deleteColumnGroup すると、リレーションごと削除される', () => {
+        const document = initMultiPairDocument();
+
+        const nextDocument = document.deleteColumnGroup('group-1');
+
+        expect(nextDocument.findRelationViewModel('relation-multi-pair')).toBeNull();
+    });
 });
