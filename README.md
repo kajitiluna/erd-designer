@@ -65,10 +65,10 @@ against a live database or another revision. Install it and the commands below b
 in a terminal or a CI job, so the difference from production — and what a pull request actually
 changes — can be traced mechanically instead of by eye.
 
+- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
 - **`erd-diff`** — Summarize what changed between two `.erd` revisions, without diffing the raw JSON
 - **`db-diff`** — Report where a live database has drifted from the design. Read-only (`SELECT` only)
 - **`migrate-ddl`** — Draft the `ALTER` statements that close the gap. Nothing is applied automatically
-- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
 
 See **[packages/erd-cli/README.md](packages/erd-cli/README.md)** for installation, all options,
 and a GitHub Actions workflow

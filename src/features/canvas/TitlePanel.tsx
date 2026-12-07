@@ -21,6 +21,7 @@ import BigQueryIcon from "~/components/icons/BigQueryIcon";
 import DisplayNameStyle from "~/models/DisplayNameStyle";
 import PerspectiveView from "~/features/editor/PerspectiveView";
 import DbSchemaView from "~/features/editor/DbSchemaView";
+import TableDdlTemplateView from "~/features/editor/TableDdlTemplateView";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 
 type TitlePanelProps = {
@@ -84,7 +85,7 @@ const TITLE_INPUT_STYLE = {
 
 type DisplayMenuState = { status: "closed" } | { status: "open" | "interacted", anchor: HTMLElement };
 
-type SettingMenuType = "perspective" | "column_group" | "db_schema" | "import_ddl" | "";
+type SettingMenuType = "perspective" | "column_group" | "db_schema" | "ddl_template" | "import_ddl" | "";
 
 const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
@@ -145,6 +146,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             {(database.supportsSchema) && (
                 <MenuItem onClick={initHandleMenu("db_schema")}>DB Schema</MenuItem>
             )}
+            <MenuItem onClick={initHandleMenu("ddl_template")}>DDL Templates</MenuItem>
             <MenuItem onClick={initHandleMenu("import_ddl")}>Import from DDL</MenuItem>
         </Menu>
     );
@@ -283,6 +285,9 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         )}
         {(selectedMenu === "db_schema") && (
             <DbSchemaView isOpen={selectedMenu === "db_schema"} onClose={handleCloseMenu} />
+        )}
+        {(selectedMenu === "ddl_template") && (
+            <TableDdlTemplateView isOpen={selectedMenu === "ddl_template"} onClose={handleCloseMenu} />
         )}
         {(selectedMenu === "import_ddl") && (
             <ImportFromDdlView isOpen={selectedMenu === "import_ddl"} onClose={handleCloseMenu} />

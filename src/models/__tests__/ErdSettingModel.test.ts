@@ -3,6 +3,7 @@ import DisplayNameStyle from '~/models/DisplayNameStyle';
 import ExportDdlSettingModel from '~/models/ExportDdlSettingModel';
 import { PropertyNotExistsError } from '~/models/exceptions';
 import PerspectiveModel from '~/models/PerspectiveModel';
+import TableDdlTemplateModel from '~/models/TableDdlTemplateModel';
 
 describe('ErdSettingModel', () => {
     describe('constructor', () => {
@@ -321,5 +322,65 @@ describe('ErdSettingModel', () => {
 
             expect(first.equals(second)).toBe(false);
         });
+    });
+});
+describe('ErdSettingModel tableDdlTemplates', () => {
+    const buildBase = () => {
+        return ErdSettingModel.create('doc');
+    };
+
+    test('is empty by default and omitted from JSON', () => {
+        const model = buildBase();
+
+        expect(model.tableDdlTemplates).toEqual([]);
+        expect(model.toJSON()).not.toHaveProperty('tableDdlTemplates');
+    });
+
+    test('toObject treats a missing key as an empty list', () => {
+        const exportDdlSetting = new ExportDdlSettingModel({ fileName: 'test.sql' });
+        const model = ErdSettingModel.toObject({ exportDdlSetting: exportDdlSetting.toJSON() });
+
+        expect(model.tableDdlTemplates).toEqual([]);
+    });
+
+    test('update keeps the list when null and replaces it otherwise', () => {
+        const template = TableDdlTemplateModel.create({ name: 'a', tableQuery: 'SELECT 1;' });
+        const base = buildBase();
+
+        const updated = base.update({ tableDdlTemplates: [template] });
+        expect(updated.tableDdlTemplates).toEqual([template]);
+        expect(updated.update({ tableDdlTemplates: null })).toBe(updated);
+    });
+
+    test('updatePerspective keeps the templates', () => {
+        const template = TableDdlTemplateModel.create({ name: 'a' });
+        const base = buildBase().update({ tableDdlTemplates: [template] });
+        const perspective = PerspectiveModel.create('p');
+
+        const updated = base.updatePerspective(perspective);
+
+        expect(updated.tableDdlTemplates).toEqual([template]);
+    });
+
+    test('toJSON and toObject round trip preserving order', () => {
+        const first = TableDdlTemplateModel.create({ name: 'first', tableQuery: 'A' });
+        const second = TableDdlTemplateModel.create({ name: 'second', tableQuery: 'B' });
+        const original = buildBase().update({ tableDdlTemplates: [first, second] });
+
+        const restored = ErdSettingModel.toObject(JSON.parse(JSON.stringify(original.toJSON())));
+
+        expect(restored.tableDdlTemplates.map(template => template.name)).toEqual(['first', 'second']);
+        expect(restored.equals(original)).toBe(true);
+    });
+
+    test('equals detects template differences', () => {
+        const template = TableDdlTemplateModel.create({ name: 'a' });
+        const base = buildBase();
+        const withTemplate = base.update({ tableDdlTemplates: [template] });
+        const changed = base.update({ tableDdlTemplates: [template.update({ name: 'b' })] });
+
+        expect(withTemplate.equals(base)).toBe(false);
+        expect(withTemplate.equals(changed)).toBe(false);
+        expect(withTemplate.equals(withTemplate)).toBe(true);
     });
 });

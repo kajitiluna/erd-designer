@@ -181,6 +181,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
                 tabIndex={(index === focusableIndex) ? 0 : -1}
                 onKeyDown={initRowKeyDownHandler(schema, index)}
                 {...initDragEventHandler(index)}>
+                <TableCell align="center" {...clickHandler}>{(selectedIndex === index) && "✔"}</TableCell>
                 <TableCell {...clickHandler}>{schema.schemaName}</TableCell>
                 <TableCell {...clickHandler}>{schema.description}</TableCell>
                 <TableCell {...clickHandler}>
@@ -199,6 +200,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
             <Table stickyHeader size="small" style={{ tableLayout: "fixed" }}>
                 <TableHead>
                     <TableRow>
+                        <TableCell sx={{ width: "40px" }} />
                         <TableCell>Schema</TableCell>
                         <TableCell>Description</TableCell>
                         <TableCell>Default</TableCell>
@@ -209,7 +211,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
                         ? schemaModels.map((schema, index) => initRecordRow(index, schema))
                         : (
                             <TableRow>
-                                <TableCell colSpan={3} align="center" sx={{ p: 2 }}>
+                                <TableCell colSpan={4} align="center" sx={{ p: 2 }}>
                                     (No schemas)
                                 </TableCell>
                             </TableRow>

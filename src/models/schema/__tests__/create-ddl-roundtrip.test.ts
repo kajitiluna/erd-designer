@@ -279,6 +279,7 @@ describe('create-ddl / ddl-loader roundtrip (MariaDB)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -302,6 +303,7 @@ describe('create-ddl / ddl-loader roundtrip (MariaDB)', () => {
             withForeignKey: false, // MariaDB は ALTER ADD FOREIGN KEY をパースできないため対象外
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -361,6 +363,7 @@ describe('create-ddl / ddl-loader roundtrip (SQLite)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -455,6 +458,7 @@ describe('create-ddl / ddl-loader roundtrip (SQLite)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: false,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -471,6 +475,7 @@ describe('create-ddl / ddl-loader roundtrip (SQLite)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -489,6 +494,7 @@ describe('create-ddl / ddl-loader roundtrip (SQLite)', () => {
             withForeignKey: false, // SQLite は ALTER ADD FOREIGN KEY 自体を出力しない
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -773,6 +779,7 @@ describe('create-ddl / ddl-loader roundtrip (Snowflake)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -829,7 +836,7 @@ describe('create-ddl / ddl-loader roundtrip (Snowflake)', () => {
 
         const ddl = createDdl(erdDocument, {
             withTable: true, withIndex: false, withForeignKey: false, withSchema: false,
-            withComment: false, commentStyle: "logical_name", commentSeparator: " : "
+            withComment: false, withTableTemplate: false, commentStyle: "logical_name", commentSeparator: " : "
         });
 
         expect(ddl).toContain("COLLATE 'en-ci'");
@@ -843,6 +850,7 @@ describe('create-ddl / ddl-loader roundtrip (Snowflake)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -948,6 +956,7 @@ describe('create-ddl / ddl-loader roundtrip (Snowflake)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: false,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -1200,6 +1209,7 @@ describe('create-ddl / ddl-loader roundtrip (BigQuery)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -1251,7 +1261,7 @@ describe('create-ddl / ddl-loader roundtrip (BigQuery)', () => {
 
         const ddl = createDdl(erdDocument, {
             withTable: true, withIndex: false, withForeignKey: false, withSchema: false,
-            withComment: true, commentStyle: "with_description", commentSeparator: " : "
+            withComment: true, withTableTemplate: false, commentStyle: "with_description", commentSeparator: " : "
         });
 
         // \ が \" より先にエスケープされないと、末尾の \ が閉じ引用符を巻き込み文字列が閉じない
@@ -1291,7 +1301,7 @@ describe('create-ddl / ddl-loader roundtrip (BigQuery)', () => {
 
         const ddl = createDdl(erdDocument, {
             withTable: true, withIndex: false, withForeignKey: false, withSchema: false,
-            withComment: false, commentStyle: "logical_name", commentSeparator: " : "
+            withComment: false, withTableTemplate: false, commentStyle: "logical_name", commentSeparator: " : "
         });
 
         expect(ddl).toContain("COLLATE 'und:ci'");
@@ -1374,6 +1384,7 @@ describe('create-ddl / ddl-loader roundtrip (BigQuery)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: false,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });
@@ -1393,6 +1404,7 @@ describe('create-ddl / ddl-loader roundtrip (BigQuery)', () => {
             withForeignKey: true,
             withSchema: false,
             withComment: true,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });

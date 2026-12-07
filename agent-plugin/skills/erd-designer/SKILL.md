@@ -90,7 +90,7 @@ These are separate top-level commands, not agent tools — they don't go through
 `export-ddl` writes the design as SQL, and the others compare it against another revision or a
 live database.
 
-- `node $CLI export-ddl --file <path.erd> [--out <path.sql>]` — writes the `CREATE` statements of
+- `node $CLI export-ddl --file <path.erd> [--out <path.sql>] [--no-template]` — writes the `CREATE` statements of
   the whole design, following the DDL export settings saved in the `.erd`. Equivalent to `run export-ddl`.
 - `node $CLI erd-diff --file <path.erd> --from <path.erd> [--format text|json|markdown]` —
   schema-level diff between two `.erd` revisions. No database connection needed.
@@ -102,6 +102,34 @@ live database.
 
 Use `erd-diff`/`db-diff` when the user asks "what changed" or "is this in sync with the database" —
 don't try to answer that by reading the raw JSON.
+
+## DDL templates (extra DDL for every matching table)
+
+A DDL template makes `export-ddl` emit extra SQL for each matching table, e.g. an `updated_at`
+trigger, so new tables never miss it. Templates are stored in the `.erd` file and emitted between
+the foreign keys and the comments, in list order (switch: `withTableTemplate`, default on).
+
+- Tools: `list-ddl-templates`, `add-ddl-template`, `update-ddl-template` (partial),
+  `delete-ddl-template`, `move-ddl-template` (`toIndex` = 0-based final position).
+- `tableNamePattern` / `columnNamePattern`: optional regexes, full match (whole name must match; use `.*foo.*` for partial). Table name = physical
+  table name; the column regex requires a column whose physical name matches. Both empty = all
+  tables; both set = AND. Invalid regexes are rejected.
+- `prologue`: emitted once per template when a table matches. Placeholders are NOT substituted.
+- `tableQuery` placeholders: `${table}` (schema-qualified, quoted if needed), `${simpleTable}`
+  (physical name only, never quoted; for identifiers like `trg_${simpleTable}_updated_at`),
+  `${schema}`, `${column}` (matched column; only when `columnNamePattern` is set).
+  Unknown placeholders are left unchanged.
+
+Example (PostgreSQL `updated_at` trigger):
+
+```
+node $CLI run add-ddl-template --file <path/to/file.erd> --args '{
+  "name": "updated_at trigger",
+  "columnNamePattern": "^updated_at$",
+  "prologue": "CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$ BEGIN NEW.updated_at = now(); RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  "tableQuery": "CREATE TRIGGER trg_${simpleTable}_updated_at BEFORE UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION set_updated_at();"
+}'
+```
 
 ## .erd format (background only)
 

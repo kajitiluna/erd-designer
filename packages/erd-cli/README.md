@@ -66,7 +66,7 @@ npx erd-cli erd-diff --file docs/schema.erd --from /tmp/base.erd
 ### `export-ddl`
 
 Writes the `CREATE` statements (schemas, tables, indexes, foreign keys and comments) of the whole
-design — the same output as the editor's Export DDL dialog. No database connection is needed, and
+design, plus the queries of its DDL templates — the same output as the editor's Export DDL dialog. No database connection is needed, and
 every database type the editor supports is available.
 
 ```
@@ -78,6 +78,7 @@ erd-cli export-ddl --file <path.erd> [options]
   --no-foreign-key         Do not generate foreign key constraints.
   --no-comment             Do not generate table/column comments.
   --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
+  --no-template            Do not generate the queries of DDL templates.
 ```
 
 ```sh

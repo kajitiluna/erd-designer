@@ -13,6 +13,7 @@ import ErdDocument from "~/models/ErdDocument";
 import { initDdlComment } from "~/models/schema/ddl-comment";
 import { DdlCommentStyle } from "~/models/ExportDdlSettingModel";
 import { buildStructTypeExpression } from "~/models/struct-type-expression";
+import TableDdlTemplateModel, { PatternCompilation } from "~/models/TableDdlTemplateModel";
 import TableViewModel from "~/models/TableViewModel";
 
 type DdlOption = {
@@ -21,6 +22,7 @@ type DdlOption = {
     withForeignKey: boolean,
     withSchema: boolean,
     withComment: boolean,
+    withTableTemplate: boolean,
     commentStyle: DdlCommentStyle,
     commentSeparator: string
 };
@@ -125,11 +127,12 @@ class DatabaseDdlCreator {
         const tableQueries = this.createTableDdl(erdDocument, option);
         const indexQueries = this.createIndexDdl(erdDocument, option);
         const foreignKeyQueries = this.createForeignKeyDdl(erdDocument, option);
+        const tableTemplateQueries = this.createTableTemplateDdl(erdDocument, option);
         const commentQueries = this.createCommentDdl(erdDocument, option);
 
         return [
             ...schemaQueries, ...tableQueries, ...indexQueries,
-            ...foreignKeyQueries, ...commentQueries
+            ...foreignKeyQueries, ...tableTemplateQueries, ...commentQueries
         ].join("\n");
     }
 
@@ -170,11 +173,17 @@ class DatabaseDdlCreator {
     private tableQuery(
         tableModel: TableModel, schemaModel: DbSchemaModel | null, columnQueries: string[], option: DdlOption
     ) {
-        const tableName = this.escape(tableModel.physicalName);
-        const schemaPrefix = (schemaModel != null) ? `${this.escape(schemaModel.schemaName)}.` : "";
-        const query = `CREATE TABLE ${schemaPrefix}${tableName} (\n    ${columnQueries.join(",\n    ")}\n)`;
+        const tableReference = this.tableReference(tableModel, schemaModel);
+        const query = `CREATE TABLE ${tableReference} (\n    ${columnQueries.join(",\n    ")}\n)`;
 
         return this.tableQueryWithOption(query, tableModel, option);
+    }
+
+    private tableReference(tableModel: TableModel, schemaModel: DbSchemaModel | null): string {
+        const tableName = this.escape(tableModel.physicalName);
+        const schemaPrefix = (schemaModel != null) ? `${this.escape(schemaModel.schemaName)}.` : "";
+
+        return `${schemaPrefix}${tableName}`;
     }
 
     private initTableDefinitionQuery(erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption) {
@@ -448,6 +457,97 @@ class DatabaseDdlCreator {
         return (queries.length > 0) ? ["/* create foreign keys. */", ...queries, ""] : [];
     }
 
+    private createTableTemplateDdl(erdDocument: ErdDocument, option: DdlOption): string[] {
+        if (option.withTableTemplate === false) {
+            return [];
+        }
+
+        const enabledTemplates = erdDocument.erdSettingModel.tableDdlTemplates
+            .filter(template => (template.enabled === true));
+        const queries = enabledTemplates.flatMap(template => this.templateQueries(erdDocument, template));
+
+        return (queries.length > 0) ? ["/* table templates. */\n", ...queries] : [];
+    }
+
+    private templateQueries(erdDocument: ErdDocument, template: TableDdlTemplateModel): string[] {
+        const tablePattern = TableDdlTemplateModel.compilePattern(template.tableNamePattern);
+        const columnPattern = TableDdlTemplateModel.compilePattern(template.columnNamePattern);
+
+        // 不正なパターンは対象なし扱いにせず、出力上で気づけるようにする
+        const invalidPattern = [tablePattern, columnPattern]
+            .find((pattern): pattern is { status: "invalid", message: string } => (pattern.status === "invalid"));
+        if (invalidPattern != null) {
+            return [`/* invalid pattern in template '${template.name}': ${invalidPattern.message} */`, ""];
+        }
+
+        const matchedTables = erdDocument.getTableViewModels()
+            .map(tableView => tableView.tableModel)
+            .filter(table => this.matchesTable(table, tablePattern))
+            .map(table => {
+                const columnName = this.findMatchedColumnName(erdDocument, table, columnPattern);
+                return { table, columnName };
+            })
+            .filter(matched => (columnPattern.status === "none") || (matched.columnName != null));
+        if (matchedTables.length === 0) {
+            return [];
+        }
+
+        const prologueLines = (template.prologue !== "") ? [template.prologue, ""] : [];
+        const tableQueries = matchedTables.map(matched => {
+            const schemaModel = erdDocument.findSchema(matched.table.schemaId);
+            const placeholders = this.initTemplatePlaceholders(matched.table, schemaModel, matched.columnName);
+
+            const tableQuery = resolvePlaceholders(template.tableQuery, placeholders);
+            return `${tableQuery}\n`;
+        });
+
+        return [`-- ${template.name}`, ...prologueLines, ...tableQueries, ""];
+    }
+
+    private matchesTable(tableModel: TableModel, tablePattern: PatternCompilation): boolean {
+        return (tablePattern.status !== "valid") || tablePattern.regex.test(tableModel.physicalName);
+    }
+
+    // 対象はテーブル直下のカラムのみ(STRUCT の子フィールドは対象外)
+    private findMatchedColumnName(
+        erdDocument: ErdDocument, table: TableModel, columnPattern: PatternCompilation
+    ): string | null {
+        if (columnPattern.status !== "valid") {
+            return null;
+        }
+
+        const columnNames = erdDocument.toAllColumnsWithStruct(table).flatMap(column => {
+            const shareModel = ColumnModel.isStructColumn(column)
+                ? erdDocument.findStructColumnShareModel(column.structShareModelId)
+                : erdDocument.findColumnShareModel(column.columnShareModelId);
+            if (shareModel == null) {
+                return [];
+            }
+
+            return [overrideColumnName(column, shareModel).physicalName];
+        });
+
+        const matchedName = columnNames.find(columnName => columnPattern.regex.test(columnName));
+        return matchedName ?? null;
+    }
+
+    private initTemplatePlaceholders(
+        tableModel: TableModel, schemaModel: DbSchemaModel | null, columnName: string | null
+    ): Map<string, string> {
+        const placeholders = new Map<string, string>([
+            ["table", this.tableReference(tableModel, schemaModel)],
+            // 識別子の組み立て用途のため、スキーマ修飾・エスケープを行わない
+            ["simpleTable", tableModel.physicalName],
+            ["schema", (schemaModel != null) ? this.escape(schemaModel.schemaName) : ""]
+        ]);
+
+        if (columnName != null) {
+            placeholders.set("column", this.escape(columnName));
+        }
+
+        return placeholders;
+    }
+
     createCommentDdl(erdDocument: ErdDocument, option: DdlOption): string[] {
         const escape = (org: string) => this.escape(org);
         return this.commentQuery(erdDocument, option, escape);
@@ -477,6 +577,12 @@ const foreignKeyQueryForAlter = (args: ForeignKeyQueryArgs): string => {
     ];
 
     return `ALTER TABLE ${args.childTableName}\n    ${alterQueries.join("\n    ")};\n`;
+};
+
+const resolvePlaceholders = (query: string, placeholders: Map<string, string>): string => {
+    return query.replace(/\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, (_, name) => {
+        return placeholders.get(name) ?? `\${${name}}`;
+    });
 };
 
 // cSpell:disable

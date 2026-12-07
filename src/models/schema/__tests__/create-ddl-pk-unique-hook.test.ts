@@ -137,6 +137,7 @@ const buildTableOnlyDdl = (
         withForeignKey: false,
         withSchema: false,
         withComment: false,
+        withTableTemplate: false,
         commentStyle: "logical_name",
         commentSeparator: " : "
     });

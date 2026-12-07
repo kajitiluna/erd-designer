@@ -10,6 +10,7 @@ import { mcpRegisterRelation } from "~/agent-tools/tools/relations";
 import { mcpRegisterSchema } from "~/agent-tools/tools/schemas";
 import { mcpRegisterStructColumnShare } from "~/agent-tools/tools/struct-column-shares";
 import { McpRegisterConfig } from "~/agent-tools/tools/support";
+import { mcpRegisterTableDdlTemplate } from "~/agent-tools/tools/table-ddl-templates";
 import { mcpRegisterTable } from "~/agent-tools/tools/tables";
 
 /**
@@ -40,6 +41,8 @@ export const initToolRegistrations = (documentResource: DocumentResource): McpRe
         // `erd-designer://documents/{documentId}/memos`
         mcpRegisterMemo(documentResource),
         // `erd-designer://documents/{documentId}/perspectives`
-        mcpRegisterPerspective(documentResource)
+        mcpRegisterPerspective(documentResource),
+        // tools only (no resource)
+        mcpRegisterTableDdlTemplate(documentResource)
     ];
 };

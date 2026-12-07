@@ -132,6 +132,7 @@ const buildFkOnlyDdl = (databaseType: DatabaseType, integerTypeName: string): st
         withForeignKey: true,
         withSchema: false,
         withComment: false,
+        withTableTemplate: false,
         commentStyle: "logical_name",
         commentSeparator: " : "
     });

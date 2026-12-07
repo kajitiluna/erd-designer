@@ -82,6 +82,7 @@ const buildDdl = (erdDocument: ErdDocument, withComment: boolean = false): strin
         withForeignKey: false,
         withSchema: false,
         withComment,
+        withTableTemplate: false,
         commentStyle: "with_description",
         commentSeparator: " : "
     });

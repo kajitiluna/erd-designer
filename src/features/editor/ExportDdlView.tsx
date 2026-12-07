@@ -31,6 +31,7 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
     const [withForeignKey, setWithForeignKey] = React.useState<boolean>(exportSetting.withForeignKey);
     const [withSchema, setWithSchema] = React.useState<boolean>(exportSetting.withSchema);
     const [withComment, setWithComment] = React.useState<boolean>(exportSetting.withComment);
+    const [withTableTemplate, setWithTableTemplate] = React.useState<boolean>(exportSetting.withTableTemplate);
     const [commentStyle, setCommentStyle] = React.useState<DdlCommentStyle>(exportSetting.commentStyle);
     const [commentSeparator, setCommentSeparator] = React.useState<string>(exportSetting.commentSeparator);
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isViewOpen);
@@ -45,7 +46,7 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
 
         const ddlOption = {
             withTable, withIndex, withForeignKey, withSchema: withSchema && database.supportsSchema,
-            withComment, commentStyle, commentSeparator
+            withComment, withTableTemplate, commentStyle, commentSeparator
         };
         const ddlQuery = createDdl(erdDocument, ddlOption);
         const ddlFileName = (fileName.toLowerCase().endsWith(".sql") || fileName.toLowerCase().endsWith(".ddl"))
@@ -56,7 +57,8 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
         download(ddlFileName, downloadContent);
 
         const nextExportSetting = new ExportDdlSettingModel({
-            fileName, withTable, withIndex, withForeignKey, withSchema, withComment, commentStyle, commentSeparator
+            fileName, withTable, withIndex, withForeignKey, withSchema, withComment,
+            withTableTemplate, commentStyle, commentSeparator
         });
         // 設定が変更された場合のみ保存する
         if (nextExportSetting.equals(exportSetting) === false) {
@@ -74,33 +76,40 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
     const handleKeyDownCapture = DialogSubmitKey.initHandleCtrlEnterCapture(handleExport);
     const disabledSeparator = (withComment === false) || (commentStyle === "logical_name");
 
+    const mdSize = database.supportsSchema ? 4 : 3;
+
     const optionPanel = (
         <Paper elevation={4} sx={{ p: 2 }}>
             <Stack direction="column" spacing={2}>
                 <Typography variant="subtitle1" gutterBottom>CREATE :</Typography>
                 <Grid container sx={{ justifyContent: "flex-start", alignItems: "center" }}>
-                    <Grid size={{ md: 3, sm: 6 }}>
+                    <Grid size={{ md: mdSize, sm: 6 }}>
                         <FormControlLabel label="Tables" control={
                             <Checkbox checked={withTable === true}
                                 onChange={(event) => setWithTable(event.target.checked)} />} />
                     </Grid>
-                    <Grid size={{ md: 3, sm: 6 }}>
+                    <Grid size={{ md: mdSize, sm: 6 }}>
                         <FormControlLabel label="Indexes" control={
                             <Checkbox checked={withIndex === true}
                                 onChange={(event) => setWithIndex(event.target.checked)} />} />
                     </Grid>
-                    <Grid size={{ md: 3, sm: 6 }}>
+                    <Grid size={{ md: mdSize, sm: 6 }}>
                         <FormControlLabel label="Foreign Keys" control={
                             <Checkbox checked={withForeignKey === true}
                                 onChange={(event) => setWithForeignKey(event.target.checked)} />} />
                     </Grid>
                     {(database.supportsSchema) && (
-                        <Grid size={{ md: 3, sm: 6 }}>
+                        <Grid size={{ md: mdSize, sm: 6 }}>
                             <FormControlLabel label="Schemas" control={
                                 <Checkbox checked={withSchema === true}
                                     onChange={(event) => setWithSchema(event.target.checked)} />} />
                         </Grid>
                     )}
+                    <Grid size={{ md: mdSize, sm: 6 }}>
+                        <FormControlLabel label="Table templates" control={
+                            <Checkbox checked={withTableTemplate === true}
+                                onChange={(event) => setWithTableTemplate(event.target.checked)} />} />
+                    </Grid>
                 </Grid>
                 <Grid container spacing={1} sx={{ justifyContent: "flex-start", alignItems: "center" }}>
                     <Grid size={{ xs: 3 }}>
