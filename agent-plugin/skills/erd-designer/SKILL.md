@@ -96,6 +96,8 @@ live database rather than editing a diagram.
   driver installed in the current working directory (not bundled with this skill).
 - `node $CLI migrate-ddl --file <path.erd> [--from <path.erd> | --dsn <url>] [--out <path.sql>]` —
   drafts `ALTER` statements to close the gap. Never applies them; review the output before running it.
+- `node $CLI export-ddl --file <path.erd> [--out <path.sql>]` — writes the `CREATE` statements of
+  the whole design, following the DDL export settings saved in the `.erd`. Equivalent to `run export-ddl`.
 
 Use `erd-diff`/`db-diff` when the user asks "what changed" or "is this in sync with the database" —
 don't try to answer that by reading the raw JSON.

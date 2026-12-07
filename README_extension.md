@@ -61,6 +61,7 @@ without diffing the raw JSON. No database connection needed
 - **`db-diff`** — Check that the design still matches a live PostgreSQL, MySQL, or MariaDB database.
 Read-only (`SELECT` only), with CI-friendly exit codes
 - **`migrate-ddl`** — Generate `ALTER` statements that close the gap. Nothing is applied automatically
+- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
 
 See the [CLI reference](https://github.com/kajitiluna/erd-designer/blob/main/packages/erd-cli/README.md)
 for installation and all options.

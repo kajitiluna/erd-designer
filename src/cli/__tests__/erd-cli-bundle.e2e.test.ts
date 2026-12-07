@@ -120,6 +120,15 @@ describe('erd-cli bundle (e2e smoke)', () => {
         expect(result.status).toBe(2);
     });
 
+    test('export-ddl exits 0 and prints the CREATE TABLE statement on stdout', () => {
+        const documentPath = writeDocument('export-ddl.erd', buildDocument(['id', 'email']));
+
+        const result = spawnSync(process.execPath, [BUNDLE_PATH, 'export-ddl', '--file', documentPath], { encoding: 'utf-8' });
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('CREATE TABLE');
+    });
+
     test('an unknown command exits 2 and prints the usage', () => {
         const result = spawnSync(process.execPath, [BUNDLE_PATH, 'no-such-command'], { encoding: 'utf-8' });
 

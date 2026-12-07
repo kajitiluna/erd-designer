@@ -3,6 +3,7 @@ import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-comman
 import { erdDifference } from "./commands/erd-diff";
 import { dbDifference } from "./commands/db-diff";
 import { ddlMigration } from "./commands/migrate-ddl";
+import { ddlExport } from "./commands/export-ddl";
 import DbDriver from "./introspect/db-driver";
 
 /** erd-cli.ts / erd-agent.ts が共有する、コマンド表の解決・実行・終了コード化の枠組み。 */
@@ -14,7 +15,7 @@ type CommandRunner = {
     toExitCode: (result: SchemaCommandResult) => number
 };
 
-const commands: SchemaCommand[] = [erdDifference, dbDifference, ddlMigration] as const;
+const commands: SchemaCommand[] = [erdDifference, dbDifference, ddlMigration, ddlExport] as const;
 
 const find = (commandName: string): SchemaCommand | null => {
     return commands.find(command => (command.name === commandName)) ?? null;

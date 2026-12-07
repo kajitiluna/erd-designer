@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **`export-ddl` command in erd-cli**:
+
+  `erd-cli export-ddl --file <path.erd>` writes the `CREATE` statements of the whole design to stdout,
+  or to a file with `--out <path.sql>` — the same output as the editor's Export DDL dialog, without opening it.
+  The DDL export settings saved in the `.erd` are used, and `--no-table` / `--no-index` / `--no-foreign-key` /
+  `--no-comment` / `--no-schema` narrow the output further.
+
 ## [0.20261205] - 2026-12-05
 
 ### Added

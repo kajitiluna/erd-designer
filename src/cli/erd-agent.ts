@@ -57,6 +57,10 @@ USAGE:
       Generate ALTER statements that bring a database (or another .erd revision) in line with
       the design. Not applied automatically. --from <path.erd> or a database connection
       (--dsn/ERD_DB_URL), --out <path.sql>, --allow-destructive, --ignore-table <regex>.
+
+  node erd-agent.cjs export-ddl --file <path.erd> [options]
+      Write the CREATE statements of the whole design, following the DDL export settings saved in
+      the .erd. --out <path.sql>, --no-table / --no-index / --no-foreign-key / --no-comment / --no-schema.
 `;
 
 const main = async (): Promise<number> => {
