@@ -89,6 +89,11 @@ class PerspectiveModel {
         });
     }
 
+    public retain(existingModelIds: ReadonlySet<string>): PerspectiveModel {
+        const nextContainIds = Array.from(this.containIds).filter(id => existingModelIds.has(id));
+        return this.updateAllContainIds(nextContainIds);
+    }
+
     public equals(other: PerspectiveModel): boolean {
         if (this.perspectiveId !== other.perspectiveId) {
             return false;
