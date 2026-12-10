@@ -1,0 +1,9 @@
+{
+  "name": "wiki-maintenance",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the wiki-maintenance skill only. Kept apart from the application's package.json.",
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
