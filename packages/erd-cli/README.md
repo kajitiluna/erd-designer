@@ -81,6 +81,8 @@ erd-cli export-ddl --file <path.erd> [options]
   --no-template            Do not generate the queries of DDL templates.
 ```
 
+A template that matches no table adds nothing to the output, not even its prologue.
+
 ```sh
 npx @kajitiluna/erd-cli export-ddl --file docs/schema.erd --out schema.sql
 ```
@@ -109,8 +111,10 @@ erd-cli erd-diff --file <path.erd> --from <path.erd> [options]
 ```
 
 DDL templates are compared on their expanded SQL, per template and table. Added or removed
-expansions, changed queries and changed prologues are reported as `template.*` differences.
-`--ignore-table` also applies to the expansions; an invalid pattern in a template is reported as a warning.
+expansions, changed queries and changed prologues are reported as `template.*` differences; a newly
+added template is reported even if it matches no table. `--ignore-table` also applies to the expansions
+(a table without an assigned schema counts as being in the default schema). A template with an invalid
+pattern on either side is reported as a warning and left out of the comparison on both sides.
 
 ```sh
 git show origin/main:docs/schema.erd > /tmp/base.erd
@@ -140,8 +144,8 @@ erd-cli db-diff --file <path.erd> [options]
   --format text|json|markdown   Output format. Defaults to text.
 ```
 
-DDL templates hold arbitrary SQL and are not compared with the database. If the design has active
-templates, a `template.unverified` warning is shown; the exit code is not affected.
+DDL templates hold arbitrary SQL and are not compared with the database. If active templates generate
+queries for any compared table, a `template.unverified` warning is shown; the exit code is not affected.
 
 ```sh
 export ERD_DB_URL='postgres://readonly@db.internal:5432/shop'
@@ -184,11 +188,12 @@ erd-cli migrate-ddl --file <path.erd> [options]
 
   --dsn <url>              Target database. ERD_DB_URL takes precedence. Mutually exclusive with --from.
   --from <path.erd>        Compare against another .erd revision instead of a live database.
-  --schema <name>          Target schema (database connections only).
+  --schema <name>          Target schema (PostgreSQL; database connections only). Design tables in
+                           other schemas are left out.
   --out <path.sql>         Write output to a file. Defaults to stdout.
   --allow-destructive      Emit destructive operations (DROP ...) without commenting them out.
   --ignore-table <regex>   Exclude tables by name pattern. Repeatable.
-  --no-template            Do not handle DDL templates (with --dsn, only suppresses the warning).
+  --no-template            Do not generate statements for DDL templates.
 ```
 
 ```sh
@@ -206,13 +211,15 @@ commented out by default; pass `--allow-destructive` to emit them as executable 
 that cannot be safely turned into SQL (e.g. adding a `NOT NULL` column with no `DEFAULT`, since
 existing rows' values are unknown) are marked `-- unsupported:` rather than silently dropped.
 Tables missing from the target are generated as `CREATE TABLE` (plus their indexes, foreign keys and
-comments, and `CREATE SCHEMA` when the schema is missing), using the same logic as `export-ddl`.
+comments, and `CREATE SCHEMA` when a non-default schema is missing), using the same logic as `export-ddl`.
 `--no-index`, `--no-foreign-key` and `--no-comment` apply to them as well.
 
 DDL templates: with `--from`, added template expansions are emitted as executable SQL. Changed or
 removed ones and changed prologues are marked `-- unsupported:` with the before/after SQL. Templates
 also apply to tables that the same script creates. With `--dsn`, templates are not compared with the
-database; a warning is shown (and noted in the script header), and `--no-template` suppresses it.
+database: only the queries for tables that the script creates are emitted, and their prologues are
+commented out as `-- unsupported:` (apply them manually if not applied yet). A warning is shown (and
+noted in the script header). `--no-template` suppresses the queries and the warning.
 
 ## CI integration
 

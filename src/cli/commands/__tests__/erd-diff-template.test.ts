@@ -189,6 +189,34 @@ describe('erd-diff DDL template differences', () => {
         expect(result.stderr).toContain('broken');
     });
 
+    test('a pattern invalid on only one side is not reported as an added or removed template', async () => {
+        const broken = base.update({ tableNamePattern: '(' });
+
+        const currentBroken = await runJson(buildDocument(TABLES, [broken]), buildDocument(TABLES, [base]));
+        const fromBroken = await runJson(buildDocument(TABLES, [base]), buildDocument(TABLES, [broken]));
+
+        [currentBroken, fromBroken].forEach(result => {
+            expect(result.differences).toEqual([]);
+            expect(result.warnings.map(warning => warning.category)).toEqual(['template.invalidPattern']);
+        });
+    });
+
+    test('losing every target table is template.table.unexpected, not a removed template', async () => {
+        const ordersOnly = base.update({ tableNamePattern: '^orders$' });
+        const result = await runJson(buildDocument(['users'], [ordersOnly]), buildDocument(TABLES, [ordersOnly]));
+
+        const categories = categoriesOf(result.differences);
+        expect(categories).toContain('template.table.unexpected');
+        expect(categories).not.toContain('template.unexpected');
+    });
+
+    test('a trailing newline alone is not a difference', async () => {
+        const newlined = base.update({ prologue: 'SET @a = 1;\n', tableQuery: 'ANALYZE TABLE ${table};\n' });
+        const result = await runJson(buildDocument(TABLES, [newlined]), buildDocument(TABLES, [base]));
+
+        expect(result.differences).toEqual([]);
+    });
+
     test('text output lists the template section and counts it in the summary', async () => {
         const result = await runErdDiff(buildDocument(TABLES, [base]), buildDocument(TABLES, []));
 

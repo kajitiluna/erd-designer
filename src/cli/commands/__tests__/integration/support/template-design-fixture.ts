@@ -21,20 +21,22 @@ import TableDdlTemplateModel from "~/models/TableDdlTemplateModel";
 import TableViewModel from "~/models/TableViewModel";
 
 /**
- * DDL テンプレート関連の実DB統合テストが共有する設計(親子2テーブル)と、それと一致する実DB側の DDL。
- * 主キー・一意キー・インデックス・外部キー・テーブル/列コメントを含み、postgres はスキーマ修飾付きにする。
+ * The design (a parent table and a child table) shared by the DDL template integration tests against real databases,
+ * and the database DDL that matches it.
+ * It covers primary keys, a unique key, indexes, a foreign key and table/column comments.
+ * Names are schema-qualified for postgres.
  */
 type TemplateDesignFixture = {
 
-    /** 親子2テーブルの設計。templates が空でなければ有効な DDL テンプレートとして設計に持たせる。 */
+    /** The parent/child design. The given templates are stored in the design as its DDL templates. */
     buildDocument: (
         databaseType: DatabaseType, schemaName: string, templates: readonly TableDdlTemplateModel[]
     ) => ErdDocument;
 
-    /** buildDocument と構造・コメントが一致する実DB向けの文(postgres は CREATE SCHEMA を含む)。 */
+    /** Database statements matching the structure and comments of buildDocument (with CREATE SCHEMA for postgres). */
     buildMatchingStatements: (databaseType: DatabaseType, schemaName: string) => readonly string[];
 
-    /** 実DBで実行しても害のない文だけからなる有効なテンプレート。 */
+    /** A valid template made only of statements that are harmless to run on a real database. */
     buildHarmlessTemplate: () => TableDdlTemplateModel;
 };
 

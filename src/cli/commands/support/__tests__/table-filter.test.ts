@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { TableFilter } from '~/cli/commands/support/table-filter';
-import { SchemaSnapshot, TemplateSnapshot } from '~/models/schema/schema-snapshot';
+import { ExpandedTemplateSnapshot, SchemaSnapshot, TemplateSnapshot } from '~/models/schema/schema-snapshot';
 
 const parseFilter = (patterns: readonly string[]): TableFilter => {
     const result = TableFilter.create(patterns);
@@ -99,19 +99,25 @@ describe('TableFilter: schema-qualified matching', () => {
 });
 
 describe('TableFilter#filterTemplates', () => {
-    const toTemplate = (name: string, tableNames: readonly string[]): TemplateSnapshot => {
+    const toTemplate = (name: string, tableNames: readonly string[]): ExpandedTemplateSnapshot => {
         const tables = tableNames.map(tableName => { return { schemaName: '', tableName, query: `Q ${tableName};` }; });
-        return { templateId: name, name, prologue: '', tables };
+        return { status: 'expanded', templateId: name, name, prologue: '', tables };
     };
 
-    test('drops ignored tables and removes templates left without tables', () => {
+    test('drops ignored tables and keeps templates left without tables', () => {
         const filter = parseFilter(['^flyway_schema_history$']);
         const templates = [toTemplate('mixed', ['user', 'flyway_schema_history']), toTemplate('only', ['flyway_schema_history'])];
 
         const filtered = filter.filterTemplates(templates);
 
-        expect(filtered.map(template => template.name)).toEqual(['mixed']);
-        expect(filtered[0].tables.map(table => table.tableName)).toEqual(['user']);
+        expect(filtered).toEqual([toTemplate('mixed', ['user']), toTemplate('only', [])]);
+    });
+
+    test('passes a template with an invalid pattern through', () => {
+        const filter = parseFilter(['^flyway_schema_history$']);
+        const template: TemplateSnapshot = { status: 'invalidPattern', templateId: 'broken', name: 'broken' };
+
+        expect(filter.filterTemplates([template])).toEqual([template]);
     });
 
     test('matches schema-qualified patterns', () => {
@@ -123,7 +129,7 @@ describe('TableFilter#filterTemplates', () => {
 
         const filtered = filter.filterTemplates([template]);
 
-        expect(filtered[0].tables.map(table => table.schemaName)).toEqual(['app']);
+        expect(filtered).toEqual([{ ...template, tables: [template.tables[1]] }]);
     });
 });
 

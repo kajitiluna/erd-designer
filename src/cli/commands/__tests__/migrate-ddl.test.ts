@@ -9,6 +9,7 @@ import CommandRunner from '~/cli/command-runner';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
 import DbSchemaConfig from '~/models/DbSchemaConfig';
+import DbSchemaModel from '~/models/database/DbSchemaModel';
 import ColumnEntry from '~/models/database/ColumnEntry';
 import ColumnShareModel from '~/models/database/ColumnShareModel';
 import { DatabaseType } from '~/models/database/DatabaseType';
@@ -94,6 +95,38 @@ const buildDocument = (
         databaseSettingModel: DatabaseSettingModel.create(databaseType),
         schemaConfig: DbSchemaConfig.create(),
         tableViewModels: [tableView], columnModels: columns, columnShareModels: shares
+    });
+};
+
+// スキーマごとに1テーブルを持つ PostgreSQL の設計。
+const buildSchemaDocument = (
+    tables: { schemaName: string, tableName: string }[], templates: TableDdlTemplateModel[] = []
+): ErdDocument => {
+    const schemas = Array.from(new Set(tables.map(table => table.schemaName)))
+        .map(schemaName => DbSchemaModel.create(schemaName, ''));
+    const share = new ColumnShareModel({
+        columnShareModelId: 'share-id', physicalName: 'id', logicalName: 'id',
+        columnType: findColumnType('postgres', 'integer')
+    });
+    const columns = tables.map(table => new SimpleColumnModel({
+        columnModelId: `col-${table.tableName}`, columnShareModelId: share.columnShareModelId,
+        primaryKey: true, notNull: true
+    }));
+    const tableViewModels = tables.map((table, index) => {
+        const tableModel = new TableModel({
+            tableModelId: `table-${table.tableName}`, physicalName: table.tableName,
+            schemaId: schemas.find(schema => (schema.schemaName === table.schemaName))?.schemaId,
+            columnEntries: [{ modelType: 'single', columnModelId: `col-${table.tableName}` }] as ColumnEntry[]
+        });
+        return new TableViewModel({ tableModel, corner: { top: index * 100, left: 0 }, headerColor: TEST_COLORS });
+    });
+
+    return ErdDocument.create({
+        documentName: 'migrate-ddl-command',
+        erdSettingModel: ErdSettingModel.create('migrate-ddl-command').update({ tableDdlTemplates: templates }),
+        databaseSettingModel: DatabaseSettingModel.create('postgres'),
+        schemaConfig: DbSchemaConfig.create({ schemas }),
+        tableViewModels, columnModels: columns, columnShareModels: [share]
     });
 };
 
@@ -212,6 +245,55 @@ describe('DdlMigration (tables missing from the target)', () => {
         expect(result).toBe('ok');
         expect(logLines.join('\n')).toContain('CREATE TABLE `user` (');
         expect(logLines.join('\n')).not.toContain('unsupported');
+    });
+});
+
+describe('DdlMigration (schemas)', () => {
+    const USERS = { schemaName: 'app', tableName: 'users' };
+    const ITEMS = { schemaName: 'app', tableName: 'items' };
+    const REPORTS = { schemaName: 'reporting', tableName: 'reports' };
+    const analyze = TableDdlTemplateModel.create({ name: 'analyze', tableQuery: 'ANALYZE ${table};' });
+    const EXISTING_APP: SchemaSnapshot = { databaseType: 'postgres', schemaNames: ['app'], warnings: [], tables: [] };
+
+    test('--from --no-schema does not create a schema the target already has', async () => {
+        const basePath = writeDocument('base.erd', buildSchemaDocument([USERS]));
+        const currentPath = writeDocument('current.erd', buildSchemaDocument([USERS, ITEMS]));
+
+        await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath, '--no-schema']);
+
+        const output = logLines.join('\n');
+        expect(output).toContain('CREATE TABLE app.items');
+        expect(output).not.toContain('CREATE SCHEMA');
+    });
+
+    test('--no-schema still fetches the schema names from the database', async () => {
+        const currentPath = writeDocument('current.erd', buildSchemaDocument([USERS]));
+        const fetchSnapshot = vi.spyOn(DbDriver, 'fetchSnapshot')
+            .mockResolvedValue({ resultType: 'fetched', snapshot: EXISTING_APP });
+
+        await CommandRunner.execute(
+            ddlMigration, ['--file', currentPath, '--dsn', 'postgres://user@host/db', '--no-schema']
+        );
+
+        expect(fetchSnapshot.mock.calls[0][3].withSchema).toBe(true);
+        expect(logLines.join('\n')).not.toContain('CREATE SCHEMA');
+    });
+
+    test('--schema leaves out the design tables and template queries of other schemas', async () => {
+        const currentPath = writeDocument('current.erd', buildSchemaDocument([USERS, REPORTS], [analyze]));
+        const fetchSnapshot = vi.spyOn(DbDriver, 'fetchSnapshot')
+            .mockResolvedValue({ resultType: 'fetched', snapshot: EXISTING_APP });
+
+        const result = await CommandRunner.execute(
+            ddlMigration, ['--file', currentPath, '--dsn', 'postgres://user@host/db', '--schema', 'app']
+        );
+
+        expect(result).toBe('ok');
+        expect(fetchSnapshot.mock.calls[0][2]).toEqual({ schemaOption: 'app', designSchemaNames: ['app'] });
+        const output = logLines.join('\n');
+        expect(output).toContain('CREATE TABLE app.users');
+        expect(output).toContain('ANALYZE app.users;');
+        expect(output).not.toContain('reporting');
     });
 });
 
@@ -471,15 +553,29 @@ describe('DdlMigration (DDL templates)', () => {
             return { result, output: logLines.join('\n'), fetchSnapshot };
         };
 
-        test('warns that templates were skipped, notes it in the header, and does not emit template SQL', async () => {
+        test('warns that templates were not compared, notes it in the header, and does not emit template SQL', async () => {
             const { result, output, fetchSnapshot } = await runDsn([base]);
 
             expect(result).toBe('ok');
-            expect(warnLines).toContain('warn: DDL templates are not compared with the database (1 template(s) skipped).');
-            expect(output).toContain('-- note   : DDL templates were not compared with the database.');
+            expect(warnLines).toContain('warn: DDL templates are not compared with the database; '
+                + 'only the queries for tables created by this script are emitted (1 template(s)).');
+            expect(output).toContain('-- note   : DDL templates were not compared with the database. '
+                + 'Only the queries for tables created by this script are emitted.');
             expect(output).not.toContain('ANALYZE TABLE');
             const scope = fetchSnapshot.mock.calls[0][3];
             expect(scope.withTableTemplate).toBe(false);
+        });
+
+        test('emits the template query of a table the script creates, after its CREATE TABLE', async () => {
+            const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id'], [base], 'item'));
+            vi.spyOn(DbDriver, 'fetchSnapshot').mockResolvedValue({ resultType: 'fetched', snapshot: SNAPSHOT });
+
+            await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--dsn', 'mysql://user@host/db']);
+
+            const output = logLines.join('\n');
+            expect(output).toContain('-- SET @a = 1;');
+            expect(output.indexOf('CREATE TABLE item (')).toBeGreaterThan(-1);
+            expect(output.indexOf('ANALYZE TABLE item;')).toBeGreaterThan(output.indexOf('CREATE TABLE item ('));
         });
 
         test('--no-template suppresses both the warning and the header note', async () => {

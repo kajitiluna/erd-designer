@@ -26,6 +26,20 @@ No installation, no account. Your diagrams stay in your browser.
 - **Define a column once, reuse it everywhere** — Column Share Models and Column Groups keep
   `created_at`, tenant keys, and audit columns consistent across every table that uses them.
 
+## Screenshots
+
+| ![Canvas](images/01_canvas.png) |
+|:--:|
+| Main canvas view with tables and relationships |
+
+| ![Edit Column](images/02_edit-column.png) | ![Add relation](images/03_add-relation.gif) |
+|:--:|:--:|
+| Editing table columns using shared models | Creating relationships between tables |
+
+| ![Select color](images/04_color.png) | ![Perspective](images/05_canvas-perspective.gif) |
+|:--:|:--:|
+| Customizing table and memo colors | Organizing tables by perspectives |
+
 ## Features
 
 ### Visual Database Design
@@ -70,7 +84,7 @@ changes — can be traced mechanically instead of by eye.
   (DDL templates included; `--no-template` skips them)
 - **`db-diff`** — Report where a live database has drifted from the design. Read-only (`SELECT` only)
 - **`migrate-ddl`** — Draft the `ALTER` and `CREATE TABLE` statements that close the gap. Nothing is applied automatically.
-  DDL templates are not compared with a live database (a warning is shown)
+  DDL templates are not compared with a live database: only the queries for newly created tables are emitted (a warning is shown)
 
 See **[packages/erd-cli/README.md](packages/erd-cli/README.md)** for installation, all options,
 and a GitHub Actions workflow
@@ -84,21 +98,6 @@ and a GitHub Actions workflow
 | **Team sharing** | — | Git version control | Via Drive |
 | **Agent plugin (CLI)** | — | Supported | Supported (with auto-sync) [see note](#ai-agent-integration-agent-plugin) |
 | **MCP / AI** | — | Supported | — |
-
-## Screenshots
-
-| ![Canvas](images/01_canvas.png) |
-|:--:|
-| Main canvas view with tables and relationships |
-
-| ![Edit Column](images/02_edit-column.png) | ![Add relation](images/03_add-relation.gif) |
-|:--:|:--:|
-| Editing table columns using shared models | Creating relationships between tables |
-
-| ![Select color](images/04_color.png) | ![Perspective](images/05_canvas-perspective.gif) |
-|:--:|:--:|
-| Customizing table and memo colors | Organizing tables by perspectives |
-
 
 ## Supported Databases
 

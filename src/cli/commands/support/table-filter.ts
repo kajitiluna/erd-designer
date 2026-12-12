@@ -30,13 +30,20 @@ export class TableFilter {
         return { ...snapshot, tables };
     }
 
-    /** テンプレート展開結果のうち、除外対象テーブルを落とす。対象テーブルが1つも残らないテンプレートは除く。 */
+    /**
+     * Drops ignored tables from the expanded templates. A template left without tables is kept,
+     * so that comparison does not mistake it for a removed template.
+     */
     public filterTemplates(templates: readonly TemplateSnapshot[]): TemplateSnapshot[] {
         return templates.map(template => {
+            if (template.status === "invalidPattern") {
+                return template;
+            }
+
             const tables = template.tables.filter(table => this.keep(table));
 
             return { ...template, tables };
-        }).filter(template => (template.tables.length > 0));
+        });
     }
 
     public ignoredTableNames(snapshot: SchemaSnapshot): readonly string[] {

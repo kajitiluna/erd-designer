@@ -35,12 +35,23 @@ export type SchemaSnapshot = {
     warnings: SchemaWarning[];
 };
 
-/** Expanded result of one DDL template; `tables` holds the resolved query per matched table. */
-export type TemplateSnapshot = {
+/** Expansion result of one DDL template. */
+export type TemplateSnapshot = ExpandedTemplateSnapshot | InvalidTemplateSnapshot;
+
+/** `tables` holds the resolved query per matched table, and is empty when the template matches no table. */
+export type ExpandedTemplateSnapshot = {
+    status: "expanded";
     templateId: string;
     name: string;
     prologue: string;
     tables: TemplateTableSnapshot[];
+};
+
+// パターンが無効なテンプレートは展開できないが、もう片側の同じテンプレートを比較から外すために templateId を残す。
+type InvalidTemplateSnapshot = {
+    status: "invalidPattern";
+    templateId: string;
+    name: string;
 };
 
 export type TemplateTableSnapshot = {

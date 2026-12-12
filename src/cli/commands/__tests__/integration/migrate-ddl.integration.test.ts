@@ -1,5 +1,5 @@
 // migrate-ddl --dsn の実DB統合テスト(全 postgres / mysql / mariadb ターゲット)。
-// (1) DDL テンプレートは実DBと照合しないため、警告とスクリプトヘッダの注記だけが出ること。
+// (1) DDL テンプレートは実DBと照合しないため、警告とスクリプトヘッダの注記が出ること。
 // (2) 空のDBに対して生成した CREATE スクリプトを実DBに適用すると、設計と実DBが一致する(db-diff の差分が 0)こと。
 // 方言差: postgres はスキーマ修飾と CREATE SCHEMA・COMMENT ON が別文、mysql/mariadb は CREATE TABLE にコメントが埋め込まれる。
 import * as fs from 'fs';
@@ -17,8 +17,10 @@ import TemplateDesignFixture from '~/cli/commands/__tests__/integration/support/
 import ErdDocument from '~/models/ErdDocument';
 import { SchemaDifference } from '~/models/schema/schema-difference';
 
-const SKIPPED_WARN_LINE = 'warn: DDL templates are not compared with the database (1 template(s) skipped).';
-const HEADER_NOTE = '-- note   : DDL templates were not compared with the database.';
+const UNCOMPARED_WARN_LINE = 'warn: DDL templates are not compared with the database; only the queries for tables '
+    + 'created by this script are emitted (1 template(s)).';
+const HEADER_NOTE = '-- note   : DDL templates were not compared with the database. '
+    + 'Only the queries for tables created by this script are emitted.';
 
 const writeErdDocument = (workDirectory: string, erdDocument: ErdDocument): string => {
     const filePath = path.join(workDirectory, 'design.erd');
@@ -56,7 +58,7 @@ describe.each(IntegrationDatabaseTargets.selected())('migrate-ddl --dsn ($id)', 
             const captured = await runMigrateToStdout(buildErdPath(true));
 
             expect(captured.result).toBe('ok');
-            expect(captured.warnLines).toContain(SKIPPED_WARN_LINE);
+            expect(captured.warnLines).toContain(UNCOMPARED_WARN_LINE);
             expect(captured.stdout).toContain(HEADER_NOTE);
         });
 

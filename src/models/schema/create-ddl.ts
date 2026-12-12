@@ -35,15 +35,23 @@ export const createDdl = (erdDocument: ErdDocument, option: DdlOption) => {
     return ddlCreator.create(erdDocument, option);
 };
 
-/** Table of a DDL template expansion; `query` has placeholders resolved and no trailing newline. */
-export type TemplateExpandedTable = {
+/**
+ * Table of a DDL template expansion.
+ * `schemaName` matches SchemaSnapshot: the dialect's default schema for a table without an assigned schema,
+ * and empty when the dialect has no schema.
+ * `query` has placeholders resolved and no surrounding whitespace.
+ */
+type TemplateExpandedTable = {
     schemaName: string,
     tableName: string,
     query: string
 };
 
-/** Result of expanding one enabled DDL template. Templates matching no table are not reported. */
-export type TemplateExpansion = {
+/**
+ * Result of expanding one enabled DDL template.
+ * `prologue` has no surrounding whitespace, and `tables` is empty when the template matches no table.
+ */
+type TemplateExpansion = {
     templateId: string,
     name: string,
     status: "invalidPattern",
@@ -56,7 +64,7 @@ export type TemplateExpansion = {
     tables: TemplateExpandedTable[]
 };
 
-export type DdlTemplateExpander = {
+type DdlTemplateExpander = {
     expand: (erdDocument: ErdDocument) => readonly TemplateExpansion[]
 };
 
@@ -94,7 +102,7 @@ type DdlTableCreatorOption = {
     withComment: boolean
 };
 
-export type DdlTableCreator = {
+type DdlTableCreator = {
     /**
      * Creates executable statements for the given tables only, in document order.
      * Always schema-qualified and never expands DDL templates; comment style comes from the document's export setting.
@@ -640,6 +648,11 @@ class DatabaseDdlCreator {
             return [`/* invalid pattern in template '${expansion.name}': ${expansion.message} */`, ""];
         }
 
+        // prologue は対象テーブルのクエリの前提であり、対象が無ければ単独で出力しない
+        if (expansion.tables.length === 0) {
+            return [];
+        }
+
         const prologueLines = (expansion.prologue !== "") ? [expansion.prologue, ""] : [];
         const tableQueries = expansion.tables.map(table => `${table.query}\n`);
 
@@ -650,20 +663,20 @@ class DatabaseDdlCreator {
         const enabledTemplates = erdDocument.erdSettingModel.tableDdlTemplates
             .filter(template => (template.enabled === true));
 
-        return enabledTemplates.flatMap(template => this.expandTemplate(erdDocument, template));
+        return enabledTemplates.map(template => this.expandTemplate(erdDocument, template));
     }
 
-    private expandTemplate(erdDocument: ErdDocument, template: TableDdlTemplateModel): TemplateExpansion[] {
+    private expandTemplate(erdDocument: ErdDocument, template: TableDdlTemplateModel): TemplateExpansion {
         const tablePattern = TableDdlTemplateModel.compilePattern(template.tableNamePattern);
         const columnPattern = TableDdlTemplateModel.compilePattern(template.columnNamePattern);
 
         const invalidPattern = [tablePattern, columnPattern]
             .find((pattern): pattern is { status: "invalid", message: string } => (pattern.status === "invalid"));
         if (invalidPattern != null) {
-            return [{
+            return {
                 templateId: template.templateId, name: template.name,
                 status: "invalidPattern", message: invalidPattern.message
-            }];
+            };
         }
 
         const matchedTables = erdDocument.getTableViewModels()
@@ -674,26 +687,24 @@ class DatabaseDdlCreator {
                 return { table, columnName };
             })
             .filter(matched => (columnPattern.status === "none") || (matched.columnName != null));
-        if (matchedTables.length === 0) {
-            return [];
-        }
 
         const tables = matchedTables.map(matched => {
             const schemaModel = erdDocument.findSchema(matched.table.schemaId);
             const placeholders = this.initTemplatePlaceholders(matched.table, schemaModel, matched.columnName);
 
-            const query = resolvePlaceholders(template.tableQuery, placeholders);
+            // 前後の空白だけの違いが、比較やマイグレーションで変更扱いされないようにする
+            const query = resolvePlaceholders(template.tableQuery, placeholders).trim();
             return {
-                schemaName: (schemaModel != null) ? schemaModel.schemaName : "",
+                schemaName: this.toSchemaName(erdDocument, matched.table),
                 tableName: matched.table.physicalName,
                 query
             };
         });
 
-        return [{
+        return {
             templateId: template.templateId, name: template.name,
-            status: "expanded", prologue: template.prologue, tables
-        }];
+            status: "expanded", prologue: template.prologue.trim(), tables
+        };
     }
 
     private matchesTable(tableModel: TableModel, tablePattern: PatternCompilation): boolean {

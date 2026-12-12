@@ -1,24 +1,25 @@
 import { Database, DatabaseType } from "~/models/database/DatabaseType";
 import ErdDocument from "~/models/ErdDocument";
-import { SchemaSnapshot, TemplateSnapshot } from "~/models/schema/schema-snapshot";
+import { SchemaSnapshot } from "~/models/schema/schema-snapshot";
 import TableMatcher, { TableMatchPair } from "~/models/schema/table-matcher";
 import MigrationStatements, { DestructivePolicy, MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
 import DialectRegistry from "~/models/schema/schema-migration-ddl/dialect-registry";
-import TemplateDifference from "~/models/schema/schema-migration-ddl/template-difference";
+import TemplateDifference, { TemplateSource } from "~/models/schema/schema-migration-ddl/template-difference";
 import TableDifference from "~/models/schema/schema-migration-ddl/table-difference";
 import MissingTableDifference from "~/models/schema/schema-migration-ddl/missing-table-difference";
 import { DialectFormatter } from "~/models/schema/schema-migration-ddl/dialect";
 
 type MigrationDdlBuilder = {
     /**
-     * expected と actual の差から ALTER 文を組み立てる。
-     * SchemaDiff(表示用の整形済み値)ではなく生の SchemaSnapshot を直接受け取る
-     * — SchemaDifference.expected/actual は "INT NOT NULL" のような表示用サマリであり、
-     * DEFAULT 句や AUTO_INCREMENT 等の SQL 生成に必要な構造情報を持たないため。
+     * Builds the migration statements from the differences between expected and actual.
+     * It takes the raw SchemaSnapshot rather than SchemaDiff (values formatted for display):
+     * SchemaDifference.expected/actual are display summaries such as "INT NOT NULL" and lack the structural
+     * information needed to generate SQL, such as DEFAULT clauses and AUTO_INCREMENT.
      *
-     * 既存テーブルの差分は ALTER 文にする。比較元に丸ごと不足しているテーブルは、設計の ErdDocument から
-     * export-ddl と同じロジックで CREATE TABLE(必要なら CREATE SCHEMA、INDEX、外部キー、コメントを含む)を生成する。
-     * テーブル生成ロジックを SchemaSnapshot 向けに作り直すと二重化するため、スナップショットは対象の特定にだけ使う。
+     * Differences in existing tables become ALTER statements. For a table entirely missing from actual,
+     * CREATE TABLE (with CREATE SCHEMA if needed, indexes, foreign keys and comments) is generated from the
+     * design's ErdDocument by the same logic as export-ddl. Rebuilding that logic on top of SchemaSnapshot
+     * would duplicate it, so the snapshot is only used to identify the target tables.
      */
     build: (args: BuildMigrationDdlArgs) => MigrationDdl
 };
@@ -59,7 +60,7 @@ type BuildMigrationDdlArgs = {
     /** 設計側(正)のスナップショット。DB に合わせるべき最終形。 */
     expected: SchemaSnapshot;
 
-    /** expected の元になった設計。不足テーブルの CREATE TABLE をここから生成する。 */
+    /** The design that expected was built from. CREATE TABLE for missing tables is generated from it. */
     erdDocument: ErdDocument;
 
     /** 現状(DB または比較元リビジョン)のスナップショット。 */
@@ -75,23 +76,23 @@ type BuildMigrationDdlArgs = {
      */
     withComment: boolean;
 
-    /** false のとき、不足テーブルの INDEX を生成しない(既存テーブルの INDEX 差分は SchemaCompareScope 側で比較対象から外れる)。 */
+    /**
+     * When false, no indexes are generated for missing tables.
+     * Index differences of existing tables are excluded from the comparison by SchemaCompareScope.
+     */
     withIndex: boolean;
 
-    /** false のとき、不足テーブルの外部キーを生成しない。 */
+    /** When false, no foreign keys are generated for missing tables. */
     withForeignKey: boolean;
 
-    /** 設計側(正)の DDL テンプレート展開結果。省略時はテンプレートを扱わない。 */
-    expectedTemplates?: readonly TemplateSnapshot[];
-
-    /** 現状(比較元リビジョン)の DDL テンプレート展開結果。DB には存在しないため DB 接続では渡さない。 */
-    actualTemplates?: readonly TemplateSnapshot[];
+    /** DDL template expansions and what they are compared against. Templates are not handled when omitted. */
+    templates?: TemplateSource;
 };
 
 const buildMigrationDdl = (dialect: DialectFormatter, args: BuildMigrationDdlArgs): MigrationDdl => {
     const {
         expected, actual, erdDocument, withComment, withIndex, withForeignKey, databaseType,
-        expectedTemplates = [], actualTemplates = []
+        templates = { sourceType: "revision", expected: [], actual: [] }
     } = args;
     const database = Database.get(databaseType);
     const isCaseSensitiveColumnName = database.caseSensitiveColumnName;
@@ -119,7 +120,9 @@ const buildMigrationDdl = (dialect: DialectFormatter, args: BuildMigrationDdlArg
     // (DROP TABLE / CREATE TABLE のような破壊的な取り違えを避けるのが目的で、ここでは何も生成しない)。
     const caseFoldedTableNotices = tableMatch.caseFoldedPairs.map(pair => toCaseFoldedTableNotice(pair));
 
-    const templateStatements = TemplateDifference.toStatements({ expectedTemplates, actualTemplates });
+    const templateStatements = TemplateDifference.toStatements({
+        templates, createdTables: tableMatch.missingExpected
+    });
 
     // 既存テーブルの additive には新テーブルを親とする外部キーが含まれるため、CREATE TABLE の後に置く。
     // テンプレートの対象は設計側の全テーブルであり、不足テーブルもここまでに作られている。

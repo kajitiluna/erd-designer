@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import CommandRunner from "~/cli/command-runner";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
 
-/** コマンドを1回実行し、console.log / console.warn / console.error の出力を実行ごとに分けて捕捉する。 */
+/** Runs a command once and captures its console.log / console.warn / console.error output separately per run. */
 type CommandCapture = {
     run: (command: SchemaCommand, args: readonly string[]) => Promise<CapturedRun>;
 };
@@ -11,13 +11,13 @@ type CommandCapture = {
 export type CapturedRun = {
     result: SchemaCommandResult;
 
-    /** console.log の各呼び出しを改行で連結したもの。 */
+    /** All console.log calls joined with newlines. */
     stdout: string;
 
-    /** console.warn の各呼び出し(1呼び出し1要素)。 */
+    /** Each console.warn call, one element per call. */
     warnLines: string[];
 
-    /** console.error の各呼び出し(1呼び出し1要素)。db-diff / erd-diff の警告はここに出る。 */
+    /** Each console.error call, one element per call. Warnings from db-diff / erd-diff appear here. */
     errorLines: string[];
 };
 

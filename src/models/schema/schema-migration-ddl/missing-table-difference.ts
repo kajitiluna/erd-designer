@@ -5,9 +5,10 @@ import MigrationStatements, { MigrationStatement } from "~/models/schema/schema-
 
 type MissingTableDifference = {
     /**
-     * 比較元に存在しない設計側のテーブルを、設計の ErdDocument から export-ddl と同じロジックで作成する文に変換する。
-     * SchemaSnapshot から CREATE TABLE を組み立て直すとテーブル生成ロジックが二重化するため、
-     * スナップショットは対象テーブルの特定にだけ使う。
+     * Converts design tables that are missing from actual into statements creating them,
+     * generated from the design's ErdDocument by the same logic as export-ddl.
+     * Rebuilding CREATE TABLE from SchemaSnapshot would duplicate the table generation logic,
+     * so the snapshot is only used to identify the target tables.
      */
     toStatements: (args: ToStatementsArgs) => MissingTableStatements
 };
@@ -15,7 +16,7 @@ type MissingTableDifference = {
 type ToStatementsArgs = {
     erdDocument: ErdDocument;
     missingTables: readonly TableSnapshot[];
-    /** 比較元に存在するスキーマ名。これに無いスキーマに属する不足テーブルがあれば CREATE SCHEMA を出す。 */
+    /** Schema names present in actual. CREATE SCHEMA is emitted for missing tables in a schema not listed here. */
     actualSchemaNames: readonly string[];
     withIndex: boolean;
     withForeignKey: boolean;
@@ -23,9 +24,9 @@ type ToStatementsArgs = {
 };
 
 type MissingTableStatements = {
-    /** CREATE SCHEMA と CREATE TABLE。他のどの文よりも先に実行する必要がある。 */
+    /** CREATE SCHEMA and CREATE TABLE. They must run before any other statement. */
     creation: MigrationStatement[];
-    /** 不足テーブルの INDEX / 外部キー / コメント。すべての CREATE TABLE の後に実行する。 */
+    /** Indexes, foreign keys and comments of missing tables. They run after every CREATE TABLE. */
     dependent: MigrationStatement[];
 };
 
@@ -70,7 +71,8 @@ const findStatements = (
 const toSchemaStatements = (
     erdDocument: ErdDocument, missingTables: readonly TableSnapshot[], actualSchemaNames: readonly string[]
 ): MigrationStatement[] => {
-    const existingSchemaNames = new Set(actualSchemaNames);
+    // 既定スキーマは比較元の一覧に現れなくても存在するものとして扱う(export-ddl も CREATE SCHEMA を出さない)。
+    const existingSchemaNames = new Set([...actualSchemaNames, erdDocument.getDatabase().defaultSchemaName]);
     const missingSchemaNames = missingTables
         .map(table => table.schemaName)
         .filter(schemaName => (schemaName !== ""))

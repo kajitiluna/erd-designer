@@ -20,8 +20,8 @@ import TableViewModel from "~/models/TableViewModel";
 type DesignSnapshot = {
     toSchemaSnapshot: (erdDocument: ErdDocument, scope: SchemaCompareScope) => SchemaSnapshot,
     /**
-     * DDL テンプレートの展開結果をスナップショット化する。無効なパターンは比較できないため、
-     * templates には含めず warning で知らせる。scope.withTableTemplate が false なら何も返さない。
+     * Snapshots the DDL template expansions. A template with an invalid pattern cannot be compared: it is kept
+     * as `invalidPattern` and reported as a warning. Returns nothing when scope.withTableTemplate is false.
      */
     toTemplateSnapshots: (erdDocument: ErdDocument, scope: SchemaCompareScope) => TemplateSnapshotResult,
     /**
@@ -54,13 +54,14 @@ const toTemplateSnapshots = (erdDocument: ErdDocument, scope: SchemaCompareScope
     }
 
     const expansions = DdlTemplateExpander.expand(erdDocument);
-    const templates = expansions.flatMap(expansion => {
+    const templates = expansions.map((expansion): TemplateSnapshot => {
         if (expansion.status === "invalidPattern") {
-            return [];
+            const { status, templateId, name } = expansion;
+            return { status, templateId, name };
         }
 
-        const { templateId, name, prologue, tables } = expansion;
-        return [{ templateId, name, prologue, tables }];
+        const { status, templateId, name, prologue, tables } = expansion;
+        return { status, templateId, name, prologue, tables };
     });
     const warnings = expansions.flatMap(expansion => {
         if (expansion.status !== "invalidPattern") {

@@ -14,7 +14,7 @@ type IntegrationDdl = {
         dropSchema: (client: Client, schemaName: string) => Promise<void>;
         execute: (client: Client, statements: readonly string[]) => Promise<void>;
 
-        /** 複数文からなるスクリプト全文を1回の query で実行する(pg は引数なしの query で複数文を受け付ける)。 */
+        /** Runs a whole multi-statement script in a single query (pg accepts multiple statements in a query without parameters). */
         executeScript: (client: Client, script: string) => Promise<void>;
     };
     mysql: {
@@ -24,7 +24,7 @@ type IntegrationDdl = {
         connect: (dsn: string) => Promise<MySqlConnectionInstance>;
         execute: (connection: MySqlConnectionInstance, statements: readonly string[]) => Promise<void>;
 
-        /** 複数文からなるスクリプト全文を実行する。multipleStatements を有効にした専用接続を張り、実行後に閉じる。 */
+        /** Runs a whole multi-statement script on a dedicated connection with multipleStatements enabled, closed afterwards. */
         executeScript: (dsn: string, script: string) => Promise<void>;
     };
 };

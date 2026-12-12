@@ -89,7 +89,9 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
 const toTemplateUnverifiedWarnings = (input: DbDiffInput): SchemaWarning[] => {
     const templateScope: SchemaCompareScope = { ...input.scope, withTableTemplate: input.withTemplateNotice };
     const templateResult = DesignSnapshot.toTemplateSnapshots(input.erdDocument, templateScope);
-    const templates = input.filter.filterTemplates(templateResult.templates);
+    // クエリが1件も展開されないテンプレートは、比較できなかったものが無いため数えない。
+    const templates = input.filter.filterTemplates(templateResult.templates)
+        .filter(template => (template.status === "expanded") && (template.tables.length > 0));
     if (templates.length === 0) {
         return [];
     }
@@ -108,7 +110,7 @@ type DbDiffInput = {
     erdDocument: ErdDocument;
     databaseType: DatabaseType;
     scope: SchemaCompareScope;
-    /** --no-template が無いとき true。 */
+    /** True unless --no-template is given. */
     withTemplateNotice: boolean;
     timeouts: ConnectionTimeouts;
 };

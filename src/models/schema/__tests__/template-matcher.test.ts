@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
-import { TemplateSnapshot } from '~/models/schema/schema-snapshot';
+import { ExpandedTemplateSnapshot, TemplateSnapshot } from '~/models/schema/schema-snapshot';
 import TemplateMatcher from '~/models/schema/template-matcher';
 
 const toTemplate = (
     templateId: string, tables: { schemaName?: string, tableName: string, query: string }[], prologue: string = ''
-): TemplateSnapshot => {
+): ExpandedTemplateSnapshot => {
     const resolved = tables.map(table => { return { schemaName: '', ...table }; });
-    return { templateId, name: `name-${templateId}`, prologue, tables: resolved };
+    return { status: 'expanded', templateId, name: `name-${templateId}`, prologue, tables: resolved };
+};
+
+const toInvalidTemplate = (templateId: string): TemplateSnapshot => {
+    return { status: 'invalidPattern', templateId, name: `name-${templateId}` };
 };
 
 describe('TemplateMatcher.match', () => {
@@ -56,5 +60,54 @@ describe('TemplateMatcher.match', () => {
         expect(withoutSchema.addedTables).toHaveLength(0);
         expect(withoutSchema.removedTables).toHaveLength(0);
         expect(withoutSchema.changedTables).toHaveLength(0);
+    });
+
+    test('a template invalid on either side is left out of every result', () => {
+        const expected = [toInvalidTemplate('a'), toTemplate('b', []), toInvalidTemplate('c')];
+        const actual = [toTemplate('a', []), toInvalidTemplate('b'), toInvalidTemplate('d')];
+
+        const result = TemplateMatcher.match(expected, actual, true);
+
+        expect(result).toEqual({ pairs: [], missingExpected: [], unexpectedActual: [] });
+    });
+
+    test('tables with the same name in different schemas are paired by schema and name', () => {
+        const expected = [toTemplate('a', [
+            { schemaName: 'app', tableName: 't', query: 'APP' }, { schemaName: 'audit', tableName: 't', query: 'AUDIT' }
+        ])];
+        const actual = [toTemplate('a', [
+            { schemaName: 'audit', tableName: 't', query: 'AUDIT' }, { schemaName: 'app', tableName: 't', query: 'APP' }
+        ])];
+
+        [true, false].forEach(withSchema => {
+            const pair = TemplateMatcher.match(expected, actual, withSchema).pairs[0];
+
+            expect(pair.addedTables).toEqual([]);
+            expect(pair.removedTables).toEqual([]);
+            expect(pair.changedTables).toEqual([]);
+        });
+    });
+
+    test('withSchema=false pairs each actual table only once', () => {
+        const expected = [toTemplate('a', [
+            { schemaName: 'app', tableName: 't', query: 'Q' }, { schemaName: 'audit', tableName: 't', query: 'Q' }
+        ])];
+        const actual = [toTemplate('a', [{ schemaName: 'other', tableName: 't', query: 'Q' }])];
+
+        const pair = TemplateMatcher.match(expected, actual, false).pairs[0];
+
+        expect(pair.addedTables.map(table => table.schemaName)).toEqual(['audit']);
+        expect(pair.removedTables).toEqual([]);
+    });
+
+    test('withSchema=false reports a query change for a table moved to another schema', () => {
+        const expected = [toTemplate('a', [{ schemaName: 'app', tableName: 't', query: 'ANALYZE app.t;' }])];
+        const actual = [toTemplate('a', [{ schemaName: 'other', tableName: 't', query: 'ANALYZE other.t;' }])];
+
+        const pair = TemplateMatcher.match(expected, actual, false).pairs[0];
+
+        expect(pair.changedTables).toEqual([{
+            schemaName: 'app', tableName: 't', expectedQuery: 'ANALYZE app.t;', actualQuery: 'ANALYZE other.t;'
+        }]);
     });
 });

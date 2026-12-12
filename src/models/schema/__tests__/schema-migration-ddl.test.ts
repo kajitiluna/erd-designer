@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 
 import { DestructivePolicy, MigrationDdlBuilder } from '~/models/schema/schema-migration-ddl';
 import {
-    ColumnSnapshot, ForeignKeySnapshot, SchemaCompareScope, SchemaSnapshot, TableSnapshot, TemplateSnapshot, UniqueKeySnapshot
+    ColumnSnapshot, ExpandedTemplateSnapshot, ForeignKeySnapshot, SchemaCompareScope, SchemaSnapshot, TableSnapshot,
+    UniqueKeySnapshot
 } from '~/models/schema/schema-snapshot';
 import { DatabaseType } from '~/models/database/DatabaseType';
 import ColorValue from '~/models/ColorValue';
@@ -808,16 +809,16 @@ describe('buildMigrationDdl (statement ordering and counts)', () => {
 });
 
 describe('buildMigrationDdl (DDL templates)', () => {
-    const template = (overrides: Partial<TemplateSnapshot> = {}): TemplateSnapshot => {
+    const template = (overrides: Partial<ExpandedTemplateSnapshot> = {}): ExpandedTemplateSnapshot => {
         return {
-            templateId: 'tpl-1', name: 'audit', prologue: 'SET @a = 1;',
+            status: 'expanded', templateId: 'tpl-1', name: 'audit', prologue: 'SET @a = 1;',
             tables: [{ schemaName: '', tableName: 'user', query: 'ANALYZE TABLE `user`;' }],
             ...overrides
         };
     };
 
     const buildWithTemplates = (
-        expectedTemplates: TemplateSnapshot[], actualTemplates: TemplateSnapshot[],
+        expectedTemplates: ExpandedTemplateSnapshot[], actualTemplates: ExpandedTemplateSnapshot[],
         actualTables: TableSnapshot[] = [baseTable()]
     ) => {
         return MigrationDdlBuilder.build({
@@ -825,7 +826,8 @@ describe('buildMigrationDdl (DDL templates)', () => {
             expected: snapshotOf('mysql', actualTables), erdDocument: unusedDocument('mysql'),
             actual: snapshotOf('mysql', actualTables),
             databaseType: 'mysql', destructivePolicy: 'commentOut', withComment: true,
-            withIndex: true, withForeignKey: true, expectedTemplates, actualTemplates
+            withIndex: true, withForeignKey: true,
+            templates: { sourceType: 'revision', expected: expectedTemplates, actual: actualTemplates }
         });
     };
 
@@ -860,13 +862,15 @@ describe('buildMigrationDdl (DDL templates)', () => {
     });
 
     test('a table added to an existing template is emitted as executable SQL', () => {
-        const actualTemplate = template({ tables: [] });
-        const expectedTemplate = template();
+        const actualTemplate = template();
+        const expectedTemplate = template({
+            tables: [...actualTemplate.tables, { schemaName: '', tableName: 'item', query: 'ANALYZE TABLE `item`;' }]
+        });
 
         const result = buildWithTemplates([expectedTemplate], [actualTemplate]);
 
         expect(result.statements).toHaveLength(1);
-        expect(result.statements[0]).toMatchObject({ kind: 'tableTemplate', tableName: 'user', sql: 'ANALYZE TABLE `user`;' });
+        expect(result.statements[0]).toMatchObject({ kind: 'tableTemplate', tableName: 'item', sql: 'ANALYZE TABLE `item`;' });
     });
 
     test('a template is emitted with its prologue even when its target table does not exist in actual', () => {
@@ -878,10 +882,27 @@ describe('buildMigrationDdl (DDL templates)', () => {
     });
 
     test('a table added to an existing template is emitted even when the table does not exist in actual', () => {
-        const result = buildWithTemplates([template()], [template({ tables: [] })], []);
+        const other = { schemaName: '', tableName: 'item', query: 'ANALYZE TABLE `item`;' };
+
+        const result = buildWithTemplates(
+            [template({ tables: [...template().tables, other] })], [template({ tables: [other] })], []
+        );
 
         expect(result.statements.map(statement => statement.kind)).toEqual(['tableTemplate']);
         expect(result.statements[0].sql).toBe('ANALYZE TABLE `user`;');
+    });
+
+    test('a template that matched no table before is emitted with its prologue', () => {
+        const result = buildWithTemplates([template()], [template({ tables: [], prologue: 'SET @a = 0;' })]);
+
+        expect(result.statements.map(statement => statement.sql)).toEqual(['SET @a = 1;', 'ANALYZE TABLE `user`;']);
+        expect(result.unsupportedCount).toBe(0);
+    });
+
+    test('an added template that matches no table emits nothing', () => {
+        const result = buildWithTemplates([template({ tables: [] })], []);
+
+        expect(result.statements).toEqual([]);
     });
 
     test('a changed query is unsupported and shows the before and after SQL as comments', () => {
@@ -922,6 +943,12 @@ describe('buildMigrationDdl (DDL templates)', () => {
         expect(result.statements[0].sql).toContain('-- SET @a = 1;');
     });
 
+    test('a removed template that matched no table emits nothing', () => {
+        const result = buildWithTemplates([], [template({ tables: [] })]);
+
+        expect(result.statements).toEqual([]);
+    });
+
     test('template statements come after additive ones and before destructive ones, and counts stay accurate', () => {
         const expectedTable = baseTable({ columns: [baseColumn(), baseColumn({ columnName: 'new_col', notNull: false })] });
         const actualTable = baseTable({ columns: [baseColumn(), baseColumn({ columnName: 'legacy_col' })] });
@@ -931,8 +958,11 @@ describe('buildMigrationDdl (DDL templates)', () => {
             actual: snapshotOf('mysql', [actualTable]),
             databaseType: 'mysql', destructivePolicy: 'commentOut', withComment: true,
             withIndex: true, withForeignKey: true,
-            expectedTemplates: [template({ prologue: '' }), template({ templateId: 'tpl-2', name: 'gone' })],
-            actualTemplates: [template({ templateId: 'tpl-3', name: 'removed' })]
+            templates: {
+                sourceType: 'revision',
+                expected: [template({ prologue: '' }), template({ templateId: 'tpl-2', name: 'gone' })],
+                actual: [template({ templateId: 'tpl-3', name: 'removed' })]
+            }
         });
 
         expect(result.statements.map(statement => statement.kind)).toEqual([
@@ -954,7 +984,7 @@ describe('buildMigrationDdl (tables missing from actual — generated from the d
             actual: DesignSnapshot.toSchemaSnapshot(actualDocument, COMPARE_SCOPE),
             databaseType, destructivePolicy: 'commentOut',
             withComment: true, withIndex: true, withForeignKey: true, ...overrides,
-            expectedTemplates: templates, actualTemplates: []
+            templates: { sourceType: 'revision', expected: templates, actual: [] }
         });
     };
 
@@ -1009,6 +1039,55 @@ describe('buildMigrationDdl (tables missing from actual — generated from the d
         const result = buildFromDocuments('postgres', design, actualDocument);
 
         expect(result.statements.some(statement => statement.sql.startsWith('CREATE SCHEMA'))).toBe(false);
+    });
+
+    test('PostgreSQL: no CREATE SCHEMA for the default schema even when actual lists no schema', () => {
+        const design = buildDocument('postgres', ['users'], { withSchema: false });
+
+        const result = MigrationDdlBuilder.build({
+            expected: DesignSnapshot.toSchemaSnapshot(design, COMPARE_SCOPE), erdDocument: design,
+            actual: snapshotOf('postgres', []),
+            databaseType: 'postgres', destructivePolicy: 'commentOut',
+            withComment: true, withIndex: true, withForeignKey: true
+        });
+
+        expect(result.statements.length).toBeGreaterThan(0);
+        expect(result.statements.some(statement => statement.sql.startsWith('CREATE SCHEMA'))).toBe(false);
+    });
+
+    const buildForDatabase = (actualTableNames: string[]) => {
+        const template = TableDdlTemplateModel.create({
+            name: 'audit', prologue: 'SET @a = 1;\nSET @b = 2;', tableQuery: 'ANALYZE TABLE ${table};'
+        });
+        const design = buildDocument('mysql', ALL_TABLES, { templates: [template] });
+        const actualDocument = buildDocument('mysql', actualTableNames);
+
+        return MigrationDdlBuilder.build({
+            expected: DesignSnapshot.toSchemaSnapshot(design, COMPARE_SCOPE), erdDocument: design,
+            actual: DesignSnapshot.toSchemaSnapshot(actualDocument, COMPARE_SCOPE),
+            databaseType: 'mysql', destructivePolicy: 'commentOut',
+            withComment: true, withIndex: true, withForeignKey: true,
+            templates: { sourceType: 'database', expected: DesignSnapshot.toTemplateSnapshots(design, COMPARE_SCOPE).templates }
+        });
+    };
+
+    test('database source: only the created tables get queries, after a commented-out prologue', () => {
+        const result = buildForDatabase(['users']);
+
+        const templateStatements = result.statements
+            .filter(statement => (statement.kind === 'tableTemplate') || (statement.kind === 'unsupported'));
+        expect(templateStatements.map(statement => `${statement.kind}:${statement.tableName}`)).toEqual([
+            'unsupported:', 'tableTemplate:orders', 'tableTemplate:audit'
+        ]);
+        expect(templateStatements[0].sql.split('\n').every(line => line.startsWith('-- '))).toBe(true);
+        expect(templateStatements[0].sql).toContain('-- SET @a = 1;\n-- SET @b = 2;');
+        expect(result.unsupportedCount).toBe(1);
+    });
+
+    test('database source: nothing is emitted when the script creates no table', () => {
+        const result = buildForDatabase(ALL_TABLES);
+
+        expect(result.statements).toEqual([]);
     });
 
     test('--no-index / --no-foreign-key / --no-comment also apply to the statements of missing tables', () => {

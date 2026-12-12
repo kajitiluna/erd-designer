@@ -85,7 +85,7 @@ const expand = (templates: TemplateArgs[]) => {
 };
 
 describe('DdlTemplateExpander.expand', () => {
-    test('returns resolved queries without trailing newline, with schema names', () => {
+    test('returns resolved queries with schema names, filling in the default schema', () => {
         const { templateModels, expansions } = expand([{
             name: 'all', prologue: 'PROLOGUE;', tableQuery: 'Q ${table};'
         }]);
@@ -95,15 +95,31 @@ describe('DdlTemplateExpander.expand', () => {
             tables: [
                 { schemaName: 'app', tableName: 'users', query: 'Q app.users;' },
                 { schemaName: 'app', tableName: 'orders', query: 'Q app.orders;' },
-                { schemaName: '', tableName: 'plain', query: 'Q plain;' }
+                { schemaName: 'public', tableName: 'plain', query: 'Q plain;' }
             ]
         }]);
     });
 
-    test('omits a template that matches no table', () => {
-        const { expansions } = expand([{ name: 'none', tableNamePattern: '^nothing$', tableQuery: 'Q;' }]);
+    test('returns empty tables for a template that matches no table', () => {
+        const { templateModels, expansions } = expand([{
+            name: 'none', tableNamePattern: '^nothing$', prologue: 'PROLOGUE;', tableQuery: 'Q;'
+        }]);
 
-        expect(expansions).toEqual([]);
+        expect(expansions).toEqual([{
+            templateId: templateModels[0].templateId, name: 'none', status: 'expanded', prologue: 'PROLOGUE;',
+            tables: []
+        }]);
+    });
+
+    test('trims surrounding whitespace of the prologue and queries', () => {
+        const { expansions } = expand([{
+            name: 'trim', tableNamePattern: '^plain$',
+            prologue: '\n  PROLOGUE;\n\n', tableQuery: '\n  Q ${simpleTable};\n\n'
+        }]);
+
+        expect(expansions).toMatchObject([{
+            prologue: 'PROLOGUE;', tables: [{ query: 'Q plain;' }]
+        }]);
     });
 
     test('reports an invalid pattern', () => {

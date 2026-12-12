@@ -2,9 +2,9 @@ import { TableSnapshot } from "~/models/schema/schema-snapshot";
 
 type MigrationStatements = {
     unsupported: (table: StatementTarget, reason: string) => MigrationStatement;
-    /** DDL テンプレートが展開した SQL。テーブルを変更しない付随クエリであり、破壊的ではない。 */
+    /** SQL expanded from a DDL template. An accompanying query that does not alter tables, so it is not destructive. */
     tableTemplate: (table: StatementTarget, sql: string) => MigrationStatement;
-    /** 設計から生成した、不足テーブルを作るための文。破壊的ではない。 */
+    /** A statement generated from the design to create a missing table. Not destructive. */
     generated: (kind: GeneratedStatementKind, table: StatementTarget, sql: string) => MigrationStatement;
     /** kind は DestructiveStatementKind に限定し、破壊的 SQL のコメントアウト方針をここで一元適用する。 */
     destructive: (
@@ -13,7 +13,7 @@ type MigrationStatements = {
     isDestructive: (statement: MigrationStatement) => boolean
 };
 
-/** 文の対象を示す最小限の情報。テンプレート全体に関わる文はスキーマ名・テーブル名が空になる。 */
+/** Minimal target of a statement. Schema and table names are empty when it concerns a whole template. */
 type StatementTarget = Pick<TableSnapshot, "schemaName" | "tableName">;
 
 export type MigrationStatement = {
@@ -30,7 +30,7 @@ type MigrationStatementKind =
     "addColumn" | "modifyColumn" | "comment" | "createUnique" | "createIndex" | "addForeignKey" | "tableTemplate"
     | "createTable" | DestructiveStatementKind | "unsupported";
 
-/** 不足テーブルの CREATE TABLE(スキーマ作成を含む)と、それに付随する文の kind。 */
+/** Kinds of the CREATE TABLE (including schema creation) for missing tables and their accompanying statements. */
 type GeneratedStatementKind = "createTable" | "createIndex" | "addForeignKey" | "comment";
 
 /** buildMigrationDdl の destructiveCount 集計対象。破壊的 kind の集合を型でも表現する。 */

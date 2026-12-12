@@ -101,27 +101,30 @@ live database.
   drafts `ALTER` statements to close the gap, and `CREATE TABLE` (with indexes, foreign keys, comments)
   for tables the target lacks. Never applies them; review the output before running it.
 
-DDL templates: `erd-diff` compares their expanded SQL per template and table (`template.*`
-differences; `--no-template` skips; `--ignore-table` applies). `migrate-ddl --from` emits added
-expansions as SQL (also for tables it creates) and marks changed/removed/prologue changes as
-`-- unsupported:` (before/after SQL shown). `migrate-ddl --dsn` and `db-diff` never compare templates
-with the database: they warn (exit code unaffected; `--no-template` suppresses).
+DDL templates: `erd-diff` compares their expanded SQL per template and table (`template.*` differences;
+`--no-template` skips; `--ignore-table` applies; templates with an invalid pattern are left out on both sides).
+`migrate-ddl --from` emits added expansions as SQL (also for tables it creates) and marks changed/removed/prologue
+changes as `-- unsupported:` (before/after SQL shown).
+`migrate-ddl --dsn` and `db-diff` never compare templates with the database: they warn (exit code unaffected).
+`migrate-ddl --dsn` still emits the queries for tables it creates, with prologues commented out.
+`--no-template` suppresses the warning and these queries.
 
 Use `erd-diff`/`db-diff` when the user asks "what changed" or "is this in sync with the database" —
 don't try to answer that by reading the raw JSON.
 
 ## DDL templates (extra DDL for every matching table)
 
-A DDL template makes `export-ddl` emit extra SQL for each matching table, e.g. an `updated_at`
-trigger, so new tables never miss it. Templates are stored in the `.erd` file and emitted between
+A DDL template makes `export-ddl` emit extra SQL for each matching table, e.g. an `updated_at` trigger,
+so new tables never miss it. Templates are stored in the `.erd` file and emitted between
 the foreign keys and the comments, in list order (switch: `withTableTemplate`, default on).
 
 - Tools: `list-ddl-templates`, `add-ddl-template`, `update-ddl-template` (partial),
   `delete-ddl-template`, `move-ddl-template` (`toIndex` = 0-based final position).
-- `tableNamePattern` / `columnNamePattern`: optional regexes, full match (whole name must match; use `.*foo.*` for partial). Table name = physical
-  table name; the column regex requires a column whose physical name matches. Both empty = all
-  tables; both set = AND. Invalid regexes are rejected.
-- `prologue`: emitted once per template when a table matches. Placeholders are NOT substituted.
+- `tableNamePattern` / `columnNamePattern`: optional regexes, full match (whole name must match; use `.*foo.*` for partial). 
+  Table name = physical table name; the column regex requires a column whose physical name matches.
+  Both empty = all tables; both set = AND. Invalid regexes are rejected.
+- `prologue`: emitted once per template when a table matches (a template matching no table outputs nothing).
+  Placeholders are NOT substituted.
 - `tableQuery` placeholders: `${table}` (schema-qualified, quoted if needed), `${simpleTable}`
   (physical name only, never quoted; for identifiers like `trg_${simpleTable}_updated_at`),
   `${schema}`, `${column}` (matched column; only when `columnNamePattern` is set).

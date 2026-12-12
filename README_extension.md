@@ -62,7 +62,7 @@ No database connection needed. DDL templates are compared too (`--no-template` s
 - **`db-diff`** — Check that the design still matches a live PostgreSQL, MySQL, or MariaDB database.
 Read-only (`SELECT` only), with CI-friendly exit codes
 - **`migrate-ddl`** — Generate `ALTER` and `CREATE TABLE` statements that close the gap. Nothing is applied automatically.
-DDL templates are not compared with a live database (a warning is shown)
+DDL templates are not compared with a live database: only the queries for newly created tables are emitted (a warning is shown)
 
 See the [CLI reference](https://github.com/kajitiluna/erd-designer/blob/main/packages/erd-cli/README.md)
 for installation and all options.

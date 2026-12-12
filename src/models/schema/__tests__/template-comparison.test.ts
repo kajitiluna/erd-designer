@@ -12,7 +12,7 @@ const toTemplate = (
     templateId: string, tables: { schemaName?: string, tableName: string, query: string }[], prologue: string = ''
 ): TemplateSnapshot => {
     const resolved = tables.map(table => { return { schemaName: '', ...table }; });
-    return { templateId, name: `name-${templateId}`, prologue, tables: resolved };
+    return { status: 'expanded', templateId, name: `name-${templateId}`, prologue, tables: resolved };
 };
 
 describe('TemplateComparison.compare', () => {

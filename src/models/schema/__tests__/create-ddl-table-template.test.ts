@@ -115,6 +115,14 @@ describe('create-ddl table templates', () => {
         expect(ddl).toBe(expectedTemplateDdl('all', queries, 'PROLOGUE;'));
     });
 
+    test('surrounding newlines of the prologue and tableQuery do not add blank lines', () => {
+        const ddl = buildTemplateDdl([{
+            name: 'nl', tableNamePattern: 'user.*', prologue: 'PROLOGUE;\n', tableQuery: 'Q ${simpleTable};\n'
+        }]);
+
+        expect(ddl).toBe(expectedTemplateDdl('nl', ['Q users;', 'Q user;'], 'PROLOGUE;'));
+    });
+
     test('tableNamePattern filters by physical table name', () => {
         const ddl = buildTemplateDdl([{ name: 'tp', tableNamePattern: 'user.*', tableQuery: 'Q ${simpleTable};' }]);
 

@@ -500,15 +500,17 @@ describe('toTemplateSnapshots', () => {
         });
     };
 
-    test('snapshots expanded templates and reports invalid patterns as warnings', () => {
+    test('snapshots templates and reports invalid patterns as warnings', () => {
         const valid = TableDdlTemplateModel.create({ name: 'ok', prologue: 'P;', tableQuery: 'Q ${table};' });
         const broken = TableDdlTemplateModel.create({ name: 'broken', tableNamePattern: '(', tableQuery: 'X;' });
 
         const result = DesignSnapshot.toTemplateSnapshots(buildDocument([valid, broken]), FULL_SCOPE);
 
         expect(result.templates).toEqual([{
-            templateId: valid.templateId, name: 'ok', prologue: 'P;',
-            tables: [{ schemaName: '', tableName: 'user', query: 'Q "user";' }]
+            status: 'expanded', templateId: valid.templateId, name: 'ok', prologue: 'P;',
+            tables: [{ schemaName: 'public', tableName: 'user', query: 'Q "user";' }]
+        }, {
+            status: 'invalidPattern', templateId: broken.templateId, name: 'broken'
         }]);
         expect(result.warnings).toHaveLength(1);
         expect(result.warnings[0].category).toBe('template.invalidPattern');

@@ -4,8 +4,9 @@ import TemplateMatcher, { TemplateMatchPair } from "~/models/schema/template-mat
 
 type TemplateComparison = {
     /**
-     * DDL テンプレートの展開結果を templateId × テーブル単位で比較する。方向は SchemaComparison.compare と同じで、
-     * expected にあって actual に無いものが missing。tableName が空の差分はテンプレート全体に対するもの。
+     * Compares DDL template expansions per templateId and table. The direction is the same as
+     * SchemaComparison.compare: what is in expected but not in actual is missing.
+     * A difference with an empty tableName concerns the whole template.
      */
     compare: (
         expected: TemplateSnapshot[], actual: TemplateSnapshot[], scope: SchemaCompareScope

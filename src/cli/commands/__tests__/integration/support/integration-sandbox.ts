@@ -2,26 +2,26 @@ import IntegrationDdl from "~/cli/commands/__tests__/integration/support/integra
 import { IntegrationDatabaseTarget, IntegrationDatabaseTargets } from "~/cli/commands/__tests__/integration/support/integration-database";
 
 /**
- * テストごとに使い捨てるスキーマ(postgres)/データベース(mysql, mariadb)を、方言の差を隠して扱う。
+ * Handles the per-test disposable schema (postgres) or database (mysql, mariadb), hiding the dialect differences.
  */
 type IntegrationSandbox = {
 
-    /** 使い捨てのスキーマ/データベースを用意する。postgres のスキーマは作らない(DDL 側で作るか、コマンドに作らせる)。 */
+    /** Prepares a disposable schema or database. The postgres schema is not created; the DDL or the command creates it. */
     open: (target: IntegrationDatabaseTarget) => Promise<OpenedSandbox>;
 };
 
 export type OpenedSandbox = {
 
-    /** コマンドに渡す DSN。mysql/mariadb は使い捨てデータベースを指す。 */
+    /** DSN to pass to commands. For mysql/mariadb it points to the disposable database. */
     dsn: string;
 
-    /** postgres は使い捨てスキーマ名。mysql/mariadb はスキーマを持たないため空文字。 */
+    /** The disposable schema name for postgres. Empty for mysql/mariadb, which have no schemas. */
     schemaName: string;
 
-    /** 文を順に実行する。 */
+    /** Runs the statements in order. */
     execute: (statements: readonly string[]) => Promise<void>;
 
-    /** 複数文からなるスクリプト全文を実行する。 */
+    /** Runs a whole multi-statement script. */
     executeScript: (script: string) => Promise<void>;
     close: () => Promise<void>;
 };

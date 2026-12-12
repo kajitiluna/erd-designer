@@ -380,6 +380,16 @@ describe('DbDifference (DDL templates)', () => {
         expect(stderr.trim()).toBe('');
     });
 
+    test('a template that matches no table is not counted', async () => {
+        const unmatched = TableDdlTemplateModel.create({
+            name: 'none', tableNamePattern: '^nothing$', tableQuery: 'ANALYZE TABLE ${table};'
+        });
+
+        const { stderr } = await run([unmatched]);
+
+        expect(stderr.trim()).toBe('');
+    });
+
     test('no template means no warning', async () => {
         const { stderr } = await run([]);
 
