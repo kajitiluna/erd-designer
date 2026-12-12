@@ -37,8 +37,8 @@ close the gap; `export-ddl` writes the `CREATE` statements of the whole design. 
 ever writes to a database — `db-diff` issues `SELECT` only, and `migrate-ddl` / `export-ddl`
 print SQL for you to review before you run it.
 
-This package ships the schema-verification and DDL export commands only (`erd-diff`, `db-diff`,
-`migrate-ddl`, `export-ddl`). To edit `.erd` files or drive them through an AI agent, use the
+This package ships the DDL export and schema-verification commands only (`export-ddl`,
+`erd-diff`, `db-diff`, `migrate-ddl`). To edit `.erd` files or drive them through an AI agent, use the
 [`erd-designer` agent plugin](https://github.com/kajitiluna/erd-designer#ai-agent-integration-agent-plugin)
 instead.
 
@@ -62,6 +62,31 @@ npx erd-cli erd-diff --file docs/schema.erd --from /tmp/base.erd
 ```
 
 ## Commands
+
+### `export-ddl`
+
+Writes the `CREATE` statements (schemas, tables, indexes, foreign keys and comments) of the whole
+design — the same output as the editor's Export DDL dialog. No database connection is needed, and
+every database type the editor supports is available.
+
+```
+erd-cli export-ddl --file <path.erd> [options]
+
+  --out <path.sql>         Write output to a file. Defaults to stdout.
+  --no-table               Do not generate CREATE TABLE statements.
+  --no-index               Do not generate CREATE INDEX statements.
+  --no-foreign-key         Do not generate foreign key constraints.
+  --no-comment             Do not generate table/column comments.
+  --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
+```
+
+```sh
+npx @kajitiluna/erd-cli export-ddl --file docs/schema.erd --out schema.sql
+```
+
+Anything not given on the command line — including the comment style — follows the DDL export
+settings saved in the `.erd`. The `--no-*` flags only narrow the output: an item turned off in the
+saved settings stays off.
 
 ### `erd-diff`
 
@@ -170,31 +195,6 @@ commented out by default; pass `--allow-destructive` to emit them as executable 
 that cannot be safely turned into SQL (e.g. adding a `NOT NULL` column with no `DEFAULT`, since
 existing rows' values are unknown) are marked `-- unsupported:` rather than silently dropped.
 Whole missing tables are reported the same way — run `export-ddl` to generate their `CREATE TABLE`.
-
-### `export-ddl`
-
-Writes the `CREATE` statements (schemas, tables, indexes, foreign keys and comments) of the whole
-design — the same output as the editor's Export DDL dialog. No database connection is needed, and
-every database type the editor supports is available.
-
-```
-erd-cli export-ddl --file <path.erd> [options]
-
-  --out <path.sql>         Write output to a file. Defaults to stdout.
-  --no-table               Do not generate CREATE TABLE statements.
-  --no-index               Do not generate CREATE INDEX statements.
-  --no-foreign-key         Do not generate foreign key constraints.
-  --no-comment             Do not generate table/column comments.
-  --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
-```
-
-```sh
-npx @kajitiluna/erd-cli export-ddl --file docs/schema.erd --out schema.sql
-```
-
-Anything not given on the command line — including the comment style — follows the DDL export
-settings saved in the `.erd`. The `--no-*` flags only narrow the output: an item turned off in the
-saved settings stays off.
 
 ## CI integration
 

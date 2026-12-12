@@ -104,7 +104,7 @@ node out/cli/erd-agent.cjs describe <tool-name>
 node out/cli/erd-agent.cjs run <tool-name> --file samples/sample-ec_mysql.erd --args '{...}'
 ```
 
-Schema verification commands (`erd-diff`, `db-diff`, `migrate-ddl`) live in `src/cli/commands/` and are
+Schema commands (`export-ddl`, `erd-diff`, `db-diff`, `migrate-ddl`) live in `src/cli/commands/` and are
 shared between `erd-agent.cjs` (agent-plugin bundle, falls back to the schema commands for names it
 doesn't recognize) and `erd-cli.cjs` (npm package, schema commands only). Verify the lighter bundle too:
 

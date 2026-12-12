@@ -83,12 +83,15 @@ CLI=<directory of this SKILL.md>/scripts/erd-agent.cjs
 - **Check drift against a live database**: `db-diff --file <file.erd>` (`ERD_DB_URL` or `--dsn`
   required; `pg`/`mysql2` must be installed in the working directory — not bundled).
 
-## Schema verification (erd-diff / db-diff / migrate-ddl)
+## Schema commands (export-ddl / erd-diff / db-diff / migrate-ddl)
 
 These are separate top-level commands, not agent tools — they don't go through `run`, don't take
-`--args`, and don't touch `documentId`. They compare `.erd` schemas against another revision or a
-live database rather than editing a diagram.
+`--args`, and don't touch `documentId`. They read `.erd` schemas rather than editing a diagram:
+`export-ddl` writes the design as SQL, and the others compare it against another revision or a
+live database.
 
+- `node $CLI export-ddl --file <path.erd> [--out <path.sql>]` — writes the `CREATE` statements of
+  the whole design, following the DDL export settings saved in the `.erd`. Equivalent to `run export-ddl`.
 - `node $CLI erd-diff --file <path.erd> --from <path.erd> [--format text|json|markdown]` —
   schema-level diff between two `.erd` revisions. No database connection needed.
 - `node $CLI db-diff --file <path.erd>` — checks the design against a live PostgreSQL/MySQL/MariaDB
@@ -96,8 +99,6 @@ live database rather than editing a diagram.
   driver installed in the current working directory (not bundled with this skill).
 - `node $CLI migrate-ddl --file <path.erd> [--from <path.erd> | --dsn <url>] [--out <path.sql>]` —
   drafts `ALTER` statements to close the gap. Never applies them; review the output before running it.
-- `node $CLI export-ddl --file <path.erd> [--out <path.sql>]` — writes the `CREATE` statements of
-  the whole design, following the DDL export settings saved in the `.erd`. Equivalent to `run export-ddl`.
 
 Use `erd-diff`/`db-diff` when the user asks "what changed" or "is this in sync with the database" —
 don't try to answer that by reading the raw JSON.

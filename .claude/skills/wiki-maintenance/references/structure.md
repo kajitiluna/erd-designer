@@ -18,7 +18,7 @@
 | 12 | Import | ERD file, ERMaster (.erm), DDL import |
 | 13 | Editions | Browser, VS Code, Google Drive, sample file |
 | 14 | AI-Agent-Integration | Agent plugin, MCP server |
-| 15 | Schema-Verification-CLI | erd-diff, db-diff, migrate-ddl |
+| 15 | Schema-Verification-CLI | export-ddl, erd-diff, db-diff, migrate-ddl |
 | 16 | FAQ | Troubleshooting |
 
 `Home.md` (English home) and `JP‐0.-Home.md` (Japanese home) are not numbered chapters. `_Sidebar.md` lists both languages in chapter order.

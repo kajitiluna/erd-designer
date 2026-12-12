@@ -32,6 +32,9 @@ The dash after `EN`/`JP` in every file name is U+2010 (`‐`), not ASCII `-`; al
    Renumbering changes page URLs and breaks external links, so state that cost before doing it.
 3. **Rewrite the English pages.** Verify every claim against `CHANGELOG.md` and the source (`src/`); do not describe behaviour that was not confirmed.
    Reference the images the text needs by their final names, even before they are captured.
+   When adding an item (a command, option, format, …), do not just append it to the end: find every list that
+   names its siblings, put it in the order the product shows (for CLI commands, `erd-cli help`), and update the
+   headings and lead sentences that describe the list. An order the surrounding text gives a reason for may stay.
 4. **Sync the Japanese pages.** Make each JP page match its EN page section by section: same headings and section numbers, tables, notes, links and image references.
    Keep UI labels in English (the app UI is English).
 5. **Retake screenshots.** See [references/screenshots.md](references/screenshots.md). Look at every generated PNG before accepting it.
