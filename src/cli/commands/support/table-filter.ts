@@ -1,4 +1,4 @@
-import { SchemaSnapshot, TableSnapshot } from "~/models/schema/schema-snapshot";
+import { SchemaSnapshot, TableSnapshot, TemplateSnapshot } from "~/models/schema/schema-snapshot";
 
 type TableFilterResult =
     { resultType: "parsed", filter: TableFilter }
@@ -30,6 +30,22 @@ export class TableFilter {
         return { ...snapshot, tables };
     }
 
+    /**
+     * Drops ignored tables from the expanded templates. A template left without tables is kept,
+     * so that comparison does not mistake it for a removed template.
+     */
+    public filterTemplates(templates: readonly TemplateSnapshot[]): TemplateSnapshot[] {
+        return templates.map(template => {
+            if (template.status === "invalidPattern") {
+                return template;
+            }
+
+            const tables = template.tables.filter(table => this.keep(table));
+
+            return { ...template, tables };
+        });
+    }
+
     public ignoredTableNames(snapshot: SchemaSnapshot): readonly string[] {
         return snapshot.tables.filter(table => (this.keep(table) === false))
             .map(table => toQualifiedName(table));
@@ -37,7 +53,7 @@ export class TableFilter {
 
     // schema.table の形でもマッチさせる。テーブル名単体のパターンは schemaName を持たない
     // 方言(mysql/mariadb は schemaName === "")でも従来どおり効く。
-    private keep(table: TableSnapshot): boolean {
+    private keep(table: TableName): boolean {
         const qualifiedName = toQualifiedName(table);
 
         return this.regexes.every(regex =>
@@ -46,6 +62,9 @@ export class TableFilter {
     }
 }
 
-const toQualifiedName = (table: TableSnapshot): string => {
+// スナップショット種別に依らず、テーブルの所在(スキーマ名+テーブル名)だけで判定するための最小形。
+type TableName = Pick<TableSnapshot, "schemaName" | "tableName">;
+
+const toQualifiedName = (table: TableName): string => {
     return (table.schemaName !== "") ? `${table.schemaName}.${table.tableName}` : table.tableName;
 };

@@ -15,7 +15,8 @@ erd-cli export-ddl --file <path.erd> [options]
   --no-index               Do not generate CREATE INDEX statements.
   --no-foreign-key         Do not generate foreign key constraints.
   --no-comment             Do not generate table/column comments.
-  --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
+  --no-template            Do not generate the queries of DDL templates.
+  --no-schema              Do not generate CREATE SCHEMA statements. Tables keep their schema qualification.
   Options not given here (including the comment style) follow the DDL export settings saved in the .erd.
 `;
 
@@ -26,7 +27,8 @@ const optionSpecs = [
     { name: "--no-index", arity: "flag" },
     { name: "--no-foreign-key", arity: "flag" },
     { name: "--no-comment", arity: "flag" },
-    { name: "--no-schema", arity: "flag" }
+    { name: "--no-schema", arity: "flag" },
+    { name: "--no-template", arity: "flag" }
 ] as const;
 
 const execute = async (options: CommandOptions): Promise<SchemaCommandResult> => {
@@ -62,6 +64,7 @@ const toDdlOption = (erdDocument: ErdDocument, options: CommandOptions) => {
         withForeignKey: exportSetting.withForeignKey && (options.hasFlag("--no-foreign-key") === false),
         withComment: exportSetting.withComment && (options.hasFlag("--no-comment") === false),
         withSchema: exportSetting.withSchema && supportsSchema && (options.hasFlag("--no-schema") === false),
+        withTableTemplate: exportSetting.withTableTemplate && (options.hasFlag("--no-template") === false),
         commentStyle: exportSetting.commentStyle,
         commentSeparator: exportSetting.commentSeparator
     };

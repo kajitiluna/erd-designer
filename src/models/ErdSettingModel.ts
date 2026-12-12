@@ -3,6 +3,7 @@ import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 import ExportDdlSettingModel from "~/models/ExportDdlSettingModel";
 import PerspectiveModel from "~/models/PerspectiveModel";
 import PerspectiveModelStorage from "~/models/PerspectiveModelStorage";
+import TableDdlTemplateModel from "~/models/TableDdlTemplateModel";
 import { requireProperty, toObjects } from "~/models/util";
 
 type ErdSettingModelOptions = {
@@ -10,6 +11,7 @@ type ErdSettingModelOptions = {
     displayColumnStyle?: DisplayColumnStyle,
     exportDdlSetting: ExportDdlSettingModel,
     perspectiveModelStorage: PerspectiveModelStorage,
+    tableDdlTemplates?: TableDdlTemplateModel[],
     showRelationNames?: boolean,
     syncRemoteChanges?: boolean
 };
@@ -19,6 +21,7 @@ type UpdatingArgs = {
     displayColumnStyle?: DisplayColumnStyle | null,
     exportDdlSetting?: ExportDdlSettingModel | null,
     perspectiveModels?: PerspectiveModel[] | null,
+    tableDdlTemplates?: TableDdlTemplateModel[] | null,
     showRelationNames?: boolean | null,
     syncRemoteChanges?: boolean | null
 };
@@ -29,18 +32,20 @@ export default class ErdSettingModel {
     public readonly displayColumnStyle: DisplayColumnStyle;
     public readonly exportDdlSetting: ExportDdlSettingModel;
     private readonly perspectiveModelStorage: PerspectiveModelStorage;
+    public readonly tableDdlTemplates: TableDdlTemplateModel[];
     public readonly showRelationNames: boolean;
     public readonly syncRemoteChanges: boolean;
 
     private constructor({
         displayNameStyle = DisplayNameStyle.BOTH, displayColumnStyle = DisplayColumnStyle.ALL,
-        exportDdlSetting, perspectiveModelStorage,
+        exportDdlSetting, perspectiveModelStorage, tableDdlTemplates = [],
         showRelationNames = false, syncRemoteChanges = false
     }: ErdSettingModelOptions) {
         this.displayNameStyle = displayNameStyle;
         this.displayColumnStyle = displayColumnStyle;
         this.exportDdlSetting = exportDdlSetting;
         this.perspectiveModelStorage = perspectiveModelStorage;
+        this.tableDdlTemplates = tableDdlTemplates;
         this.showRelationNames = showRelationNames;
         this.syncRemoteChanges = syncRemoteChanges;
     }
@@ -62,11 +67,11 @@ export default class ErdSettingModel {
 
     public update({
         displayNameStyle = null, displayColumnStyle = null, exportDdlSetting = null, perspectiveModels = null,
-        showRelationNames = null, syncRemoteChanges = null
+        tableDdlTemplates = null, showRelationNames = null, syncRemoteChanges = null
     }: UpdatingArgs): ErdSettingModel {
 
         if ((displayNameStyle == null) && (displayColumnStyle == null)
-            && (exportDdlSetting == null) && (perspectiveModels == null)
+            && (exportDdlSetting == null) && (perspectiveModels == null) && (tableDdlTemplates == null)
             && (showRelationNames == null) && (syncRemoteChanges == null)) {
             return this;
         }
@@ -77,6 +82,7 @@ export default class ErdSettingModel {
             exportDdlSetting: ((exportDdlSetting != null) ? exportDdlSetting : this.exportDdlSetting),
             perspectiveModelStorage: ((perspectiveModels != null)
                 ? new PerspectiveModelStorage(perspectiveModels) : this.perspectiveModelStorage),
+            tableDdlTemplates: ((tableDdlTemplates != null) ? tableDdlTemplates : this.tableDdlTemplates),
             showRelationNames: ((showRelationNames != null) ? showRelationNames : this.showRelationNames),
             syncRemoteChanges: ((syncRemoteChanges != null) ? syncRemoteChanges : this.syncRemoteChanges)
         });
@@ -93,6 +99,7 @@ export default class ErdSettingModel {
             displayColumnStyle: this.displayColumnStyle,
             exportDdlSetting: this.exportDdlSetting,
             perspectiveModelStorage: nextPerspectiveStorage,
+            tableDdlTemplates: this.tableDdlTemplates,
             showRelationNames: this.showRelationNames,
             syncRemoteChanges: this.syncRemoteChanges
         });
@@ -100,6 +107,7 @@ export default class ErdSettingModel {
 
     public toJSON(): Record<string, unknown> {
         const perspectiveModels = this.perspectiveModelStorage.getModels().map(model => model.toJSON());
+        const tableDdlTemplates = this.tableDdlTemplates.map(template => template.toJSON());
 
         return {
             displayStyle: this.displayNameStyle.toJSON(),
@@ -108,6 +116,7 @@ export default class ErdSettingModel {
             }),
             exportDdlSetting: this.exportDdlSetting.toJSON(),
             ...((perspectiveModels.length > 0) && { perspectiveModels: perspectiveModels }),
+            ...((tableDdlTemplates.length > 0) && { tableDdlTemplates: tableDdlTemplates }),
             ...(this.showRelationNames && { showRelationNames: true }),
             ...(this.syncRemoteChanges && { syncRemoteChanges: true })
         };
@@ -123,6 +132,8 @@ export default class ErdSettingModel {
         const exportDdlSetting = ExportDdlSettingModel.toObject(obj.exportDdlSetting as object)
         const perspectiveModels = ("perspectiveModels" in obj)
             ? toObjects(obj.perspectiveModels, "perspectiveModels", value => PerspectiveModel.toObject(value)) : [];
+        const tableDdlTemplates = ("tableDdlTemplates" in obj)
+            ? toObjects(obj.tableDdlTemplates, "tableDdlTemplates", value => TableDdlTemplateModel.toObject(value)) : [];
 
         const showRelationNames = ("showRelationNames" in obj) ? obj.showRelationNames as boolean : false;
         const syncRemoteChanges = ("syncRemoteChanges" in obj) ? obj.syncRemoteChanges as boolean : false;
@@ -132,6 +143,7 @@ export default class ErdSettingModel {
             displayColumnStyle,
             exportDdlSetting,
             perspectiveModelStorage: new PerspectiveModelStorage(perspectiveModels),
+            tableDdlTemplates,
             showRelationNames,
             syncRemoteChanges
         });
@@ -150,6 +162,9 @@ export default class ErdSettingModel {
         if (this.perspectiveModelStorage.equals(other.perspectiveModelStorage) === false) {
             return false;
         }
+        if (this.equalsTableDdlTemplates(other) === false) {
+            return false;
+        }
         if (this.showRelationNames !== other.showRelationNames) {
             return false;
         }
@@ -158,5 +173,13 @@ export default class ErdSettingModel {
         }
 
         return true;
+    }
+
+    private equalsTableDdlTemplates(other: ErdSettingModel): boolean {
+        if (this.tableDdlTemplates.length !== other.tableDdlTemplates.length) {
+            return false;
+        }
+
+        return this.tableDdlTemplates.every((template, index) => template.equals(other.tableDdlTemplates[index]));
     }
 }

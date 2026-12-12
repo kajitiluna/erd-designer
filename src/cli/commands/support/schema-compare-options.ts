@@ -48,6 +48,7 @@ const OPTION_SPECS: readonly OptionSpec[] = [
     { name: "--no-foreign-key", arity: "flag" },
     { name: "--no-comment", arity: "flag" },
     { name: "--no-schema", arity: "flag" },
+    { name: "--no-template", arity: "flag" },
     { name: "--format", arity: "single" }
 ] as const;
 
@@ -69,6 +70,8 @@ const toCompareScope = (
         withComment: options.hasFlag("--no-comment") === false,
         withSchema: options.hasFlag("--no-schema") === false,
         withLogicalName: (direction === "designToRevision"),
+        // 実DBにはテンプレート展開結果を取り出す手段がないため、db-diff では常に比較しない。
+        withTableTemplate: (direction === "designToRevision") && (options.hasFlag("--no-template") === false),
         commentStyle
     };
 };

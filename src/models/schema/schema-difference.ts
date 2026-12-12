@@ -34,7 +34,9 @@ export type DifferenceCategory =
     | "primaryKey"
     | "uniqueKey.missing" | "uniqueKey.unexpected" | "uniqueKey.columns"
     | "index.missing" | "index.unexpected" | "index.columns" | "index.type"
-    | "foreignKey.missing" | "foreignKey.unexpected" | "foreignKey.reference";
+    | "foreignKey.missing" | "foreignKey.unexpected" | "foreignKey.reference"
+    | "template.missing" | "template.unexpected" | "template.prologue"
+    | "template.table.missing" | "template.table.unexpected" | "template.table.query";
 
 
 export type SchemaDiffFormat = "text" | "json" | "markdown";

@@ -10,12 +10,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **DDL templates**:
+
+  Preferences > DDL Templates registers extra SQL that the DDL export emits for every matching table,
+  such as an `updated_at` trigger, so new tables never miss it. Each template has an optional prologue emitted once,
+  and a per-table query with `${table}`, `${simpleTable}`, `${schema}` and `${column}` placeholders.
+  Tables are matched by full-match regexes on the table name and/or a column name; templates are emitted
+  in list order between the foreign keys and the comments, and can be switched off with "Table templates"
+  in the Export DDL dialog. AI agents can manage them with the `list` / `add` / `update` / `delete` / `move-ddl-template` tools.
+
 - **`export-ddl` command in erd-cli**:
 
   `erd-cli export-ddl --file <path.erd>` writes the `CREATE` statements of the whole design to stdout,
   or to a file with `--out <path.sql>` — the same output as the editor's Export DDL dialog, without opening it.
   The DDL export settings saved in the `.erd` are used, and `--no-table` / `--no-index` / `--no-foreign-key` /
-  `--no-comment` / `--no-schema` narrow the output further.
+  `--no-comment` / `--no-schema` / `--no-template` narrow the output further.
+
+- **DDL templates in erd-cli comparisons**:
+
+  - `erd-diff` compares the expanded SQL of each template per table and reports added, removed, and changed
+    queries and prologues as `template.*` differences.
+  - `migrate-ddl --from` emits added template queries as executable SQL, and marks changed or removed ones
+    as `-- unsupported:` with the before/after SQL.
+  - `db-diff` and `migrate-ddl --dsn` cannot compare templates with a live database, so they show a warning
+    (the exit code is unaffected). `migrate-ddl --dsn` still emits the queries for the tables it creates,
+    with prologues commented out.
+  - `--no-template` skips templates in every command.
+
+### Changed
+
+- **`migrate-ddl` generates `CREATE TABLE` for missing tables**:
+
+  Tables missing from the target are now generated as `CREATE TABLE` with their indexes, foreign keys, and comments,
+  plus `CREATE SCHEMA` for a missing non-default schema, instead of being marked `-- unsupported:`.
+  `--no-index`, `--no-foreign-key`, and `--no-comment` apply to them. With `--dsn` and `--schema`,
+  design tables in other schemas are left out instead of being treated as missing.
+
+- **Selection mark in the DB Schema dialog**:
+
+  The selected schema row now shows a check mark.
 
 ### Fixed
 

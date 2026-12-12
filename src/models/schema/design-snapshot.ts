@@ -8,10 +8,11 @@ import { overrideColumnName } from "~/models/database/support";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import TableModel from "~/models/database/TableModel";
 import ColumnSnapshots, { DesignedColumnFacts } from "~/models/schema/column-snapshot";
+import { DdlTemplateExpander, TableQualification } from "~/models/schema/create-ddl";
 import { DdlCommentOption, initDdlComment } from "~/models/schema/ddl-comment";
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, SchemaWarning,
-    TableSnapshot, UniqueKeySnapshot
+    TableSnapshot, TemplateSnapshot, UniqueKeySnapshot
 } from "~/models/schema/schema-snapshot";
 import TableViewModel from "~/models/TableViewModel";
 
@@ -19,12 +20,22 @@ import TableViewModel from "~/models/TableViewModel";
 type DesignSnapshot = {
     toSchemaSnapshot: (erdDocument: ErdDocument, scope: SchemaCompareScope) => SchemaSnapshot,
     /**
+     * Snapshots the DDL template expansions. A template with an invalid pattern cannot be compared: it is kept
+     * as `invalidPattern` and reported as a warning. Returns nothing when scope.withTableTemplate is false.
+     * Table references in the queries are qualified as `tableQualification` specifies.
+     */
+    toTemplateSnapshots: (
+        erdDocument: ErdDocument, scope: SchemaCompareScope, tableQualification: TableQualification
+    ) => TemplateSnapshotResult,
+    /**
      * db-diff/migrate-ddl が実際に問い合わせるべき物理スキーマの集合(重複なし)。
      * schemaNames(schema.missing/unexpected の比較対象)とは別の事実であり、
      * withSchema の影響を受けない — --no-schema はスキーマ名の比較有無を左右するだけで、テーブルの所在には無関係のため。
      */
     toDeclaredTableSchemaNames: (snapshot: SchemaSnapshot) => readonly string[]
 };
+
+type TemplateSnapshotResult = { templates: TemplateSnapshot[], warnings: SchemaWarning[] };
 
 const toSchemaSnapshot = (erdDocument: ErdDocument, scope: SchemaCompareScope): SchemaSnapshot => {
     const databaseType = erdDocument.getDatabase().databaseType;
@@ -38,6 +49,39 @@ const toSchemaSnapshot = (erdDocument: ErdDocument, scope: SchemaCompareScope): 
     const warnings = tableResults.flatMap(result => result.warnings);
 
     return { databaseType, schemaNames, tables, warnings };
+};
+
+const toTemplateSnapshots = (
+    erdDocument: ErdDocument, scope: SchemaCompareScope, tableQualification: TableQualification
+): TemplateSnapshotResult => {
+    if (scope.withTableTemplate === false) {
+        return { templates: [], warnings: [] };
+    }
+
+    const expansions = DdlTemplateExpander.expand(erdDocument, tableQualification);
+    const templates = expansions.map((expansion): TemplateSnapshot => {
+        if (expansion.status === "invalidPattern") {
+            const { status, templateId, name } = expansion;
+            return { status, templateId, name };
+        }
+
+        const { status, templateId, name, prologue, tables } = expansion;
+        return { status, templateId, name, prologue, tables };
+    });
+    const warnings = expansions.flatMap(expansion => {
+        if (expansion.status !== "invalidPattern") {
+            return [];
+        }
+
+        const warning: SchemaWarning = {
+            category: "template.invalidPattern", schemaName: "", tableName: "",
+            message: `DDL template '${expansion.name}' has an invalid pattern and was excluded from comparison: `
+                + expansion.message
+        };
+        return [warning];
+    });
+
+    return { templates, warnings };
 };
 
 const toDeclaredTableSchemaNames = (snapshot: SchemaSnapshot): readonly string[] => {
@@ -338,6 +382,6 @@ const DEFAULT_INDEX_TYPES: { [key in DatabaseType]: TableIndexType } = {
     snowflake: ""
 };
 
-const DesignSnapshot: DesignSnapshot = { toSchemaSnapshot, toDeclaredTableSchemaNames } as const;
+const DesignSnapshot: DesignSnapshot = { toSchemaSnapshot, toTemplateSnapshots, toDeclaredTableSchemaNames } as const;
 
 export default DesignSnapshot;

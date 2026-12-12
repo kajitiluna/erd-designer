@@ -8,18 +8,25 @@ import { CommandOptions } from "~/cli/options";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
 import ErdDocumentFile from "~/cli/erd-document-file";
 import { DatabaseType } from "~/models/database/DatabaseType";
-import { DestructivePolicy, MigrationDdl, MigrationDdlBuilder } from "~/models/schema/schema-migration-ddl";
+import ErdDocument from "~/models/ErdDocument";
+import {
+    DestructivePolicy, MigrationDdl, MigrationDdlBuilder, TemplateSource
+} from "~/models/schema/schema-migration-ddl";
 import DesignSnapshot from "~/models/schema/design-snapshot";
-import { SchemaCompareScope, SchemaSnapshot } from "~/models/schema/schema-snapshot";
+import { SchemaCompareScope, SchemaSnapshot, SchemaWarning, TemplateSnapshot } from "~/models/schema/schema-snapshot";
 
 const usage = `\
 erd-cli migrate-ddl --file <path.erd> [options]
+
+  Tables missing from the target are emitted as CREATE TABLE, with their indexes, foreign keys
+  and comments (and CREATE SCHEMA when needed).
 
   --dsn <url>              Target database. ERD_DB_URL takes precedence over --dsn, but --from
                            takes precedence over both (no connection is attempted when --from is given).
                            Mutually exclusive with --from.
   --from <path.erd>        Compare against another .erd revision instead of a live database.
   --schema <name>          Target schema (PostgreSQL only; database connections only).
+                           Design tables in other schemas are left out.
   --out <path.sql>         Write output to a file. Defaults to stdout.
   --allow-destructive      Emit destructive operations (DROP ...) without commenting them out.
   --ignore-table <regex>   Exclude tables by name pattern. Repeatable.
@@ -27,7 +34,10 @@ erd-cli migrate-ddl --file <path.erd> [options]
   --no-foreign-key         Do not generate ADD/DROP FOREIGN KEY statements.
   --no-comment             Do not change column/table comments (existing comments are preserved as-is).
   --no-schema              Accepted for consistency with db-diff/erd-diff; has no effect here.
-                           migrate-ddl always keeps each table's own schema qualification.
+                           Tables are always schema-qualified, with the default schema when none is assigned.
+  --no-template            Do not generate statements for DDL templates. DDL templates are never
+                           compared with a database: with a database connection, only the queries for
+                           tables created by the script are emitted (prologues are commented out).
   --connect-timeout <seconds>   Connection timeout (database connections only). Defaults to 10 seconds.
   --query-timeout <seconds>     Query timeout (database connections only). Defaults to 30 seconds.
 `;
@@ -51,6 +61,8 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
         }
 
         const input = inputResult.input;
+        input.templateWarnings.forEach(warning => { console.warn(`warn: ${warning.message}`); });
+
         const actualResult = (input.fromOption != null)
             ? loadFromRevisionSnapshot(input.fromOption, input.scope, input.filter)
             : await loadDatabaseSnapshot(input.databaseType, input.connectionUrl as string,
@@ -61,14 +73,31 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
             return "error";
         }
 
+        actualResult.templateWarnings.forEach(warning => { console.warn(`warn: ${warning.message}`); });
+
+        // DB には DDL テンプレートの展開結果を読み出す手段が無いため、DB 接続では比較せず、その事実を伝える。
+        // クエリが1件も展開されないテンプレートは、比較できなかったものが無いため数えない。
+        const expandedTemplates = input.expectedTemplates
+            .filter(template => (template.status === "expanded") && (template.tables.length > 0));
+        const uncomparedTemplateCount = (input.fromOption != null) ? 0 : expandedTemplates.length;
+        if (uncomparedTemplateCount > 0) {
+            console.warn("warn: DDL templates are not compared with the database; only the queries for tables "
+                + `created by this script are emitted (${uncomparedTemplateCount} template(s)).`);
+        }
+
         const destructivePolicy: DestructivePolicy = options.hasFlag("--allow-destructive") ? "emit" : "commentOut";
+        const templates: TemplateSource = (input.fromOption != null)
+            ? { sourceType: "revision", expected: input.expectedTemplates, actual: actualResult.templates }
+            : { sourceType: "database", expected: input.expectedTemplates };
         const migration = MigrationDdlBuilder.build({
-            expected: input.expectedSnapshot, actual: actualResult.snapshot,
-            databaseType: input.databaseType, destructivePolicy, withComment: input.scope.withComment
+            expected: input.expectedSnapshot, erdDocument: input.erdDocument, actual: actualResult.snapshot,
+            databaseType: input.databaseType, destructivePolicy, withComment: input.scope.withComment,
+            withIndex: input.scope.withIndex, withForeignKey: input.scope.withForeignKey, templates
         });
 
         const script = formatMigrationScript(migration, {
-            fileLabel: input.fileOption, targetLabel: actualResult.targetLabel, databaseType: input.databaseType
+            fileLabel: input.fileOption, targetLabel: actualResult.targetLabel, databaseType: input.databaseType,
+            templatesUncompared: (uncomparedTemplateCount > 0)
         });
         writeMigrationScript(script, migration, options.findValue("--out"));
 
@@ -80,12 +109,19 @@ type MigrateDdlInputResult = { resultType: "ready", input: MigrateDdlInput } | {
 
 type MigrateDdlInput = {
     fileOption: string;
+    erdDocument: ErdDocument;
     fromOption: string | null;
     connectionUrl: string | null;
     filter: TableFilter;
     databaseType: DatabaseType;
     scope: SchemaCompareScope;
     expectedSnapshot: SchemaSnapshot;
+    /**
+     * Design-side templates after filtering. Compared only with --from; with a database connection they
+     * supply the queries for the tables the script creates.
+     */
+    expectedTemplates: TemplateSnapshot[];
+    templateWarnings: SchemaWarning[];
     timeouts: ConnectionTimeouts;
 };
 
@@ -141,23 +177,71 @@ const toInput = (options: CommandOptions): MigrateDdlInputResult => {
         return { resultType: "error" };
     }
 
-    const scope = SchemaCompareOptions.toCompareScope(
-        options, "designToDatabase", erdDocument.erdSettingModel.exportDdlSetting.commentStyle
-    );
+    // migrate-ddl は常にスキーマ修飾するため、--no-schema でも withSchema は true にする。
+    // スキーマ一覧が空だと、既存のスキーマにも CREATE SCHEMA が出る。
+    const compareScope: SchemaCompareScope = {
+        ...SchemaCompareOptions.toCompareScope(
+            options, "designToDatabase", erdDocument.erdSettingModel.exportDdlSetting.commentStyle
+        ),
+        withSchema: true
+    };
+    // toCompareScope は designToDatabase のとき常にテンプレート比較を無効にするが、
+    // --from は設計同士の比較でテンプレートの展開結果を読み出せるため、--no-template が無ければ有効にする。
+    // DB 接続側の scope は無効のままにし、DB 取得に影響させない。
+    const templateScope: SchemaCompareScope = {
+        ...compareScope, withTableTemplate: (options.hasFlag("--no-template") === false)
+    };
+    const scope = (fromOption != null) ? templateScope : compareScope;
     const schemaSnapshot = DesignSnapshot.toSchemaSnapshot(erdDocument, scope);
-    const expectedSnapshot = filterResult.filter.filterTables(schemaSnapshot);
+    // テンプレートのクエリも、このコマンドが出力する CREATE TABLE と同じく既定スキーマで修飾する。
+    const templateResult = DesignSnapshot.toTemplateSnapshots(erdDocument, templateScope, "residentSchema");
+    const filteredDesign: DesignSide = {
+        snapshot: filterResult.filter.filterTables(schemaSnapshot),
+        templates: filterResult.filter.filterTemplates(templateResult.templates)
+    };
+    // --schema は DB 接続でのみ意味を持つ。DB 側は指定スキーマしか取得しないため、設計側も同じ範囲にする。
+    const supportsSchemaOption = (fromOption == null) && erdDocument.getDatabase().supportsSchema;
+    const targetSchemaName = supportsSchemaOption ? (options.findValue("--schema") ?? "") : "";
+    const design = restrictToSchema(filteredDesign, targetSchemaName);
 
     return {
         resultType: "ready",
         input: {
-            fileOption, fromOption, connectionUrl,
-            filter: filterResult.filter, databaseType, scope, expectedSnapshot, timeouts: timeoutsResult.timeouts
+            fileOption, erdDocument, fromOption, connectionUrl,
+            filter: filterResult.filter, databaseType, scope, expectedSnapshot: design.snapshot,
+            expectedTemplates: design.templates, templateWarnings: templateResult.warnings, timeouts: timeoutsResult.timeouts
         }
     };
 };
 
+type DesignSide = { snapshot: SchemaSnapshot, templates: TemplateSnapshot[] };
+
+// schemaName が空のときは絞り込まない。
+const restrictToSchema = (design: DesignSide, schemaName: string): DesignSide => {
+    if (schemaName === "") {
+        return design;
+    }
+
+    const tables = design.snapshot.tables.filter(table => (table.schemaName === schemaName));
+    const schemaNames = design.snapshot.schemaNames.filter(name => (name === schemaName));
+    const templates = design.templates.map(template => {
+        if (template.status === "invalidPattern") {
+            return template;
+        }
+
+        const templateTables = template.tables.filter(table => (table.schemaName === schemaName));
+
+        return { ...template, tables: templateTables };
+    });
+
+    return { snapshot: { ...design.snapshot, schemaNames, tables }, templates };
+};
+
 type ActualSnapshotResult =
-    { resultType: "loaded", snapshot: SchemaSnapshot, targetLabel: string }
+    {
+        resultType: "loaded", snapshot: SchemaSnapshot, targetLabel: string,
+        templates: TemplateSnapshot[], templateWarnings: SchemaWarning[]
+    }
     | { resultType: "failed", message: string };
 
 const loadFromRevisionSnapshot = (
@@ -170,11 +254,14 @@ const loadFromRevisionSnapshot = (
 
     const schemaSnapshot = DesignSnapshot.toSchemaSnapshot(loadResult.erdDocument, scope);
     const snapshot = filter.filterTables(schemaSnapshot);
+    const templateResult = DesignSnapshot.toTemplateSnapshots(loadResult.erdDocument, scope, "residentSchema");
 
     return {
         resultType: "loaded",
         snapshot: snapshot,
-        targetLabel: fromPath
+        targetLabel: fromPath,
+        templates: filter.filterTemplates(templateResult.templates),
+        templateWarnings: templateResult.warnings
     };
 };
 
@@ -199,18 +286,26 @@ const loadDatabaseSnapshot = async (
     return {
         resultType: "loaded",
         snapshot: filter.filterTables(fetchResult.snapshot),
-        targetLabel: DbDriver.maskConnectionUrl(connectionUrl)
+        targetLabel: DbDriver.maskConnectionUrl(connectionUrl),
+        templates: [],
+        templateWarnings: []
     };
 };
 
-type MigrationScriptContext = { fileLabel: string, targetLabel: string, databaseType: DatabaseType };
+type MigrationScriptContext = {
+    fileLabel: string, targetLabel: string, databaseType: DatabaseType, templatesUncompared: boolean
+};
 
 const formatMigrationScript = (migration: MigrationDdl, context: MigrationScriptContext): string => {
+    const templateNote = "-- note   : DDL templates were not compared with the database. "
+        + "Only the queries for tables created by this script are emitted.";
+    const notes = context.templatesUncompared ? [templateNote] : [];
     const header = [
         "-- Generated by erd-designer (erd-cli migrate-ddl)",
         `-- design : ${context.fileLabel} (${context.databaseType})`,
         `-- target : ${context.targetLabel}`,
         `-- diff   : ${migration.statements.length} statement(s)`,
+        ...notes,
         "--",
         "-- This script is not applied automatically. Review it before executing."
     ].join("\n");

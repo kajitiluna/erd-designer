@@ -735,6 +735,7 @@ REQUEST:
   - withForeignKey: Whether to include FOREIGN KEY constraints (default: true).
   - withComment: Whether to include COMMENT statements (default: true).
   - withSchema: Whether to include CREATE SCHEMA statements (default: true).
+  - withTableTemplate: Whether to include the table DDL templates registered in the document (default: true).
   - commentStyle: The comment style for DDL export (default: 'logical_name').
     - 'logical_name': Output only the logical name as a comment.
     - 'with_description': Output the logical name and description separated by commentSeparator.
@@ -774,6 +775,8 @@ const exportDdlInputSchema = {
             .describe("Whether to include COMMENT statements (default: true)."),
         withSchema: z.boolean().optional()
             .describe("Whether to include CREATE SCHEMA statements (default: true)."),
+        withTableTemplate: z.boolean().optional()
+            .describe("Whether to include the table DDL templates registered in the document (default: true)."),
         commentStyle: z.enum(["logical_name", "with_description"]).optional()
             .describe("The comment style for DDL export. 'logical_name' outputs only the logical name, " +
                 "'with_description' appends the description with a separator (default: 'logical_name')."),
@@ -796,6 +799,7 @@ const initCallbackForExportDdl = (
             withForeignKey: exportDdlSetting?.withForeignKey ?? exportSetting.withForeignKey,
             withSchema: exportDdlSetting?.withSchema ?? exportSetting.withSchema,
             withComment: exportDdlSetting?.withComment ?? exportSetting.withComment,
+            withTableTemplate: exportDdlSetting?.withTableTemplate ?? exportSetting.withTableTemplate,
             commentStyle: exportDdlSetting?.commentStyle ?? exportSetting.commentStyle,
             commentSeparator: exportDdlSetting?.commentSeparator ?? exportSetting.commentSeparator
         });

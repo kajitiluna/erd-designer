@@ -8,6 +8,7 @@ type ExportDdlSettingModelOptions = {
     withIndex?: boolean,
     withForeignKey?: boolean,
     withSchema?: boolean,
+    withTableTemplate?: boolean,
     withComment?: boolean,
     commentStyle?: DdlCommentStyle,
     commentSeparator?: string,
@@ -20,19 +21,21 @@ export default class ExportDdlSettingModel {
     public readonly withIndex: boolean;
     public readonly withForeignKey: boolean;
     public readonly withSchema: boolean;
+    public readonly withTableTemplate: boolean;
     public readonly withComment: boolean;
     public readonly commentStyle: DdlCommentStyle;
     public readonly commentSeparator: string;
 
     constructor({
         fileName, withTable = true, withIndex = true, withForeignKey = true, withSchema = true,
-        withComment = true, commentStyle = "logical_name", commentSeparator = " : "
+        withTableTemplate = true, withComment = true, commentStyle = "logical_name", commentSeparator = " : "
     }: ExportDdlSettingModelOptions) {
         this.fileName = fileName;
         this.withTable = withTable;
         this.withIndex = withIndex;
         this.withForeignKey = withForeignKey;
         this.withSchema = withSchema;
+        this.withTableTemplate = withTableTemplate;
         this.withComment = withComment;
         this.commentStyle = commentStyle;
         this.commentSeparator = commentSeparator;
@@ -55,6 +58,9 @@ export default class ExportDdlSettingModel {
         if (this.withSchema !== other.withSchema) {
             return false;
         }
+        if (this.withTableTemplate !== other.withTableTemplate) {
+            return false;
+        }
         if (this.withComment !== other.withComment) {
             return false;
         }
@@ -75,6 +81,7 @@ export default class ExportDdlSettingModel {
             withIndex: this.withIndex,
             withForeignKey: this.withForeignKey,
             withSchema: this.withSchema,
+            withTableTemplate: this.withTableTemplate,
             withComment: this.withComment,
             commentStyle: this.commentStyle,
             commentSeparator: this.commentSeparator
@@ -89,12 +96,14 @@ export default class ExportDdlSettingModel {
         const withForeignKey = ("withForeignKey" in obj) ? obj.withForeignKey as boolean : true;
         const withSchema = ("withSchema" in obj) ? obj.withSchema as boolean : true;
         const withComment = ("withComment" in obj) ? obj.withComment as boolean : true;
+        const withTableTemplate = ("withTableTemplate" in obj) ? obj.withTableTemplate as boolean : true;
         const commentStyle = ("commentStyle" in obj) ? obj.commentStyle as DdlCommentStyle : "logical_name";
         const commentSeparator = ("commentSeparator" in obj) ? obj.commentSeparator as string : " : ";
 
         return new ExportDdlSettingModel({
             fileName: obj.fileName as string,
-            withTable, withIndex, withForeignKey, withSchema, withComment, commentStyle, commentSeparator
+            withTable, withIndex, withForeignKey, withSchema, withTableTemplate,
+            withComment, commentStyle, commentSeparator
         });
     }
 }

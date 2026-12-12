@@ -56,12 +56,13 @@ server enables AI assistants like Claude to read and modify your ER diagrams pro
 ### Schema Verification (CLI)
 A standalone CLI answers what the editor can't: does the design still match reality?
 Wire it into CI to catch drift and review schema changes mechanically.
-- **`erd-diff`** — Compare two `.erd` revisions and get a schema-level summary of what changed,
-without diffing the raw JSON. No database connection needed
+- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
+- **`erd-diff`** — Compare two `.erd` revisions and get a schema-level summary of what changed, without diffing the raw JSON.
+No database connection needed. DDL templates are compared too (`--no-template` skips them)
 - **`db-diff`** — Check that the design still matches a live PostgreSQL, MySQL, or MariaDB database.
 Read-only (`SELECT` only), with CI-friendly exit codes
-- **`migrate-ddl`** — Generate `ALTER` statements that close the gap. Nothing is applied automatically
-- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
+- **`migrate-ddl`** — Generate `ALTER` and `CREATE TABLE` statements that close the gap. Nothing is applied automatically.
+DDL templates are not compared with a live database: only the queries for newly created tables are emitted (a warning is shown)
 
 See the [CLI reference](https://github.com/kajitiluna/erd-designer/blob/main/packages/erd-cli/README.md)
 for installation and all options.

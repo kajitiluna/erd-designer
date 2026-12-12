@@ -66,7 +66,7 @@ npx erd-cli erd-diff --file docs/schema.erd --from /tmp/base.erd
 ### `export-ddl`
 
 Writes the `CREATE` statements (schemas, tables, indexes, foreign keys and comments) of the whole
-design — the same output as the editor's Export DDL dialog. No database connection is needed, and
+design, plus the queries of its DDL templates — the same output as the editor's Export DDL dialog. No database connection is needed, and
 every database type the editor supports is available.
 
 ```
@@ -77,8 +77,11 @@ erd-cli export-ddl --file <path.erd> [options]
   --no-index               Do not generate CREATE INDEX statements.
   --no-foreign-key         Do not generate foreign key constraints.
   --no-comment             Do not generate table/column comments.
-  --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
+  --no-schema              Do not generate CREATE SCHEMA statements. Tables keep their schema qualification.
+  --no-template            Do not generate the queries of DDL templates.
 ```
+
+A template that matches no table adds nothing to the output, not even its prologue.
 
 ```sh
 npx @kajitiluna/erd-cli export-ddl --file docs/schema.erd --out schema.sql
@@ -103,8 +106,15 @@ erd-cli erd-diff --file <path.erd> --from <path.erd> [options]
   --no-foreign-key             Skip foreign key comparison.
   --no-comment                 Skip table/column comment comparison.
   --no-schema                  Compare by table name only, ignoring schema qualification.
+  --no-template                Skip DDL template comparison.
   --format text|json|markdown  Output format. Defaults to text.
 ```
+
+DDL templates are compared on their expanded SQL, per template and table. Added or removed
+expansions, changed queries and changed prologues are reported as `template.*` differences; a newly
+added template is reported even if it matches no table. `--ignore-table` also applies to the expansions
+(a table without an assigned schema counts as being in the default schema). A template with an invalid
+pattern on either side is reported as a warning and left out of the comparison on both sides.
 
 ```sh
 git show origin/main:docs/schema.erd > /tmp/base.erd
@@ -130,8 +140,12 @@ erd-cli db-diff --file <path.erd> [options]
   --no-foreign-key              Skip foreign key comparison.
   --no-comment                  Skip table/column comment comparison.
   --no-schema                   Compare by table name only, ignoring schema qualification.
+  --no-template                 Do not warn that DDL templates are not compared with the database.
   --format text|json|markdown   Output format. Defaults to text.
 ```
+
+DDL templates hold arbitrary SQL and are not compared with the database. If active templates generate
+queries for any compared table, a `template.unverified` warning is shown; the exit code is not affected.
 
 ```sh
 export ERD_DB_URL='postgres://readonly@db.internal:5432/shop'
@@ -166,7 +180,7 @@ If a table has never had its comment set, `--no-comment` avoids a wall of noise 
 
 ### `migrate-ddl`
 
-Generates `ALTER` statements that bring a database — or another `.erd` revision — in line with the
+Generates `ALTER` and `CREATE TABLE` statements that bring a database — or another `.erd` revision — in line with the
 design. Nothing is applied automatically; the output is a draft to review before running it.
 
 ```
@@ -174,10 +188,12 @@ erd-cli migrate-ddl --file <path.erd> [options]
 
   --dsn <url>              Target database. ERD_DB_URL takes precedence. Mutually exclusive with --from.
   --from <path.erd>        Compare against another .erd revision instead of a live database.
-  --schema <name>          Target schema (database connections only).
+  --schema <name>          Target schema (PostgreSQL; database connections only). Design tables in
+                           other schemas are left out.
   --out <path.sql>         Write output to a file. Defaults to stdout.
   --allow-destructive      Emit destructive operations (DROP ...) without commenting them out.
   --ignore-table <regex>   Exclude tables by name pattern. Repeatable.
+  --no-template            Do not generate statements for DDL templates.
 ```
 
 ```sh
@@ -194,7 +210,16 @@ Destructive operations (`DROP COLUMN` / `DROP TABLE` / `DROP INDEX` / dropping a
 commented out by default; pass `--allow-destructive` to emit them as executable SQL. Differences
 that cannot be safely turned into SQL (e.g. adding a `NOT NULL` column with no `DEFAULT`, since
 existing rows' values are unknown) are marked `-- unsupported:` rather than silently dropped.
-Whole missing tables are reported the same way — run `export-ddl` to generate their `CREATE TABLE`.
+Tables missing from the target are generated as `CREATE TABLE` (plus their indexes, foreign keys and
+comments, and `CREATE SCHEMA` when a non-default schema is missing), using the same logic as `export-ddl`.
+`--no-index`, `--no-foreign-key` and `--no-comment` apply to them as well.
+
+DDL templates: with `--from`, added template expansions are emitted as executable SQL. Changed or
+removed ones and changed prologues are marked `-- unsupported:` with the before/after SQL. Templates
+also apply to tables that the same script creates. With `--dsn`, templates are not compared with the
+database: only the queries for tables that the script creates are emitted, and their prologues are
+commented out as `-- unsupported:` (apply them manually if not applied yet). A warning is shown (and
+noted in the script header). `--no-template` suppresses the queries and the warning.
 
 ## CI integration
 

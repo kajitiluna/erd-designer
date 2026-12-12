@@ -13,6 +13,7 @@ describe('SchemaCompareOptions.toCompareScope', () => {
 
         expect(scope).toEqual({
             withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: false,
+            withTableTemplate: false,
             commentStyle: 'with_description'
         });
     });
@@ -27,6 +28,7 @@ describe('SchemaCompareOptions.toCompareScope', () => {
 
         expect(scope).toEqual({
             withIndex: false, withForeignKey: false, withComment: false, withSchema: false, withLogicalName: false,
+            withTableTemplate: false,
             commentStyle: 'with_description'
         });
     });
@@ -40,6 +42,20 @@ describe('SchemaCompareOptions.toCompareScope', () => {
 
         expect(dbDiffScope.withLogicalName).toBe(false);
         expect(erdDiffScope.withLogicalName).toBe(true);
+    });
+
+    test('--no-template disables template comparison only for designToRevision; designToDatabase is always false', () => {
+        const withFlag = parseOptions(['--no-template'], SchemaCompareOptions.OPTION_SPECS);
+        const withoutFlag = parseOptions([], SchemaCompareOptions.OPTION_SPECS);
+        const flagged = (withFlag.resultType === 'parsed') ? withFlag.options : null;
+        const plain = (withoutFlag.resultType === 'parsed') ? withoutFlag.options : null;
+
+        expect(SchemaCompareOptions.toCompareScope(plain!, 'designToRevision', 'with_description').withTableTemplate)
+            .toBe(true);
+        expect(SchemaCompareOptions.toCompareScope(flagged!, 'designToRevision', 'with_description').withTableTemplate)
+            .toBe(false);
+        expect(SchemaCompareOptions.toCompareScope(plain!, 'designToDatabase', 'with_description').withTableTemplate)
+            .toBe(false);
     });
 
     test('commentStyle is passed through as given by the caller', () => {

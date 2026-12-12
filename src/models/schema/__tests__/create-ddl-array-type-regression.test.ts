@@ -74,6 +74,7 @@ describe('array type DDL rendering regression (postgres unchanged)', () => {
             withForeignKey: false,
             withSchema: false,
             withComment: false,
+            withTableTemplate: false,
             commentStyle: "logical_name",
             commentSeparator: " : "
         });

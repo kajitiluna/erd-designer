@@ -186,6 +186,7 @@ describe('ExportDdlSettingModel', () => {
                 withForeignKey: true,
                 withComment: false,
                 withSchema: true,
+                withTableTemplate: true,
                 commentStyle: 'logical_name',
                 commentSeparator: ' : '
             });
@@ -203,6 +204,7 @@ describe('ExportDdlSettingModel', () => {
                 withForeignKey: true,
                 withComment: true,
                 withSchema: true,
+                withTableTemplate: true,
                 commentStyle: 'logical_name',
                 commentSeparator: ' : '
             });
@@ -224,6 +226,7 @@ describe('ExportDdlSettingModel', () => {
                 withForeignKey: true,
                 withComment: true,
                 withSchema: true,
+                withTableTemplate: true,
                 commentStyle: 'with_description',
                 commentSeparator: ' - '
             });
@@ -397,5 +400,34 @@ describe('ExportDdlSettingModel', () => {
             expect(() => ExportDdlSettingModel.toObject({}))
                 .toThrow(PropertyNotExistsError);
         });
+    });
+});
+describe('ExportDdlSettingModel withTableTemplate', () => {
+    test('defaults to true', () => {
+        const model = new ExportDdlSettingModel({ fileName: 'test.sql' });
+
+        expect(model.withTableTemplate).toBe(true);
+    });
+
+    test('toObject treats a missing key as true', () => {
+        const model = ExportDdlSettingModel.toObject({ fileName: 'test.sql' });
+
+        expect(model.withTableTemplate).toBe(true);
+    });
+
+    test('toJSON and toObject round trip false', () => {
+        const original = new ExportDdlSettingModel({ fileName: 'test.sql', withTableTemplate: false });
+
+        const restored = ExportDdlSettingModel.toObject(JSON.parse(JSON.stringify(original.toJSON())));
+
+        expect(restored.withTableTemplate).toBe(false);
+        expect(restored.equals(original)).toBe(true);
+    });
+
+    test('equals detects a difference', () => {
+        const enabled = new ExportDdlSettingModel({ fileName: 'test.sql', withTableTemplate: true });
+        const disabled = new ExportDdlSettingModel({ fileName: 'test.sql', withTableTemplate: false });
+
+        expect(enabled.equals(disabled)).toBe(false);
     });
 });

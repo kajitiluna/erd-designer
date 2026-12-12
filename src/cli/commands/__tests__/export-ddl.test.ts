@@ -15,6 +15,8 @@ import SimpleColumnModel from '~/models/database/SimpleColumnModel';
 import TableIndexModel, { IndexColumnModel } from '~/models/database/TableIndexModel';
 import TableModel from '~/models/database/TableModel';
 import ErdDocument from '~/models/ErdDocument';
+import ErdSettingModel from '~/models/ErdSettingModel';
+import TableDdlTemplateModel from '~/models/TableDdlTemplateModel';
 import TableViewModel from '~/models/TableViewModel';
 
 let workDirectory: string;
@@ -51,6 +53,10 @@ const findIntegerType = () => {
     return columnType;
 };
 
+const buildTemplate = (): TableDdlTemplateModel => {
+    return TableDdlTemplateModel.create({ name: 'audit', tableQuery: "SELECT 'template_${simpleTable}';" });
+};
+
 // users(id, email) にテーブルコメント(論理名)と email のインデックスを持たせ、各 --no-* の効き目を確認できるようにする。
 const buildDocument = (): ErdDocument => {
     const columnNames = ['id', 'email'];
@@ -76,6 +82,7 @@ const buildDocument = (): ErdDocument => {
 
     return ErdDocument.create({
         documentName: 'export-ddl-command', databaseSettingModel: DatabaseSettingModel.create('postgres'),
+        erdSettingModel: ErdSettingModel.create('export-ddl-command').update({ tableDdlTemplates: [buildTemplate()] }),
         schemaConfig: DbSchemaConfig.create(),
         tableViewModels: [tableView], columnModels: columns, columnShareModels: shares
     });
@@ -138,6 +145,26 @@ describe('DdlExport', () => {
 
         expect(result).toBe('ok');
         expect(logLines.join('\n')).not.toContain('CREATE TABLE');
+    });
+
+    test('prints the queries of DDL templates by default', async () => {
+        const documentPath = writeDocument('schema.erd', buildDocument());
+
+        const result = await CommandRunner.execute(ddlExport, ['--file', documentPath]);
+
+        expect(result).toBe('ok');
+        expect(logLines.join('\n')).toContain("SELECT 'template_users';");
+    });
+
+    test('--no-template omits the queries of DDL templates', async () => {
+        const documentPath = writeDocument('schema.erd', buildDocument());
+
+        const result = await CommandRunner.execute(ddlExport, ['--file', documentPath, '--no-template']);
+
+        expect(result).toBe('ok');
+        const output = logLines.join('\n');
+        expect(output).toContain('CREATE TABLE');
+        expect(output).not.toContain('template_users');
     });
 
     test('a missing --file is an error', async () => {

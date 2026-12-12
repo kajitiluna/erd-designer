@@ -6,7 +6,8 @@ import ErdDocumentFile from "~/cli/erd-document-file";
 import DesignSnapshot from "~/models/schema/design-snapshot";
 import SchemaComparison from "~/models/schema/schema-comparison";
 import SchemaDiffReport from "~/models/schema/schema-diff-report";
-import { SchemaDiffReportContext } from "~/models/schema/schema-difference";
+import { SchemaDiff, SchemaDiffReportContext } from "~/models/schema/schema-difference";
+import TemplateComparison from "~/models/schema/template-comparison";
 
 const usage = `\
 erd-cli erd-diff --file <path.erd> --from <path.erd> [options]
@@ -18,6 +19,7 @@ erd-cli erd-diff --file <path.erd> --from <path.erd> [options]
   --no-foreign-key              Skip foreign key comparison.
   --no-comment                  Skip table/column comment comparison.
   --no-schema                   Compare by table name only, ignoring schema qualification.
+  --no-template                 Skip DDL template comparison.
   --format text|json|markdown   Output format. Defaults to text.
 `;
 
@@ -79,7 +81,19 @@ const execute = async (options: CommandOptions): Promise<SchemaCommandResult> =>
     const ignoredTableNames = filter.ignoredTableNames(currentSnapshot);
     const filteredCurrentSnapshot = filter.filterTables(currentSnapshot);
 
-    const diff = SchemaComparison.compare(filteredCurrentSnapshot, fromSnapshot, scope);
+    const schemaDiff = SchemaComparison.compare(filteredCurrentSnapshot, fromSnapshot, scope);
+
+    const currentTemplateResult = DesignSnapshot.toTemplateSnapshots(currentResult.erdDocument, scope, "assignedSchema");
+    const fromTemplateResult = DesignSnapshot.toTemplateSnapshots(fromResult.erdDocument, scope, "assignedSchema");
+    const currentTemplates = filter.filterTemplates(currentTemplateResult.templates);
+    const fromTemplates = filter.filterTemplates(fromTemplateResult.templates);
+    const templateDifferences = TemplateComparison.compare(currentTemplates, fromTemplates, scope);
+
+    const diff: SchemaDiff = {
+        differences: [...schemaDiff.differences, ...templateDifferences],
+        warnings: [...schemaDiff.warnings, ...currentTemplateResult.warnings, ...fromTemplateResult.warnings]
+    };
+
     const context: SchemaDiffReportContext = {
         direction: "designToRevision",
         databaseType: filteredCurrentSnapshot.databaseType,
@@ -91,6 +105,7 @@ const execute = async (options: CommandOptions): Promise<SchemaCommandResult> =>
 
     const report = SchemaDiffReport.format(diff, context, formatResult.format);
     console.log(report.stdout);
+
     if (report.stderr !== "") {
         console.error(report.stderr);
     }
