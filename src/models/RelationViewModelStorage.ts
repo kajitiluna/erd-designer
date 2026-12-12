@@ -138,24 +138,47 @@ export default class RelationViewModelStorage {
         return new RelationViewModelStorage(Array.from(nextRelationIdMap.values()));
     }
 
-    public deleteFromTableId(tableIds: string[]): RelationViewModelStorage {
-        if (tableIds.length === 0) {
+    public retain(columnIdsByTable: ReadonlyMap<string, ReadonlySet<string>>): RelationViewModelStorage {
+        const relationViews = Array.from(this.relationIdMap.values());
+        const nextRelationViews = relationViews
+            .map(relationView => RelationViewModelStorage.retainPairs(relationView, columnIdsByTable))
+            .filter((relationView): relationView is RelationViewModel => (relationView != null));
+
+        const unchanged = (nextRelationViews.length === relationViews.length)
+            && nextRelationViews.every((relationView, index) => (relationView === relationViews[index]));
+        if (unchanged) {
             return this;
         }
 
-        const nextRelationIdMap = new Map(this.relationIdMap);
-        for (const tableId of tableIds) {
-            const relationModels = this.childTableModelIdMap.get(tableId) || [];
-            relationModels.forEach(relationModel => {
-                nextRelationIdMap.delete(relationModel.relationId);
-            });
+        return new RelationViewModelStorage(nextRelationViews);
+    }
+
+    private static retainPairs(
+        relationView: RelationViewModel, columnIdsByTable: ReadonlyMap<string, ReadonlySet<string>>
+    ): RelationViewModel | null {
+        const relationModel = relationView.relationModel;
+        const parentColumnIds = columnIdsByTable.get(relationModel.parentTableModelId);
+        const childColumnIds = columnIdsByTable.get(relationModel.childTableModelId);
+        if ((parentColumnIds == null) || (childColumnIds == null)) {
+            return null;
         }
 
-        if (nextRelationIdMap.size === this.relationIdMap.size) {
-            return this;
+        // 親カラムが消えたペアは、親キーが縮んだだけなのでペア単位で除去する。
+        const nextPairs = relationModel.relationPairs.filter(pair => parentColumnIds.has(pair.parentColumnModelId));
+        // 親カラムが残るのに子カラムが消えると、FK が親キーの一部しか参照しない不正な定義になるためリレーションごと削除する。
+        const lostChildColumn = nextPairs.some(pair => (childColumnIds.has(pair.childColumnModelId) === false));
+        if (lostChildColumn) {
+            return null;
+        }
+        if (nextPairs.length === relationModel.relationPairs.length) {
+            return relationView;
+        }
+        // ペアを失ったリレーションは参照先がなくなるため削除する。元からペアを持たないリレーションは上の分岐で残る。
+        if (nextPairs.length === 0) {
+            return null;
         }
 
-        return new RelationViewModelStorage(Array.from(nextRelationIdMap.values()));
+        return relationView.updateRelationModel(new RelationModel({ ...relationModel, relationPairs: nextPairs }));
     }
 
     public updateLineView(relationId: string, updating: LineViewModel): RelationViewModelStorage {

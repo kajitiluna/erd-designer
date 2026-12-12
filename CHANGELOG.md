@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261212] - 2026-12-12
+
+### Added
+
+- **`export-ddl` command in erd-cli**:
+
+  `erd-cli export-ddl --file <path.erd>` writes the `CREATE` statements of the whole design to stdout,
+  or to a file with `--out <path.sql>` — the same output as the editor's Export DDL dialog, without opening it.
+  The DDL export settings saved in the `.erd` are used, and `--no-table` / `--no-index` / `--no-foreign-key` /
+  `--no-comment` / `--no-schema` narrow the output further.
+
+### Fixed
+
+- **Leftover references after deleting tables, columns, or memos**:
+
+  Deleting a table now also removes the relations in which it is the parent table, not only those in which it is the child.
+  Removing a column takes it out of the table's unique keys and indexes, and updates the relations that use it:
+  a relation loses the pairs whose parent column is gone, and is deleted when a child column is gone or no pair remains.
+  Deleted tables and memos are also removed from perspectives.
+
+
 ## [0.20261205] - 2026-12-05
 
 ### Added

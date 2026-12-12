@@ -1,7 +1,7 @@
 {
   "name": "@kajitiluna/erd-cli",
   "version": "0.0.0",
-  "description": "Verify that a designed ERD Designer .erd schema matches a live database or another .erd revision.",
+  "description": "Verify that a designed ERD Designer .erd schema matches a live database or another .erd revision, and export its DDL.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",

@@ -86,6 +86,15 @@ const writeDocument = (fileName: string, erdDocument: ErdDocument): string => {
 };
 
 describe('erd-cli bundle (e2e smoke)', () => {
+    test('export-ddl exits 0 and prints the CREATE TABLE statement on stdout', () => {
+        const documentPath = writeDocument('export-ddl.erd', buildDocument(['id', 'email']));
+
+        const result = spawnSync(process.execPath, [BUNDLE_PATH, 'export-ddl', '--file', documentPath], { encoding: 'utf-8' });
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('CREATE TABLE');
+    });
+
     test('erd-diff exits 0 even when differences are detected, and reports them on stdout', () => {
         const basePath = writeDocument('base.erd', buildDocument(['id']));
         const currentPath = writeDocument('current.erd', buildDocument(['id', 'email']));

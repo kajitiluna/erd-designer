@@ -68,6 +68,7 @@ changes — can be traced mechanically instead of by eye.
 - **`erd-diff`** — Summarize what changed between two `.erd` revisions, without diffing the raw JSON
 - **`db-diff`** — Report where a live database has drifted from the design. Read-only (`SELECT` only)
 - **`migrate-ddl`** — Draft the `ALTER` statements that close the gap. Nothing is applied automatically
+- **`export-ddl`** — Write the `CREATE` statements of the whole design, same as the editor's DDL export
 
 See **[packages/erd-cli/README.md](packages/erd-cli/README.md)** for installation, all options,
 and a GitHub Actions workflow

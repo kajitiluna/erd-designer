@@ -3,7 +3,8 @@ import process from 'node:process';
 import CommandRunner from "~/cli/command-runner";
 
 const USAGE = `\
-erd-cli : Verify that a designed .erd schema matches a live database or another .erd revision.
+erd-cli : Verify that a designed .erd schema matches a live database or another .erd revision,
+          and export its DDL.
 
 USAGE:
 ${CommandRunner.usages().join("\n")}\

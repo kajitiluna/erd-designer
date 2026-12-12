@@ -1226,12 +1226,12 @@ REQUEST:
 IMPORTANT NOTES:
 - Removing a column does not delete the associated column-share model.
   The column-share can still be used by other columns or for creating new columns.
-- Be cautious when removing columns that are part of:
-  - Primary keys
-  - Unique constraints
-  - Table indices
-  - Relations (foreign key columns)
-  These constraints may become invalid after removing the referenced columns.
+- Removed columns are also taken out of the table's unique constraints and table indices.
+- Relations are updated automatically:
+  - A relation is deleted when one of its foreign key columns (child side) is removed,
+    because the remaining pairs would reference only part of the parent key.
+  - Removing a primary key column removes the matching pairs from the relations in the child tables,
+    and a relation left with no column pairs is deleted.
 
 RESPONSE:
 A resource link object containing:

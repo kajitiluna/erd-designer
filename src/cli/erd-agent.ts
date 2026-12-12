@@ -43,6 +43,10 @@ USAGE:
   node erd-agent.cjs validate --file <path.erd>
       Check that the file can be parsed as an ERD document.
 
+  node erd-agent.cjs export-ddl --file <path.erd> [options]
+      Write the CREATE statements of the whole design, following the DDL export settings saved in
+      the .erd. --out <path.sql>, --no-table / --no-index / --no-foreign-key / --no-comment / --no-schema.
+
   node erd-agent.cjs erd-diff --file <path.erd> --from <path.erd> [options]
       Compare two .erd revisions and report the schema-level differences.
       --ignore-table <regex> / --no-index / --no-foreign-key / --no-comment / --no-schema

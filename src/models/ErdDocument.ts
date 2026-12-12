@@ -152,9 +152,24 @@ export default class ErdDocument {
                 new Set(nextColumnModelMap.keys()), new Set(nextColumnGroupModelMap.keys())
             );
 
+        const hasRelationRelatedChange = (overrides.tableViewModelMap != null)
+            || (overrides.columnGroupModelMap != null) || (overrides.relationViewModelStorage != null);
+        const baseRelationStorage = overrides.relationViewModelStorage ?? this.relationViewModelStorage;
+        const nextRelationViewModelStorage = hasRelationRelatedChange
+            ? baseRelationStorage.retain(collectTableColumnIds(nextTableViewModelMap, nextColumnGroupModelMap))
+            : baseRelationStorage;
+
+        const baseErdSettingModel = overrides.erdSettingModel ?? this.erdSettingModel;
+        const nextMemoViewModelStorage = overrides.memoViewModelStorage ?? this.memoViewModelStorage;
+        const hasPerspectiveRelatedChange = (overrides.tableViewModelMap != null)
+            || (overrides.memoViewModelStorage != null);
+        const nextErdSettingModel = hasPerspectiveRelatedChange
+            ? ErdDocument.retainPerspectives(baseErdSettingModel, nextTableViewModelMap, nextMemoViewModelStorage)
+            : baseErdSettingModel;
+
         return new ErdDocument(
             overrides.documentName ?? this.documentName,
-            overrides.erdSettingModel ?? this.erdSettingModel,
+            nextErdSettingModel,
             overrides.databaseSettingModel ?? this.databaseSettingModel,
             overrides.schemaConfig ?? this.schemaConfig,
             overrides.tableViewModelIds ?? this.tableViewModelIds,
@@ -162,10 +177,31 @@ export default class ErdDocument {
             nextColumnGroupModelMap,
             nextColumnModelMap,
             nextColumnShareStorage,
-            overrides.relationViewModelStorage ?? this.relationViewModelStorage,
-            overrides.memoViewModelStorage ?? this.memoViewModelStorage,
+            nextRelationViewModelStorage,
+            nextMemoViewModelStorage,
             overrides.lastUpdatedAt ?? null
         );
+    }
+
+    // perspective には存在するテーブルとメモのIDだけを残す。
+    private static retainPerspectives(
+        erdSettingModel: ErdSettingModel,
+        tableViewModelMap: Map<string, TableViewModel>,
+        memoViewModelStorage: MemoViewModelStorage
+    ): ErdSettingModel {
+        const { frontMemos, backMemos } = memoViewModelStorage.getMemos();
+        const memoIds = [...frontMemos, ...backMemos].map(memo => memo.memoId);
+        const existingModelIds = new Set([...tableViewModelMap.keys(), ...memoIds]);
+
+        const perspectives = erdSettingModel.getPerspectiveModels();
+        const nextPerspectives = perspectives.map(perspective => perspective.retain(existingModelIds));
+
+        const changed = nextPerspectives.some((nextPerspective, index) => (nextPerspective !== perspectives[index]));
+        if (changed === false) {
+            return erdSettingModel;
+        }
+
+        return erdSettingModel.update({ perspectiveModels: nextPerspectives });
     }
 
     public getDatabase(): Database {
@@ -522,6 +558,13 @@ export default class ErdDocument {
             nextTableViewMap.set(nextTableViewModel.tableId, nextTableViewModel);
         });
 
+        // テーブルから外れたカラムを unique / index に残さない
+        const updatedTableView = nextTableViewMap.get(updatingTableView.tableId);
+        if (updatedTableView != null) {
+            const constraintFilteredTableView = this.excludeRemovedColumnsFromConstraints(updatedTableView);
+            nextTableViewMap.set(updatingTableView.tableId, constraintFilteredTableView);
+        }
+
         // カラムの追加・更新のみ反映する。テーブルの columnEntries から外れたことによる
         // ColumnModel の生存判定は doUpdate に集約されており、他所から参照されていれば残る。
         const nextColumnMap = new Map(this.columnModelMap);
@@ -533,6 +576,32 @@ export default class ErdDocument {
             columnShareModelStorage: updatingColumnShareStorage.copy(),
             relationViewModelStorage: nextRelationViewModelStorage
         });
+    }
+
+    private excludeRemovedColumnsFromConstraints(tableViewModel: TableViewModel): TableViewModel {
+        const tableModel = tableViewModel.tableModel;
+        const remainingColumnIds = new Set(tableModel.columnEntries.flatMap(columnEntry => {
+            if (columnEntry.modelType === "single") {
+                return [columnEntry.columnModelId];
+            }
+
+            return this.columnGroupModelMap.get(columnEntry.columnGroupId)?.columnModelIds ?? [];
+        }));
+
+        const isRemaining = (column: { columnModelId: string }) => remainingColumnIds.has(column.columnModelId);
+        const uniqueKeys = TableUniqueKeysModel.filterColumns(tableModel.uniqueKeysModels, isRemaining);
+        const tableIndexes = TableIndexModel.filterColumns(tableModel.tableIndexModels, isRemaining);
+        if ((uniqueKeys.hasChanged === false) && (tableIndexes.hasChanged === false)) {
+            return tableViewModel;
+        }
+
+        const nextTableModel = new TableModel({
+            ...tableModel,
+            uniqueKeysModels: uniqueKeys.tableUniqueKeysModels,
+            tableIndexModels: tableIndexes.tableIndexModels
+        });
+
+        return new TableViewModel({ ...tableViewModel, tableModel: nextTableModel });
     }
 
     private doAddTableViewModel(
@@ -871,11 +940,11 @@ export default class ErdDocument {
         nextTableViewModelMap.delete(deletingTableId);
 
         // テーブルが持っていた列の生存判定は doUpdate に集約されており、他所から参照されていれば残る。
+        // 削除したテーブルを参照するリレーションと perspective の整合も doUpdate が行う。
         return this.doUpdate({
             tableViewModelIds: nextTableViewModelIds,
             tableViewModelMap: nextTableViewModelMap,
-            columnModelMap: this.columnModelMap,
-            relationViewModelStorage: this.relationViewModelStorage.deleteFromTableId([deletingTableId])
+            columnModelMap: this.columnModelMap
         });
     }
 
@@ -1064,31 +1133,21 @@ export default class ErdDocument {
         const nextColumnGroupModelMap = new Map(this.columnGroupModelMap);
         nextColumnGroupModelMap.delete(columnGroupId);
 
-        const { nextTableViewModelMap, nextRelationViewModelStorage }
+        const { nextTableViewModelMap, deleteTableIds }
             = this.doUpdateTableViewModelsWithDeletingColumnGroup(previousModel);
 
-        // グループが持っていたメンバーの生存判定は doUpdate に集約されており、他所から参照されていれば残る。
+        // グループが持っていたメンバーの生存判定とリレーションの整合は doUpdate に集約されている。
         return this.doUpdate({
+            tableViewModelIds: this.tableViewModelIds.filter(tableId => (deleteTableIds.includes(tableId) === false)),
             tableViewModelMap: nextTableViewModelMap,
             columnGroupModelMap: nextColumnGroupModelMap,
-            columnModelMap: this.columnModelMap,
-            relationViewModelStorage: nextRelationViewModelStorage
+            columnModelMap: this.columnModelMap
         });
     }
 
     private doUpdateTableViewModelsWithDeletingColumnGroup(deletingModel: ColumnGroupModel) {
-        const previousColumnModels = deletingModel.columnModelIds
-            .map(columnModelId => this.columnModelMap.get(columnModelId))
-            .filter((columnModel): columnModel is SimpleColumnModel =>
-                (columnModel != null) && ColumnModel.isSimpleColumn(columnModel));
-        const previousPkColumnModelIds = previousColumnModels
-            .filter(columnModel => (columnModel.primaryKey === true))
-            .map(columnModel => columnModel.columnModelId);
-
         const nextTableViewModelMap = new Map(this.tableViewModelMap);
-        const changedPreviousTableModels: TableModel[] = [];
         const deleteTableIds: string[] = [];
-        const deleteRelationIds = new Set<string>();
         let hasChanged = false;
 
         // インデクスの更新
@@ -1108,8 +1167,6 @@ export default class ErdDocument {
                 deleteTableIds.push(tableId);
                 continue;
             }
-
-            changedPreviousTableModels.push(tableViewModel.tableModel);
 
             const notContainedInDeletingModel = (columnModelId: string) => {
                 return (deletingModel.columnModelIds.includes(columnModelId) === false);
@@ -1136,54 +1193,10 @@ export default class ErdDocument {
             nextTableViewModelMap.set(tableId, nextTableViewModel);
         }
 
-        // 親リレーションの更新
-        // 削除される PK カラムを参照するペアを取り除き、ペアがなくなったリレーションは削除対象とする
-        const updatingParentRelationMapping = (previousPkColumnModelIds.length === 0) ? new Map<string, RelationModel>()
-            : new Map(changedPreviousTableModels
-                .flatMap(tableModel =>
-                    this.relationViewModelStorage.fetchRelationsByParent(tableModel.tableModelId)
-                        .map(relationViewModel => {
-                            const nextPairs = relationViewModel.relationModel.relationPairs.filter(pair =>
-                                (previousPkColumnModelIds.includes(pair.parentColumnModelId) === false)
-                            );
-
-                            if (nextPairs.length === 0) {
-                                deleteRelationIds.add(relationViewModel.relationId);
-                                return null;
-                            }
-
-                            return new RelationModel({
-                                ...relationViewModel.relationModel,
-                                relationPairs: nextPairs
-                            });
-                        })
-                        .filter((relationViewModel): relationViewModel is RelationModel => (relationViewModel != null))
-                )
-                .map(relationModel => [relationModel.relationModelId, relationModel])
-            );
-
-        // 子リレーションの削除判定
-        // 削除されるカラムを子側ペアに含むリレーションは、ペア単位の除去ではなくリレーションごと削除対象とする。
-        // 削除対象とならないリレーションには、親側の更新 (updatingParentRelationModels) 以外の変更は発生しない。
-        const deletingColumnModelIds = new Set(deletingModel.columnModelIds);
-        const deletingChildRelationIds = changedPreviousTableModels
-            .flatMap(tableModel => this.relationViewModelStorage.fetchRelationsByChild(tableModel.tableModelId))
-            .filter(viewModel => (deleteRelationIds.has(viewModel.relationId) === false))
-            .map(viewModel => updatingParentRelationMapping.get(viewModel.relationId) ?? viewModel.relationModel)
-            .filter(relationModel => relationModel.relationPairs
-                .some(pair => deletingColumnModelIds.has(pair.childColumnModelId)))
-            .map(relationModel => relationModel.relationModelId);
-        deletingChildRelationIds.forEach(relationId => deleteRelationIds.add(relationId));
-
-        const nextRelationViewModelStorage = this.relationViewModelStorage
-            .updateRelationModel(Array.from(updatingParentRelationMapping.values()))
-            .deleteFromTableId(deleteTableIds)
-            .deleteRelation(Array.from(deleteRelationIds));
-
         return {
             nextTableViewModelMap: hasChanged ? nextTableViewModelMap : this.tableViewModelMap,
-            nextRelationViewModelStorage: nextRelationViewModelStorage
-        }
+            deleteTableIds: deleteTableIds
+        };
     }
 
     /**
@@ -1269,8 +1282,6 @@ export default class ErdDocument {
             });
             nextTableViewModelMap.set(tableId, nextTableViewModel);
         }
-        const nextRelationViewModelStorage = (deleteTableIds.length > 0)
-            ? this.relationViewModelStorage.deleteFromTableId(deleteTableIds) : this.relationViewModelStorage;
         const filteredTableViewModelIds = (deleteTableIds.length > 0)
             ? nextTableViewModelIds.filter(tableId => (deleteTableIds.includes(tableId) === false))
             : nextTableViewModelIds;
@@ -1310,8 +1321,7 @@ export default class ErdDocument {
             tableViewModelMap: nextTableViewModelMap,
             columnGroupModelMap: nextColumnGroupModelMap,
             columnModelMap: this.columnModelMap,
-            columnShareModelStorage: nextColumnShareModelStorage,
-            relationViewModelStorage: nextRelationViewModelStorage
+            columnShareModelStorage: nextColumnShareModelStorage
         });
     }
 
@@ -2037,6 +2047,26 @@ const retainColumnModels = (
     unreachableColumnModelIds.forEach(columnModelId => retainedColumnModelMap.delete(columnModelId));
 
     return retainedColumnModelMap;
+};
+
+// テーブルごとに、そのテーブルが現に持つカラムID(single エントリと、group エントリが参照するグループのメンバー)を集める。
+const collectTableColumnIds = (
+    tableViewModelMap: Map<string, TableViewModel>,
+    columnGroupModelMap: Map<string, ColumnGroupModel>
+): Map<string, Set<string>> => {
+    const entries = Array.from(tableViewModelMap.values()).map((tableViewModel): [string, Set<string>] => {
+        const columnIds = tableViewModel.tableModel.columnEntries.flatMap(columnEntry => {
+            if (columnEntry.modelType === "single") {
+                return [columnEntry.columnModelId];
+            }
+
+            return columnGroupModelMap.get(columnEntry.columnGroupId)?.columnModelIds ?? [];
+        });
+
+        return [tableViewModel.tableId, new Set(columnIds)];
+    });
+
+    return new Map(entries);
 };
 
 type DuplicationState = {

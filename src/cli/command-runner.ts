@@ -1,5 +1,6 @@
 import { parseOptions } from "~/cli/options";
 import SchemaCommand, { SchemaCommandResult } from "~/cli/commands/schema-command";
+import { ddlExport } from "./commands/export-ddl";
 import { erdDifference } from "./commands/erd-diff";
 import { dbDifference } from "./commands/db-diff";
 import { ddlMigration } from "./commands/migrate-ddl";
@@ -14,7 +15,7 @@ type CommandRunner = {
     toExitCode: (result: SchemaCommandResult) => number
 };
 
-const commands: SchemaCommand[] = [erdDifference, dbDifference, ddlMigration] as const;
+const commands: SchemaCommand[] = [ddlExport, erdDifference, dbDifference, ddlMigration] as const;
 
 const find = (commandName: string): SchemaCommand | null => {
     return commands.find(command => (command.name === commandName)) ?? null;
