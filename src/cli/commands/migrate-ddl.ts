@@ -18,6 +18,9 @@ import { SchemaCompareScope, SchemaSnapshot, SchemaWarning, TemplateSnapshot } f
 const usage = `\
 erd-cli migrate-ddl --file <path.erd> [options]
 
+  Tables missing from the target are emitted as CREATE TABLE, with their indexes, foreign keys
+  and comments (and CREATE SCHEMA when needed).
+
   --dsn <url>              Target database. ERD_DB_URL takes precedence over --dsn, but --from
                            takes precedence over both (no connection is attempted when --from is given).
                            Mutually exclusive with --from.
@@ -27,13 +30,11 @@ erd-cli migrate-ddl --file <path.erd> [options]
   --out <path.sql>         Write output to a file. Defaults to stdout.
   --allow-destructive      Emit destructive operations (DROP ...) without commenting them out.
   --ignore-table <regex>   Exclude tables by name pattern. Repeatable.
-                           Tables missing from the target are emitted as CREATE TABLE (with their
-                           indexes, foreign keys and comments; CREATE SCHEMA when needed).
   --no-index               Do not generate CREATE/DROP INDEX or UNIQUE statements.
   --no-foreign-key         Do not generate ADD/DROP FOREIGN KEY statements.
   --no-comment             Do not change column/table comments (existing comments are preserved as-is).
   --no-schema              Accepted for consistency with db-diff/erd-diff; has no effect here.
-                           migrate-ddl always keeps each table's own schema qualification.
+                           Tables are always schema-qualified, with the default schema when none is assigned.
   --no-template            Do not generate statements for DDL templates. DDL templates are never
                            compared with a database: with a database connection, only the queries for
                            tables created by the script are emitted (prologues are commented out).
@@ -192,7 +193,8 @@ const toInput = (options: CommandOptions): MigrateDdlInputResult => {
     };
     const scope = (fromOption != null) ? templateScope : compareScope;
     const schemaSnapshot = DesignSnapshot.toSchemaSnapshot(erdDocument, scope);
-    const templateResult = DesignSnapshot.toTemplateSnapshots(erdDocument, templateScope);
+    // テンプレートのクエリも、このコマンドが出力する CREATE TABLE と同じく既定スキーマで修飾する。
+    const templateResult = DesignSnapshot.toTemplateSnapshots(erdDocument, templateScope, "residentSchema");
     const filteredDesign: DesignSide = {
         snapshot: filterResult.filter.filterTables(schemaSnapshot),
         templates: filterResult.filter.filterTemplates(templateResult.templates)
@@ -252,7 +254,7 @@ const loadFromRevisionSnapshot = (
 
     const schemaSnapshot = DesignSnapshot.toSchemaSnapshot(loadResult.erdDocument, scope);
     const snapshot = filter.filterTables(schemaSnapshot);
-    const templateResult = DesignSnapshot.toTemplateSnapshots(loadResult.erdDocument, scope);
+    const templateResult = DesignSnapshot.toTemplateSnapshots(loadResult.erdDocument, scope, "residentSchema");
 
     return {
         resultType: "loaded",

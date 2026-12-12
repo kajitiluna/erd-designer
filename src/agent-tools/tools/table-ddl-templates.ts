@@ -35,7 +35,7 @@ A DDL template defines extra DDL that export-ddl emits for every matching table
   - \${table}: the table reference as used by CREATE TABLE (schema-qualified, quoted if needed).
   - \${simpleTable}: the physical table name only (no schema, never quoted).
     Use it to build identifiers such as trg_\${simpleTable}_updated_at.
-  - \${schema}: the schema name (quoted if needed); empty string when the table has no schema.
+  - \${schema}: the schema name (quoted if needed); empty string when the table has no schema. migrate-ddl uses the database's default schema instead, as it does for CREATE TABLE.
   - \${column}: the first column matched by columnNamePattern (quoted if needed).
     Only substituted when columnNamePattern is set.
   Unknown placeholders are left unchanged.
@@ -110,7 +110,7 @@ A new templateId is generated automatically.
 ${descriptionConcept}
 REQUEST:
 - documentId: ${DESCRIPTION_DOCUMENT_ID}
-- name: The template name (required, non-empty).
+- name: The template name (required). Leading and trailing whitespace is removed; it must not be empty after that.
 - enabled: Optional, defaults to true.
 - tableNamePattern, columnNamePattern, prologue, tableQuery: Optional, default to empty string.
   An invalid regular expression is rejected with an error.
@@ -121,7 +121,7 @@ The created template object (templateId, name, enabled, tableNamePattern, column
 
 const addInputSchema = {
     documentId: z.string().describe(DESCRIPTION_DOCUMENT_ID),
-    name: z.string().min(1).describe(templateFieldsDescription.name),
+    name: z.string().trim().min(1).describe(templateFieldsDescription.name),
     enabled: z.boolean().optional().describe(templateFieldsDescription.enabled + " Defaults to true."),
     tableNamePattern: z.string().optional().describe(templateFieldsDescription.tableNamePattern),
     columnNamePattern: z.string().optional().describe(templateFieldsDescription.columnNamePattern),
@@ -172,6 +172,7 @@ REQUEST:
 - documentId: ${DESCRIPTION_DOCUMENT_ID}
 - templateId: The template to update.
 - name, enabled, tableNamePattern, columnNamePattern, prologue, tableQuery: All optional.
+  name is trimmed and must not be empty.
   An invalid regular expression is rejected with an error.
 
 RESPONSE:
@@ -181,7 +182,7 @@ The updated template object.
 const updateInputSchema = {
     documentId: z.string().describe(DESCRIPTION_DOCUMENT_ID),
     templateId: templateIdSchema,
-    name: z.string().min(1).optional().describe(templateFieldsDescription.name),
+    name: z.string().trim().min(1).optional().describe(templateFieldsDescription.name),
     enabled: z.boolean().optional().describe(templateFieldsDescription.enabled),
     tableNamePattern: z.string().optional().describe(templateFieldsDescription.tableNamePattern),
     columnNamePattern: z.string().optional().describe(templateFieldsDescription.columnNamePattern),

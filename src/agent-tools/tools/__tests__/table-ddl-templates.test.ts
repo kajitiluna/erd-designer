@@ -1,4 +1,5 @@
 import { vi, describe, test, expect, beforeEach } from 'vitest';
+import z from 'zod';
 
 // vscode モジュールをモック（DocumentResource が依存）
 vi.mock('vscode', () => ({}));
@@ -84,6 +85,32 @@ describe('table-ddl-templates MCP tools', () => {
     beforeEach(() => {
         documentResource = createDocumentResource();
         trackUpdates(documentResource);
+    });
+
+    describe('input schema', () => {
+        const inputSchemaOf = (toolName: string) => {
+            const config = mcpRegisterTableDdlTemplate(documentResource);
+            const toolEntry = config.tools.find(tool => tool[0] === toolName);
+            if (toolEntry == null) { throw new Error(`Tool "${toolName}" not found`); }
+            const toolConfig = toolEntry[1] as { inputSchema: z.ZodRawShape };
+            return z.object(toolConfig.inputSchema);
+        };
+
+        test('add-ddl-template rejects a whitespace-only name and trims the name', () => {
+            const schema = inputSchemaOf('add-ddl-template');
+
+            expect(schema.safeParse({ documentId: TEST_DOC_ID, name: '   ' }).success).toBe(false);
+            const parsed = schema.safeParse({ documentId: TEST_DOC_ID, name: '  audit  ' });
+            expect(parsed.success && parsed.data.name).toBe('audit');
+        });
+
+        test('update-ddl-template rejects a whitespace-only name and trims the name', () => {
+            const schema = inputSchemaOf('update-ddl-template');
+
+            expect(schema.safeParse({ documentId: TEST_DOC_ID, templateId: 't', name: ' ' }).success).toBe(false);
+            const parsed = schema.safeParse({ documentId: TEST_DOC_ID, templateId: 't', name: ' audit ' });
+            expect(parsed.success && parsed.data.name).toBe('audit');
+        });
     });
 
     describe('add-ddl-template', () => {

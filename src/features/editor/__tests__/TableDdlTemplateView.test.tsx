@@ -1,3 +1,4 @@
+import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -25,21 +26,41 @@ const initTemplates = () => {
     ];
 };
 
+type UpdateErdSetting = (nextSetting: FakeSetting, loggingMessage: string) => void;
+
 const renderView = (templates: TableDdlTemplateModel[] = initTemplates()) => {
-    const updateErdSetting = vi.fn();
-    const holder = {
-        current: () => { return { erdSettingModel: initFakeSetting(templates) }; },
-        updateErdSetting
-    } as unknown as ErdDocumentsHolder;
+    const updateErdSetting = vi.fn<UpdateErdSetting>();
     const onClose = vi.fn();
 
-    render(
+    render(<TemplateViewHarness initialTemplates={templates} updateErdSetting={updateErdSetting} onClose={onClose} />);
+
+    return { updateErdSetting, onClose };
+};
+
+type TemplateViewHarnessProps = {
+    initialTemplates: TableDdlTemplateModel[];
+    updateErdSetting: UpdateErdSetting;
+    onClose: () => void;
+};
+
+// 実アプリと同じく、保存のたびに作り直した holder を Context に渡して再描画させる。
+const TemplateViewHarness = ({ initialTemplates, updateErdSetting, onClose }: TemplateViewHarnessProps) => {
+    const [setting, setSetting] = React.useState<FakeSetting>(() => initFakeSetting(initialTemplates));
+    const holder = React.useMemo(() => {
+        return {
+            current: () => { return { erdSettingModel: setting }; },
+            updateErdSetting: (nextSetting: FakeSetting, loggingMessage: string) => {
+                updateErdSetting(nextSetting, loggingMessage);
+                setSetting(nextSetting);
+            }
+        } as unknown as ErdDocumentsHolder;
+    }, [setting, updateErdSetting]);
+
+    return (
         <ErdDocumentsHolderContext.Provider value={holder}>
             <TableDdlTemplateView isOpen onClose={onClose} />
         </ErdDocumentsHolderContext.Provider>
     );
-
-    return { updateErdSetting, onClose };
 };
 
 const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
@@ -117,6 +138,32 @@ describe("TableDdlTemplateView 一覧", () => {
         expect(lastSaved(updateErdSetting).map(template => template.templateId)).toEqual(["t2", "t3", "t1"]);
     });
 
+    test("開いている間の外部更新を表示し、以後の保存で巻き戻さない", () => {
+        const updateErdSetting = vi.fn();
+        const toHolder = (templates: TableDdlTemplateModel[]) => {
+            return {
+                current: () => { return { erdSettingModel: initFakeSetting(templates) }; },
+                updateErdSetting
+            } as unknown as ErdDocumentsHolder;
+        };
+        const toView = (holder: ErdDocumentsHolder) => {
+            return (
+                <ErdDocumentsHolderContext.Provider value={holder}>
+                    <TableDdlTemplateView isOpen onClose={vi.fn()} />
+                </ErdDocumentsHolderContext.Provider>
+            );
+        };
+        const externalTemplate = TableDdlTemplateModel.toObject({ templateId: "t4", name: "external" });
+        const { rerender } = render(toView(toHolder(initTemplates())));
+
+        rerender(toView(toHolder([...initTemplates(), externalTemplate])));
+        expect(row("external")).toBeInTheDocument();
+
+        fireEvent.click(within(row("grant")).getByRole("checkbox"));
+        const savedIds = lastSaved(updateErdSetting).map(template => template.templateId);
+        expect(savedIds).toEqual(["t1", "t2", "t3", "t4"]);
+    });
+
     test("Close ボタンで onClose を呼ぶ", () => {
         const { onClose } = renderView();
 
@@ -143,6 +190,25 @@ describe("TableDdlTemplateView 追加・編集・削除", () => {
         expect(saved[3].name).toBe("new one");
         expect(saved[3].tableQuery).toBe("SELECT 1;");
         expect(isSelected("new one")).toBe(true);
+    });
+
+    test("名前の前後の空白を除いて保存する", () => {
+        const { updateErdSetting } = renderView();
+
+        fireEvent.click(screen.getByRole("button", { name: "Add" }));
+        fireEvent.change(screen.getByRole("textbox", { name: /^Name/ }), { target: { value: "  new one  " } });
+        fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+        expect(lastSaved(updateErdSetting)[3].name).toBe("new one");
+    });
+
+    test("空白だけの名前では OK を押せない", () => {
+        renderView();
+
+        fireEvent.click(screen.getByRole("button", { name: "Add" }));
+        fireEvent.change(screen.getByRole("textbox", { name: /^Name/ }), { target: { value: "   " } });
+
+        expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
     });
 
     test("Edit で内容を変更して保存する (templateId は維持)", () => {

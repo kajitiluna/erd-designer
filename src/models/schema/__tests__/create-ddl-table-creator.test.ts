@@ -31,14 +31,17 @@ const ALL_ON = { withIndex: true, withForeignKey: true, withComment: true };
 const SCHEMA = DbSchemaModel.create('app', '');
 
 // users <- orders (FK orders.users_id -> users.id, index on orders.users_id), plus an unrelated "audit" table.
-// MySQL has no schema support, so the schema is attached only for PostgreSQL.
-const buildDocument = (databaseType: DatabaseType): ErdDocument => {
+// MySQL has no schema support, so the schema is attached only for PostgreSQL tables with an assigned schema.
+const buildDocument = (
+    databaseType: DatabaseType, schemaAssignment: 'assigned' | 'unassigned' = 'assigned'
+): ErdDocument => {
     const integerType = findDatabaseColumns(databaseType)
         .find(candidate => (candidate.name === ((databaseType === 'postgres') ? 'integer' : 'int')));
     if (integerType == null) {
         throw new Error('integer column type not found');
     }
-    const schemaId = (databaseType === 'postgres') ? SCHEMA.schemaId : '';
+    const useSchema = (databaseType === 'postgres') && (schemaAssignment === 'assigned');
+    const schemaId = useSchema ? SCHEMA.schemaId : '';
 
     const idShare = new ColumnShareModel({
         columnShareModelId: 'share-id', physicalName: 'id', logicalName: 'Identifier', columnType: integerType
@@ -98,7 +101,7 @@ const buildDocument = (databaseType: DatabaseType): ErdDocument => {
         documentName: 'table-creator-test',
         erdSettingModel: ErdSettingModel.create('table-creator-test'),
         databaseSettingModel: DatabaseSettingModel.create(databaseType),
-        schemaConfig: (databaseType === 'postgres') ? DbSchemaConfig.create({ schemas: [SCHEMA] }) : DbSchemaConfig.create(),
+        schemaConfig: useSchema ? DbSchemaConfig.create({ schemas: [SCHEMA] }) : DbSchemaConfig.create(),
         tableViewModels,
         relationViewModels: [new RelationViewModel({ relationModel, lineViewModel: new LineViewModel({}) })],
         columnModels: [usersId, ordersId, ordersUsersId, auditId],
@@ -182,6 +185,31 @@ describe('DdlTableCreator.create (PostgreSQL)', () => {
     });
 });
 
+describe('DdlTableCreator.create (PostgreSQL, tables without a schema)', () => {
+    const erdDocument = buildDocument('postgres', 'unassigned');
+
+    test('qualifies every table reference with the default schema', () => {
+        const orders = DdlTableCreator.create(erdDocument, [{ schemaName: 'public', tableName: 'orders' }], ALL_ON);
+        const users = DdlTableCreator.create(erdDocument, [{ schemaName: 'public', tableName: 'users' }], ALL_ON);
+
+        expect(orders[0].createTable.startsWith('CREATE TABLE public.orders (')).toBe(true);
+        expect(orders[0].indexes).toEqual(['CREATE INDEX idx_orders_users ON public.orders (users_id);']);
+        expect(orders[0].foreignKeys[0]).toContain('ALTER TABLE public.orders');
+        expect(orders[0].foreignKeys[0]).toContain('REFERENCES public.users (id)');
+        expect(users[0].comments).toContain("COMMENT ON TABLE public.users IS 'User table';");
+    });
+
+    test('createDdl keeps the references unqualified', () => {
+        const ddl = createDdl(erdDocument, {
+            withTable: true, withIndex: true, withForeignKey: true, withSchema: true, withComment: true,
+            withTableTemplate: false, commentStyle: 'logical_name', commentSeparator: ' : '
+        });
+
+        expect(ddl).toContain('CREATE TABLE orders (');
+        expect(ddl).not.toContain('public.');
+    });
+});
+
 describe('DdlTableCreator.create (MySQL)', () => {
     const erdDocument = buildDocument('mysql');
 
@@ -204,6 +232,16 @@ describe('DdlTableCreator.create (MySQL)', () => {
 
     test('createSchemas is empty because the dialect has no schema', () => {
         expect(DdlTableCreator.createSchemas(erdDocument, ['app'])).toEqual([]);
+    });
+});
+
+describe('DdlTableCreator.create (MySQL, tables without a schema)', () => {
+    test('stays unqualified because the dialect has no schema', () => {
+        const erdDocument = buildDocument('mysql', 'unassigned');
+
+        const result = DdlTableCreator.create(erdDocument, [{ schemaName: '', tableName: 'users' }], ALL_ON);
+
+        expect(result[0].createTable.startsWith('CREATE TABLE users (')).toBe(true);
     });
 });
 

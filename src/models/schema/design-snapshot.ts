@@ -8,7 +8,7 @@ import { overrideColumnName } from "~/models/database/support";
 import { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import TableModel from "~/models/database/TableModel";
 import ColumnSnapshots, { DesignedColumnFacts } from "~/models/schema/column-snapshot";
-import { DdlTemplateExpander } from "~/models/schema/create-ddl";
+import { DdlTemplateExpander, TableQualification } from "~/models/schema/create-ddl";
 import { DdlCommentOption, initDdlComment } from "~/models/schema/ddl-comment";
 import {
     ColumnSnapshot, ForeignKeySnapshot, IndexSnapshot, SchemaCompareScope, SchemaSnapshot, SchemaWarning,
@@ -22,8 +22,11 @@ type DesignSnapshot = {
     /**
      * Snapshots the DDL template expansions. A template with an invalid pattern cannot be compared: it is kept
      * as `invalidPattern` and reported as a warning. Returns nothing when scope.withTableTemplate is false.
+     * Table references in the queries are qualified as `tableQualification` specifies.
      */
-    toTemplateSnapshots: (erdDocument: ErdDocument, scope: SchemaCompareScope) => TemplateSnapshotResult,
+    toTemplateSnapshots: (
+        erdDocument: ErdDocument, scope: SchemaCompareScope, tableQualification: TableQualification
+    ) => TemplateSnapshotResult,
     /**
      * db-diff/migrate-ddl が実際に問い合わせるべき物理スキーマの集合(重複なし)。
      * schemaNames(schema.missing/unexpected の比較対象)とは別の事実であり、
@@ -48,12 +51,14 @@ const toSchemaSnapshot = (erdDocument: ErdDocument, scope: SchemaCompareScope): 
     return { databaseType, schemaNames, tables, warnings };
 };
 
-const toTemplateSnapshots = (erdDocument: ErdDocument, scope: SchemaCompareScope): TemplateSnapshotResult => {
+const toTemplateSnapshots = (
+    erdDocument: ErdDocument, scope: SchemaCompareScope, tableQualification: TableQualification
+): TemplateSnapshotResult => {
     if (scope.withTableTemplate === false) {
         return { templates: [], warnings: [] };
     }
 
-    const expansions = DdlTemplateExpander.expand(erdDocument);
+    const expansions = DdlTemplateExpander.expand(erdDocument, tableQualification);
     const templates = expansions.map((expansion): TemplateSnapshot => {
         if (expansion.status === "invalidPattern") {
             const { status, templateId, name } = expansion;

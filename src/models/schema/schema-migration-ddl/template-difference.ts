@@ -1,12 +1,14 @@
 import {
     ExpandedTemplateSnapshot, TableSnapshot, TemplateSnapshot, TemplateTableSnapshot
 } from "~/models/schema/schema-snapshot";
+import SqlComment from "~/models/schema/sql-comment";
 import TemplateMatcher, { TemplateMatchPair } from "~/models/schema/template-matcher";
 import MigrationStatements, { MigrationStatement } from "~/models/schema/schema-migration-ddl/migration-statement";
 
 type TemplateDifference = {
     /**
      * Builds statements for the DDL templates.
+     * Template SQL is emitted as written, the same as export-ddl: whether it is terminated is up to its author.
      *
      * For a revision source, they come from the differences between expected and actual.
      * Only added templates and tables added to a template become executable SQL. Other differences
@@ -71,14 +73,14 @@ const toAddedTemplateStatements = (template: ExpandedTemplateSnapshot): Migratio
 
     const tableStatements = template.tables.map(table => toTableStatement(table));
     const prologue = (template.prologue !== "")
-        ? [MigrationStatements.tableTemplate({ schemaName: "", tableName: "" }, toTerminatedSql(template.prologue))]
+        ? [MigrationStatements.tableTemplate({ schemaName: "", tableName: "" }, template.prologue)]
         : [];
 
     return [...prologue, ...tableStatements];
 };
 
 const toTableStatement = (table: TemplateTableSnapshot): MigrationStatement => {
-    return MigrationStatements.tableTemplate(table, toTerminatedSql(table.query));
+    return MigrationStatements.tableTemplate(table, table.query);
 };
 
 const toPairStatements = (pair: TemplateMatchPair): MigrationStatement[] => {
@@ -87,11 +89,12 @@ const toPairStatements = (pair: TemplateMatchPair): MigrationStatement[] => {
         return toAddedTemplateStatements(pair.expected);
     }
 
-    const templateName = pair.expected.name;
+    const templateName = toQuotedName(pair.expected.name);
     const addedStatements = pair.addedTables.map(table => toTableStatement(table));
 
     const changedStatements = pair.changedTables.map(changed => {
-        const reason = `DDL template "${templateName}" changed the query for table "${changed.tableName}". `
+        const tableName = toQuotedName(changed.tableName);
+        const reason = `DDL template ${templateName} changed the query for table ${tableName}. `
             + "Apply the change manually.\n"
             + toCommentedSql("before", changed.actualQuery) + "\n"
             + toCommentedSql("after", changed.expectedQuery);
@@ -99,7 +102,8 @@ const toPairStatements = (pair: TemplateMatchPair): MigrationStatement[] => {
     });
 
     const removedStatements = pair.removedTables.map(table => {
-        const reason = `DDL template "${templateName}" no longer applies to table "${table.tableName}". `
+        const tableName = toQuotedName(table.tableName);
+        const reason = `DDL template ${templateName} no longer applies to table ${tableName}. `
             + "Revert its effect manually.\n"
             + toCommentedSql("before", table.query);
         return MigrationStatements.unsupported(table, reason);
@@ -111,7 +115,8 @@ const toPairStatements = (pair: TemplateMatchPair): MigrationStatement[] => {
 };
 
 const toPrologueChangedUnsupported = (pair: TemplateMatchPair): MigrationStatement => {
-    const reason = `DDL template "${pair.expected.name}" changed its prologue. Apply the change manually.\n`
+    const templateName = toQuotedName(pair.expected.name);
+    const reason = `DDL template ${templateName} changed its prologue. Apply the change manually.\n`
         + toCommentedSql("before", pair.actual.prologue) + "\n"
         + toCommentedSql("after", pair.expected.prologue);
 
@@ -119,11 +124,12 @@ const toPrologueChangedUnsupported = (pair: TemplateMatchPair): MigrationStateme
 };
 
 const toRemovedTemplateUnsupported = (template: ExpandedTemplateSnapshot): MigrationStatement => {
+    const templateName = toQuotedName(template.name);
     const sqlLines = [
         toCommentedSql("before prologue", template.prologue),
         ...template.tables.map(table => toCommentedSql(`before ${table.tableName}`, table.query))
     ];
-    const reason = `DDL template "${template.name}" was removed. Revert its effect manually.\n${sqlLines.join("\n")}`;
+    const reason = `DDL template ${templateName} was removed. Revert its effect manually.\n${sqlLines.join("\n")}`;
 
     return MigrationStatements.unsupported({ schemaName: "", tableName: "" }, reason);
 };
@@ -146,7 +152,8 @@ const toCreatedTableStatements = (
         return tableStatements;
     }
 
-    const reason = `DDL template "${template.name}" has a prologue that cannot be compared with the database. `
+    const templateName = toQuotedName(template.name);
+    const reason = `DDL template ${templateName} has a prologue that cannot be compared with the database. `
         + "Apply it manually if it has not been applied yet.\n"
         + toCommentedSql("prologue", template.prologue);
     const prologueStatement = MigrationStatements.unsupported({ schemaName: "", tableName: "" }, reason);
@@ -156,13 +163,15 @@ const toCreatedTableStatements = (
 
 /** Embeds SQL entirely as comments. Every line starts with `-- `, so multi-line SQL never leaves the comment. */
 const toCommentedSql = (label: string, sql: string): string => {
-    const lines = sql.split("\n").map(line => `-- ${line}`);
-    return [`-- ${label}:`, ...lines].join("\n");
+    const labelLine = SqlComment.line(`${label}:`);
+    const sqlLines = sql.split(/\r\n|\r|\n/).map(line => `-- ${line}`);
+
+    return [labelLine, ...sqlLines].join("\n");
 };
 
-const toTerminatedSql = (sql: string): string => {
-    const trimmed = sql.trim();
-    return trimmed.endsWith(";") ? trimmed : `${trimmed};`;
+// 名前は `-- unsupported:` 行の途中に埋め込まれるため、改行を含んでも行コメントを抜け出さないよう1行に畳む。
+const toQuotedName = (name: string): string => {
+    return `"${SqlComment.inline(name)}"`;
 };
 
 const TemplateDifference: TemplateDifference = { toStatements } as const;

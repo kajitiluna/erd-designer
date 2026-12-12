@@ -16,7 +16,7 @@ erd-cli export-ddl --file <path.erd> [options]
   --no-foreign-key         Do not generate foreign key constraints.
   --no-comment             Do not generate table/column comments.
   --no-template            Do not generate the queries of DDL templates.
-  --no-schema              Do not qualify table names with a schema or emit CREATE SCHEMA.
+  --no-schema              Do not generate CREATE SCHEMA statements. Tables keep their schema qualification.
   Options not given here (including the comment style) follow the DDL export settings saved in the .erd.
 `;
 

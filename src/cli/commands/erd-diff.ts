@@ -83,8 +83,8 @@ const execute = async (options: CommandOptions): Promise<SchemaCommandResult> =>
 
     const schemaDiff = SchemaComparison.compare(filteredCurrentSnapshot, fromSnapshot, scope);
 
-    const currentTemplateResult = DesignSnapshot.toTemplateSnapshots(currentResult.erdDocument, scope);
-    const fromTemplateResult = DesignSnapshot.toTemplateSnapshots(fromResult.erdDocument, scope);
+    const currentTemplateResult = DesignSnapshot.toTemplateSnapshots(currentResult.erdDocument, scope, "assignedSchema");
+    const fromTemplateResult = DesignSnapshot.toTemplateSnapshots(fromResult.erdDocument, scope, "assignedSchema");
     const currentTemplates = filter.filterTemplates(currentTemplateResult.templates);
     const fromTemplates = filter.filterTemplates(fromTemplateResult.templates);
     const templateDifferences = TemplateComparison.compare(currentTemplates, fromTemplates, scope);

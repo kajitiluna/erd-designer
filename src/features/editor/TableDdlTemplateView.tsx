@@ -28,7 +28,10 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const erdSettingModel = documentsHolder.current().erdSettingModel;
 
-    const [templates, setTemplates] = React.useState<TableDdlTemplateModel[]>(erdSettingModel.tableDdlTemplates);
+    // 一覧は操作のたびに即時保存するため、複製を持たず描画ごとに最新のドキュメントから読む。
+    // 複製を持つと、開いている間の外部からの更新を次の保存で巻き戻してしまう。
+    const templates = erdSettingModel.tableDdlTemplates;
+
     // 更新のたびにモデルが作り直されるため、選択は templateId で保持する。
     const [selectedTemplateId, setSelectedTemplateId] = React.useState<string | null>(null);
     const [dialogMode, setDialogMode] = React.useState<TemplateDialogMode>("");
@@ -48,8 +51,6 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
     const focusableIndex = (selectedIndex < 0) ? 0 : selectedIndex;
 
     const applyTemplates = (nextTemplates: TableDdlTemplateModel[]) => {
-        setTemplates(nextTemplates);
-
         const nextSetting = erdSettingModel.update({ tableDdlTemplates: nextTemplates });
         const loggingMessage = "Update DDL templates. " +
             JSON.stringify({ before: erdSettingModel.tableDdlTemplates, after: nextTemplates });
@@ -100,7 +101,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                 return;
             }
 
-            applyTemplates(moveTemplate(templates, draggingStartIndex, templateIndex));
+            const movedTemplates = moveTemplate(templates, draggingStartIndex, templateIndex);
+            applyTemplates(movedTemplates);
         };
 
         const handleDragEnd = () => {
@@ -160,7 +162,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
             return false;
         }
 
-        applyTemplates(moveTemplate(templates, index, index + shift));
+        const movedTemplates = moveTemplate(templates, index, index + shift);
+        applyTemplates(movedTemplates);
         return true;
     };
 
@@ -282,7 +285,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
             return;
         }
 
-        applyTemplates(templates.filter(template => (template.templateId !== selectedTemplate.templateId)));
+        const remainingTemplates = templates.filter(template => (template.templateId !== selectedTemplate.templateId));
+        applyTemplates(remainingTemplates);
         setSelectedTemplateId(null);
         setDialogMode("");
     };
@@ -385,8 +389,9 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
     const [tableQuery, setTableQuery] = React.useState(template?.tableQuery ?? "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
 
+    const trimmedName = name.trim();
     const patternMessage = findInvalidPatternMessage([tableNamePattern, columnNamePattern]);
-    const editValueValidated = (name.trim().length > 0) && (patternMessage == null);
+    const editValueValidated = (trimmedName.length > 0) && (patternMessage == null);
 
     const handleCompleted = () => {
         if (editValueValidated === false) {
@@ -394,8 +399,8 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
         }
 
         const savedTemplate = (template == null)
-            ? TableDdlTemplateModel.create({ name, tableNamePattern, columnNamePattern, prologue, tableQuery })
-            : template.update({ name, tableNamePattern, columnNamePattern, prologue, tableQuery });
+            ? TableDdlTemplateModel.create({ name: trimmedName, tableNamePattern, columnNamePattern, prologue, tableQuery })
+            : template.update({ name: trimmedName, tableNamePattern, columnNamePattern, prologue, tableQuery });
 
         onSave(savedTemplate);
     };

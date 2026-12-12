@@ -504,7 +504,7 @@ describe('toTemplateSnapshots', () => {
         const valid = TableDdlTemplateModel.create({ name: 'ok', prologue: 'P;', tableQuery: 'Q ${table};' });
         const broken = TableDdlTemplateModel.create({ name: 'broken', tableNamePattern: '(', tableQuery: 'X;' });
 
-        const result = DesignSnapshot.toTemplateSnapshots(buildDocument([valid, broken]), FULL_SCOPE);
+        const result = DesignSnapshot.toTemplateSnapshots(buildDocument([valid, broken]), FULL_SCOPE, 'assignedSchema');
 
         expect(result.templates).toEqual([{
             status: 'expanded', templateId: valid.templateId, name: 'ok', prologue: 'P;',
@@ -521,7 +521,7 @@ describe('toTemplateSnapshots', () => {
         const template = TableDdlTemplateModel.create({ name: 'ok', tableQuery: 'Q;' });
 
         const result = DesignSnapshot.toTemplateSnapshots(
-            buildDocument([template]), { ...FULL_SCOPE, withTableTemplate: false }
+            buildDocument([template]), { ...FULL_SCOPE, withTableTemplate: false }, 'assignedSchema'
         );
 
         expect(result).toEqual({ templates: [], warnings: [] });

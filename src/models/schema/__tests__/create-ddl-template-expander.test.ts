@@ -81,7 +81,7 @@ const buildDocument = (templates: TableDdlTemplateModel[]): ErdDocument => {
 
 const expand = (templates: TemplateArgs[]) => {
     const templateModels = templates.map(args => TableDdlTemplateModel.create(args));
-    return { templateModels, expansions: DdlTemplateExpander.expand(buildDocument(templateModels)) };
+    return { templateModels, expansions: DdlTemplateExpander.expand(buildDocument(templateModels), 'assignedSchema') };
 };
 
 describe('DdlTemplateExpander.expand', () => {
@@ -98,6 +98,19 @@ describe('DdlTemplateExpander.expand', () => {
                 { schemaName: 'public', tableName: 'plain', query: 'Q plain;' }
             ]
         }]);
+    });
+
+    test('residentSchema qualifies a table without an assigned schema with the default schema', () => {
+        const template = TableDdlTemplateModel.create({
+            name: 'resident', tableNamePattern: '^plain$', tableQuery: 'Q ${table}; S ${schema};'
+        });
+        const erdDocument = buildDocument([template]);
+
+        const resident = DdlTemplateExpander.expand(erdDocument, 'residentSchema');
+        const assigned = DdlTemplateExpander.expand(erdDocument, 'assignedSchema');
+
+        expect(resident).toMatchObject([{ tables: [{ query: 'Q public.plain; S public;' }] }]);
+        expect(assigned).toMatchObject([{ tables: [{ query: 'Q plain; S ;' }] }]);
     });
 
     test('returns empty tables for a template that matches no table', () => {

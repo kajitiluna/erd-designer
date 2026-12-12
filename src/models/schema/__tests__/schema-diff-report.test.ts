@@ -139,6 +139,31 @@ describe('formatSchemaDiff (text, erd-diff direction)', () => {
     });
 });
 
+describe('formatSchemaDiff (tables with the same name in different schemas)', () => {
+    const toTypeDifference = (schemaName: string): SchemaDifference => {
+        return {
+            category: 'column.type', schemaName, tableName: 'user', targetName: 'age',
+            expected: { state: 'value', text: 'INT' }, actual: { state: 'value', text: 'SMALLINT' }
+        };
+    };
+
+    test('text keeps a separate section per schema and counts both tables', () => {
+        const differences = [toTypeDifference('app'), toTypeDifference('audit')];
+
+        const { stdout } = SchemaDiffReport.format(diffOf(differences), DB_DIFF_CONTEXT, 'text');
+
+        expect(stdout).toContain('`app.user`\n');
+        expect(stdout).toContain('`audit.user`\n');
+        expect(stdout).toContain('2 table(s) changed');
+    });
+
+    test('markdown qualifies the Table column with the schema', () => {
+        const { stdout } = SchemaDiffReport.format(diffOf([toTypeDifference('app')]), DB_DIFF_CONTEXT, 'markdown');
+
+        expect(stdout).toContain('| `app.user` |');
+    });
+});
+
 describe('formatSchemaDiff (markdown)', () => {
     test('renders a table row per difference with Design/Database headers for db-diff', () => {
         const differences: SchemaDifference[] = [{
@@ -263,8 +288,9 @@ describe('formatSchemaDiff (multi-line values)', () => {
     test('text aligns continuation lines with the heading column', () => {
         const { stdout } = SchemaDiffReport.format(diffOf(differences), ERD_DIFF_CONTEXT, 'text');
 
-        expect(stdout).toContain('`user`\n  DDL template query changed: `audit`, before=`A;`, after=`A;\n  B | C;`');
-        expect(stdout).toContain('DDL templates\n  DDL template prologue changed: `audit`, before=`P;\n  Q;`, after=(empty)');
+        expect(stdout).toContain('DDL templates\n  DDL template query changed: `audit`, table=`user`, before=`A;`, after=`A;\n  B | C;`');
+        expect(stdout).toContain('\n  DDL template prologue changed: `audit`, before=`P;\n  Q;`, after=(empty)');
+        expect(stdout).not.toContain('`user`\n');
         expect(stdout).toContain('2 differences (2 DDL template difference(s))');
     });
 
@@ -284,6 +310,25 @@ describe('formatSchemaDiff (multi-line values)', () => {
 
         expect(stdout).not.toContain('table(s) changed');
         expect(stdout).toContain('2 differences (1 DDL template difference(s), 1 added table(s))');
+    });
+
+    test('an added table is listed once, with its template query under DDL templates', () => {
+        const tableDifferences: SchemaDifference[] = [
+            {
+                category: 'table.missing', schemaName: '', tableName: 'user', targetName: 'user',
+                expected: { state: 'present' }, actual: { state: 'absent' }
+            },
+            {
+                category: 'template.table.missing', schemaName: '', tableName: 'user', targetName: 'audit',
+                expected: { state: 'value', text: 'A;' }, actual: { state: 'absent' }
+            }
+        ];
+
+        const { stdout } = SchemaDiffReport.format(diffOf(tableDifferences), ERD_DIFF_CONTEXT, 'text');
+
+        expect(stdout).toContain('DDL templates\n  Added DDL template query: `audit`, table=`user`, after=`A;`');
+        expect(stdout).toContain('Missing tables\n  Added table: `user`');
+        expect(stdout).not.toContain('\n\n`user`\n');
     });
 
     test('markdown joins lines with <br> and escapes pipes', () => {

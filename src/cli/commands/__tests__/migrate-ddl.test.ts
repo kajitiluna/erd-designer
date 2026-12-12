@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { ddlExport } from '~/cli/commands/export-ddl';
 import { ddlMigration } from '~/cli/commands/migrate-ddl';
 import DbDriver from '~/cli/introspect/db-driver';
 import CommandRunner from '~/cli/command-runner';
@@ -233,6 +234,33 @@ describe('DdlMigration (tables missing from the target)', () => {
         expect(output.indexOf('CREATE TABLE `user` (')).toBeGreaterThan(-1);
         expect(output.indexOf('SET @a = 1;')).toBeGreaterThan(output.indexOf('CREATE TABLE `user` ('));
         expect(output.indexOf('ANALYZE TABLE `user`;')).toBeGreaterThan(output.indexOf('SET @a = 1;'));
+    });
+
+    test('--from qualifies a missing PostgreSQL table without a schema, and its template, with the default schema', async () => {
+        const template = TableDdlTemplateModel.create({ name: 'analyze', tableQuery: 'ANALYZE ${table};' });
+        const basePath = writeDocument('base.erd', buildDocument('postgres', ['id']));
+        const currentPath = writeDocument('current.erd', buildDocument('postgres', ['id'], [template], 'items'));
+
+        await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath]);
+
+        const output = logLines.join('\n');
+        expect(output).toContain('CREATE TABLE public.items (');
+        expect(output).toContain('ANALYZE public.items;');
+    });
+
+    test('a template query is terminated the same way as in export-ddl', async () => {
+        const template = TableDdlTemplateModel.create({ name: 'analyze', tableQuery: 'ANALYZE TABLE ${table} -- stats' });
+        const basePath = writeDocument('base.erd', buildDocument('mysql', ['id'], [], 'legacy'));
+        const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id'], [template]));
+
+        await CommandRunner.execute(ddlExport, ['--file', currentPath]);
+        const exportLines = logLines.join('\n').split('\n');
+        logLines = [];
+        await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath]);
+        const migrateLines = logLines.join('\n').split('\n');
+
+        expect(exportLines).toContain('ANALYZE TABLE `user` -- stats');
+        expect(migrateLines).toContain('ANALYZE TABLE `user` -- stats');
     });
 
     test('database mode emits CREATE TABLE for a table the database lacks', async () => {

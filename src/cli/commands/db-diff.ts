@@ -88,7 +88,7 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
 // DB には DDL テンプレートの展開結果を読み出す手段が無く比較できない。差分ではないため、警告だけを 1 件出す。
 const toTemplateUnverifiedWarnings = (input: DbDiffInput): SchemaWarning[] => {
     const templateScope: SchemaCompareScope = { ...input.scope, withTableTemplate: input.withTemplateNotice };
-    const templateResult = DesignSnapshot.toTemplateSnapshots(input.erdDocument, templateScope);
+    const templateResult = DesignSnapshot.toTemplateSnapshots(input.erdDocument, templateScope, "assignedSchema");
     // クエリが1件も展開されないテンプレートは、比較できなかったものが無いため数えない。
     const templates = input.filter.filterTemplates(templateResult.templates)
         .filter(template => (template.status === "expanded") && (template.tables.length > 0));

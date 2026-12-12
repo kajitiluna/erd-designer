@@ -142,14 +142,14 @@ const formatTextBody = (
     differences: readonly SchemaDifference[], direction: SchemaDiffDirection, labels: CategoryLabels
 ): string => {
     const schemaDifferences = differences.filter(difference => isSchemaLevelCategory(difference.category));
-    const templateDifferences = differences.filter(difference => isTemplateLevelCategory(difference.category));
+    const templateDifferences = differences.filter(difference => isTemplateCategory(difference.category));
     const missingTables = differences.filter(difference => (difference.category === "table.missing"));
     const unexpectedTables = differences.filter(difference => (difference.category === "table.unexpected"));
     const changedTableGroups = groupChangedTableDifferences(differences);
 
     const sections = [
         ...schemaDifferences.map(difference => formatDifferenceLine(difference, direction, labels)),
-        ...changedTableGroups.map(group => formatTableSection(group.tableName, group.differences, direction, labels)),
+        ...changedTableGroups.map(group => formatTableSection(group.tableLabel, group.differences, direction, labels)),
         ...formatNamedTableSection("DDL templates", templateDifferences, direction, labels),
         ...formatNamedTableSection("Missing tables", missingTables, direction, labels),
         ...formatNamedTableSection("Tables not in the design", unexpectedTables, direction, labels)
@@ -158,16 +158,22 @@ const formatTextBody = (
     return sections.join("\n\n");
 };
 
-type DifferenceGroup = { tableName: string, differences: readonly SchemaDifference[] };
+type DifferenceGroup = { tableLabel: string, differences: readonly SchemaDifference[] };
 
+// 同名のテーブルは複数のスキーマにあり得るため、スキーマ名まで含めて1テーブルとみなす。
 const groupChangedTableDifferences = (differences: readonly SchemaDifference[]): readonly DifferenceGroup[] => {
     const changedTableDifferences = differences.filter(difference => isChangedTableCategory(difference.category));
 
-    const tableNames = Array.from(new Set(changedTableDifferences.map(difference => difference.tableName)));
-    return tableNames.map(tableName => {
-        const differences = changedTableDifferences.filter(difference => (difference.tableName === tableName));
-        return { tableName, differences };
+    const tableKeys = Array.from(new Set(changedTableDifferences.map(difference => toTableKey(difference))));
+    return tableKeys.map(tableKey => {
+        const groupDifferences = changedTableDifferences.filter(difference => (toTableKey(difference) === tableKey));
+        return { tableLabel: toTableLabel(groupDifferences[0]), differences: groupDifferences };
     });
+};
+
+const isChangedTableCategory = (category: DifferenceCategory): boolean => {
+    return (isTableLevelCategory(category) === false) && (isSchemaLevelCategory(category) === false)
+        && (isTemplateCategory(category) === false);
 };
 
 const isTableLevelCategory = (category: DifferenceCategory): boolean => {
@@ -178,20 +184,15 @@ const isSchemaLevelCategory = (category: DifferenceCategory): boolean => {
     return (category === "schema.missing") || (category === "schema.unexpected");
 };
 
-// テンプレート全体(プロローグ含む)に対する差分は tableName を持たないため、テーブル別のグループには入れない。
+// テンプレートの差分は対象テーブルを持つものも含めてテンプレートの節にまとめ、テーブル別の節には入れない。
+// テーブルの追加・削除に伴うクエリ差分が、テーブル別の節と Missing tables の両方に現れるのを防ぐため。
+const isTemplateCategory = (category: DifferenceCategory): boolean => {
+    return isTemplateLevelCategory(category) || isTemplateTableCategory(category);
+};
+
 const isTemplateLevelCategory = (category: DifferenceCategory): boolean => {
     return (category === "template.missing") || (category === "template.unexpected")
         || (category === "template.prologue");
-};
-
-const isChangedTableCategory = (category: DifferenceCategory): boolean => {
-    return (isTableLevelCategory(category) === false) && (isSchemaLevelCategory(category) === false)
-        && (isTemplateLevelCategory(category) === false);
-};
-
-// テーブルの追加・削除に伴うテンプレート差分は table.missing/unexpected と二重計上になるため、サマリの changed 集計からは除く。
-const isSummaryChangedTableCategory = (category: DifferenceCategory): boolean => {
-    return isChangedTableCategory(category) && (isTemplateTableCategory(category) === false);
 };
 
 const isTemplateTableCategory = (category: DifferenceCategory): boolean => {
@@ -199,11 +200,19 @@ const isTemplateTableCategory = (category: DifferenceCategory): boolean => {
         || (category === "template.table.query");
 };
 
+const toTableKey = (difference: SchemaDifference): string => {
+    return `${difference.schemaName} ${difference.tableName}`;
+};
+
+const toTableLabel = (difference: SchemaDifference): string => {
+    return (difference.schemaName !== "") ? `${difference.schemaName}.${difference.tableName}` : difference.tableName;
+};
+
 const formatTableSection = (
-    tableName: string, differences: readonly SchemaDifference[], direction: SchemaDiffDirection, labels: CategoryLabels
+    tableLabel: string, differences: readonly SchemaDifference[], direction: SchemaDiffDirection, labels: CategoryLabels
 ): string => {
     const lines = differences.map(difference => indentLines(formatDifferenceLine(difference, direction, labels)));
-    return `${quoteTextValue(tableName)}\n${lines.join("\n")}`;
+    return `${quoteTextValue(tableLabel)}\n${lines.join("\n")}`;
 };
 
 const formatNamedTableSection = (
@@ -232,11 +241,21 @@ const formatDifferenceLine = (
 
     const parts = [
         (difference.targetName !== "") ? quoteTextValue(difference.targetName) : null,
+        formatTextTableEntry(difference),
         formatTextValueEntry(leftKey, left),
         formatTextValueEntry(rightKey, right)
     ].filter(part => (part != null));
 
     return (parts.length > 0) ? `${label}: ${parts.join(", ")}` : label;
+};
+
+// テンプレートのクエリ差分はテーブル別の節ではなく DDL templates 節に並ぶため、対象テーブルを行の中で示す。
+const formatTextTableEntry = (difference: SchemaDifference): string | null => {
+    if (isTemplateTableCategory(difference.category) === false) {
+        return null;
+    }
+
+    return `table=${quoteTextValue(toTableLabel(difference))}`;
 };
 
 // absent / present はラベル自体が事実を語っているため項目ごと落とす。
@@ -259,12 +278,10 @@ const quoteTextValue = (value: string): string => {
 
 const formatTextSummary = (differences: readonly SchemaDifference[], direction: SchemaDiffDirection): string => {
     const changedTableCount = new Set(
-        differences.filter(difference => isSummaryChangedTableCategory(difference.category))
-            .map(difference => difference.tableName)
+        differences.filter(difference => isChangedTableCategory(difference.category))
+            .map(difference => toTableKey(difference))
     ).size;
-    const templateCount = differences.filter(difference => {
-        return isTemplateLevelCategory(difference.category) || isTemplateTableCategory(difference.category);
-    }).length;
+    const templateCount = differences.filter(difference => isTemplateCategory(difference.category)).length;
 
     const unexpectedTableCount = differences.filter(difference => (difference.category === "table.unexpected")).length;
     const missingTableCount = differences.filter(difference => (difference.category === "table.missing")).length;
@@ -309,7 +326,7 @@ const formatMarkdownRow = (
 ): string => {
     const label = labels[difference.category];
     const { left, right } = toDisplayValues(difference, direction);
-    const tableCell = (difference.tableName !== "") ? `\`${difference.tableName}\`` : "—";
+    const tableCell = (difference.tableName !== "") ? `\`${toTableLabel(difference)}\`` : "—";
     const targetCell = (difference.targetName !== "") ? `\`${difference.targetName}\`` : "—";
 
     return `| ${tableCell} | ${label} | ${targetCell} | ${toMarkdownCell(left)} | ${toMarkdownCell(right)} |`;

@@ -849,10 +849,21 @@ describe('buildMigrationDdl (DDL templates)', () => {
 
         expect(result.statements.map(statement => statement.kind)).toEqual(['tableTemplate', 'tableTemplate', 'tableTemplate']);
         expect(result.statements.map(statement => statement.sql)).toEqual([
-            'SET @a = 1;', 'ANALYZE TABLE `user`;', 'ANALYZE TABLE `item`;'
+            'SET @a = 1;', 'ANALYZE TABLE `user`;', 'ANALYZE TABLE `item`'
         ]);
         expect(result.unsupportedCount).toBe(0);
         expect(result.destructiveCount).toBe(0);
+    });
+
+    test('a query ending with a line comment is emitted as written', () => {
+        const added = template({
+            prologue: '',
+            tables: [{ schemaName: '', tableName: 'user', query: 'ANALYZE TABLE `user`; -- refresh stats' }]
+        });
+
+        const result = buildWithTemplates([added], []);
+
+        expect(result.statements.map(statement => statement.sql)).toEqual(['ANALYZE TABLE `user`; -- refresh stats']);
     });
 
     test('an added template whose prologue is empty emits only the table queries', () => {
@@ -920,6 +931,29 @@ describe('buildMigrationDdl (DDL templates)', () => {
         sql.split('\n').forEach(line => { expect(line.startsWith('-- ')).toBe(true); });
     });
 
+    test('a line break in the template name does not leave the unsupported comment', () => {
+        const name = 'audit\nDROP TABLE x;';
+        const expectedTemplate = template({
+            name, tables: [{ schemaName: '', tableName: 'user', query: 'OPTIMIZE TABLE `user`;' }]
+        });
+
+        const result = buildWithTemplates([expectedTemplate], [template({ name })]);
+
+        expect(result.statements.map(statement => statement.kind)).toEqual(['unsupported']);
+        result.statements[0].sql.split('\n').forEach(line => { expect(line.startsWith('-- ')).toBe(true); });
+    });
+
+    test('a line break in a table name does not leave the comments of a removed template', () => {
+        const removed = template({
+            tables: [{ schemaName: '', tableName: 'user\nDROP TABLE x;', query: 'ANALYZE TABLE `user`;' }]
+        });
+
+        const result = buildWithTemplates([], [removed]);
+
+        expect(result.statements.map(statement => statement.kind)).toEqual(['unsupported']);
+        result.statements[0].sql.split('\n').forEach(line => { expect(line.startsWith('-- ')).toBe(true); });
+    });
+
     test('a changed prologue is unsupported', () => {
         const result = buildWithTemplates([template({ prologue: 'SET @a = 2;' })], [template()]);
 
@@ -978,7 +1012,7 @@ describe('buildMigrationDdl (tables missing from actual — generated from the d
         databaseType: DatabaseType, design: ErdDocument, actualDocument: ErdDocument,
         overrides: { withIndex?: boolean, withForeignKey?: boolean, withComment?: boolean } = {}
     ) => {
-        const templates = DesignSnapshot.toTemplateSnapshots(design, COMPARE_SCOPE).templates;
+        const templates = DesignSnapshot.toTemplateSnapshots(design, COMPARE_SCOPE, 'residentSchema').templates;
         return MigrationDdlBuilder.build({
             expected: DesignSnapshot.toSchemaSnapshot(design, COMPARE_SCOPE), erdDocument: design,
             actual: DesignSnapshot.toSchemaSnapshot(actualDocument, COMPARE_SCOPE),
@@ -1008,6 +1042,17 @@ describe('buildMigrationDdl (tables missing from actual — generated from the d
         expect(result.statements[3].sql).toContain('ALTER TABLE app.orders\n    ADD FOREIGN KEY (users_id)');
         expect(result.unsupportedCount).toBe(0);
         expect(result.destructiveCount).toBe(0);
+    });
+
+    test('PostgreSQL: missing tables without an assigned schema are qualified with the default schema', () => {
+        const design = buildDocument('postgres', ['users', 'orders'], { withSchema: false });
+        const actualDocument = buildDocument('postgres', ['users'], { withSchema: false });
+
+        const result = buildFromDocuments('postgres', design, actualDocument);
+
+        const sqls = result.statements.map(statement => statement.sql);
+        expect(sqls.some(sql => sql.startsWith('CREATE TABLE public.orders ('))).toBe(true);
+        expect(sqls).toContain('CREATE INDEX idx_orders_users ON public.orders (users_id);');
     });
 
     test('a foreign key from an existing table to a new parent is added after the parent is created', () => {
@@ -1067,7 +1112,7 @@ describe('buildMigrationDdl (tables missing from actual — generated from the d
             actual: DesignSnapshot.toSchemaSnapshot(actualDocument, COMPARE_SCOPE),
             databaseType: 'mysql', destructivePolicy: 'commentOut',
             withComment: true, withIndex: true, withForeignKey: true,
-            templates: { sourceType: 'database', expected: DesignSnapshot.toTemplateSnapshots(design, COMPARE_SCOPE).templates }
+            templates: { sourceType: 'database', expected: DesignSnapshot.toTemplateSnapshots(design, COMPARE_SCOPE, 'residentSchema').templates }
         });
     };
 

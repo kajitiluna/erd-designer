@@ -220,6 +220,24 @@ describe('create-ddl table templates', () => {
         expect(ddl).toContain("/* invalid pattern in template 'broken-col': ");
     });
 
+    test('a comment delimiter inside the pattern error does not close the warning early', () => {
+        const ddl = buildTemplateDdl([{ name: 'broken', tableNamePattern: '(.*', tableQuery: 'Q ${table};' }]);
+
+        const warningLine = ddl.split('\n').find(line => line.startsWith('/* invalid pattern')) ?? '';
+
+        expect(warningLine.length).toBeGreaterThan(0);
+        expect(warningLine.indexOf('*/')).toBe(warningLine.length - 2);
+    });
+
+    test('a line break in the template name does not leave the name comment', () => {
+        const ddl = buildTemplateDdl([{
+            name: 'audit\nDROP TABLE users;', tableNamePattern: '^plain$', tableQuery: 'Q;'
+        }]);
+
+        expect(ddl).toContain('-- audit DROP TABLE users;');
+        expect(ddl.split('\n')).not.toContain('DROP TABLE users;');
+    });
+
     test('withTableTemplate=false suppresses the section', () => {
         const ddl = buildTemplateDdl([{ name: 'off', tableQuery: 'Q ${table};' }], false);
 
