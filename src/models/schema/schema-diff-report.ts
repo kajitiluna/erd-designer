@@ -110,7 +110,11 @@ const DESIGN_TO_DATABASE_LABELS: CategoryLabels = {
     "index.missing": "Missing index", "index.unexpected": "Index not in the design",
     "index.columns": "Index columns mismatch", "index.type": "Index type mismatch",
     "foreignKey.missing": "Missing foreign key", "foreignKey.unexpected": "Foreign key not in the design",
-    "foreignKey.reference": "Foreign key reference mismatch"
+    "foreignKey.reference": "Foreign key reference mismatch",
+    "template.missing": "Missing DDL template", "template.unexpected": "DDL template not in the design",
+    "template.prologue": "DDL template prologue mismatch",
+    "template.table.missing": "Missing DDL template query", "template.table.unexpected": "DDL template query not in the design",
+    "template.table.query": "DDL template query mismatch"
 } as const;
 
 const DESIGN_TO_REVISION_LABELS: CategoryLabels = {
@@ -127,13 +131,18 @@ const DESIGN_TO_REVISION_LABELS: CategoryLabels = {
     "index.missing": "Added index", "index.unexpected": "Removed index",
     "index.columns": "Index columns changed", "index.type": "Index type changed",
     "foreignKey.missing": "Added foreign key", "foreignKey.unexpected": "Removed foreign key",
-    "foreignKey.reference": "Foreign key reference changed"
+    "foreignKey.reference": "Foreign key reference changed",
+    "template.missing": "Added DDL template", "template.unexpected": "Removed DDL template",
+    "template.prologue": "DDL template prologue changed",
+    "template.table.missing": "Added DDL template query", "template.table.unexpected": "Removed DDL template query",
+    "template.table.query": "DDL template query changed"
 } as const;
 
 const formatTextBody = (
     differences: readonly SchemaDifference[], direction: SchemaDiffDirection, labels: CategoryLabels
 ): string => {
     const schemaDifferences = differences.filter(difference => isSchemaLevelCategory(difference.category));
+    const templateDifferences = differences.filter(difference => isTemplateLevelCategory(difference.category));
     const missingTables = differences.filter(difference => (difference.category === "table.missing"));
     const unexpectedTables = differences.filter(difference => (difference.category === "table.unexpected"));
     const changedTableGroups = groupChangedTableDifferences(differences);
@@ -141,6 +150,7 @@ const formatTextBody = (
     const sections = [
         ...schemaDifferences.map(difference => formatDifferenceLine(difference, direction, labels)),
         ...changedTableGroups.map(group => formatTableSection(group.tableName, group.differences, direction, labels)),
+        ...formatNamedTableSection("DDL templates", templateDifferences, direction, labels),
         ...formatNamedTableSection("Missing tables", missingTables, direction, labels),
         ...formatNamedTableSection("Tables not in the design", unexpectedTables, direction, labels)
     ];
@@ -151,10 +161,7 @@ const formatTextBody = (
 type DifferenceGroup = { tableName: string, differences: readonly SchemaDifference[] };
 
 const groupChangedTableDifferences = (differences: readonly SchemaDifference[]): readonly DifferenceGroup[] => {
-    const changedTableDifferences = differences.filter(difference =>
-        (isTableLevelCategory(difference.category) === false)
-        && (isSchemaLevelCategory(difference.category) === false)
-    );
+    const changedTableDifferences = differences.filter(difference => isChangedTableCategory(difference.category));
 
     const tableNames = Array.from(new Set(changedTableDifferences.map(difference => difference.tableName)));
     return tableNames.map(tableName => {
@@ -171,10 +178,31 @@ const isSchemaLevelCategory = (category: DifferenceCategory): boolean => {
     return (category === "schema.missing") || (category === "schema.unexpected");
 };
 
+// テンプレート全体(プロローグ含む)に対する差分は tableName を持たないため、テーブル別のグループには入れない。
+const isTemplateLevelCategory = (category: DifferenceCategory): boolean => {
+    return (category === "template.missing") || (category === "template.unexpected")
+        || (category === "template.prologue");
+};
+
+const isChangedTableCategory = (category: DifferenceCategory): boolean => {
+    return (isTableLevelCategory(category) === false) && (isSchemaLevelCategory(category) === false)
+        && (isTemplateLevelCategory(category) === false);
+};
+
+// テーブルの追加・削除に伴うテンプレート差分は table.missing/unexpected と二重計上になるため、サマリの changed 集計からは除く。
+const isSummaryChangedTableCategory = (category: DifferenceCategory): boolean => {
+    return isChangedTableCategory(category) && (isTemplateTableCategory(category) === false);
+};
+
+const isTemplateTableCategory = (category: DifferenceCategory): boolean => {
+    return (category === "template.table.missing") || (category === "template.table.unexpected")
+        || (category === "template.table.query");
+};
+
 const formatTableSection = (
     tableName: string, differences: readonly SchemaDifference[], direction: SchemaDiffDirection, labels: CategoryLabels
 ): string => {
-    const lines = differences.map(difference => `  ${formatDifferenceLine(difference, direction, labels)}`);
+    const lines = differences.map(difference => indentLines(formatDifferenceLine(difference, direction, labels)));
     return `${quoteTextValue(tableName)}\n${lines.join("\n")}`;
 };
 
@@ -185,8 +213,14 @@ const formatNamedTableSection = (
         return [];
     }
 
-    const lines = differences.map(difference => `  ${formatDifferenceLine(difference, direction, labels)}`);
+    const lines = differences.map(difference => indentLines(formatDifferenceLine(difference, direction, labels)));
     return [`${title}\n${lines.join("\n")}`];
+};
+
+// 複数行の値(SQL)の2行目以降も、1行目と同じ桁に揃えて表の見出しの下に収める。
+const indentLines = (text: string): string => {
+    const lines = text.split("\n");
+    return lines.map(line => `  ${line}`).join("\n");
 };
 
 const formatDifferenceLine = (
@@ -225,11 +259,12 @@ const quoteTextValue = (value: string): string => {
 
 const formatTextSummary = (differences: readonly SchemaDifference[], direction: SchemaDiffDirection): string => {
     const changedTableCount = new Set(
-        differences.filter(difference =>
-            (isTableLevelCategory(difference.category) === false)
-            && (isSchemaLevelCategory(difference.category) === false)
-        ).map(difference => difference.tableName)
+        differences.filter(difference => isSummaryChangedTableCategory(difference.category))
+            .map(difference => difference.tableName)
     ).size;
+    const templateCount = differences.filter(difference => {
+        return isTemplateLevelCategory(difference.category) || isTemplateTableCategory(difference.category);
+    }).length;
 
     const unexpectedTableCount = differences.filter(difference => (difference.category === "table.unexpected")).length;
     const missingTableCount = differences.filter(difference => (difference.category === "table.missing")).length;
@@ -239,6 +274,7 @@ const formatTextSummary = (differences: readonly SchemaDifference[], direction: 
 
     const parts = [
         (changedTableCount > 0) ? `${changedTableCount} table(s) changed` : null,
+        (templateCount > 0) ? `${templateCount} DDL template difference(s)` : null,
         (missingTableCount > 0) ? `${missingTableCount} ${missingLabel}(s)` : null,
         (unexpectedTableCount > 0) ? `${unexpectedTableCount} ${unexpectedLabel}(s)` : null
     ].filter(part => (part != null));
@@ -290,9 +326,20 @@ const toMarkdownCell = (value: DifferenceValue): string => {
     return formatMarkdownValue(value.text);
 };
 
+// 複数行の値は行ごとにコードスパンへ分け、<br> で連結する(表のセル内では改行できないため)。
+const formatMarkdownValue = (value: string): string => {
+    const lines = value.split(/\r?\n/);
+    const spans = lines.map(line => formatMarkdownLine(line));
+    return spans.join("<br>");
+};
+
 // Markdown 表のセル区切りを壊さないため | は実体参照へ置き換える。
 // 値自体がバッククォートを含む場合はコードスパンの区切りを二重化し、両端に空白を入れて閉じ位置を確定させる。
-const formatMarkdownValue = (value: string): string => {
+const formatMarkdownLine = (value: string): string => {
+    if (value === "") {
+        return "";
+    }
+
     const escaped = value.replaceAll("|", "&#124;");
     if (escaped.includes("`") === false) {
         return `\`${escaped}\``;

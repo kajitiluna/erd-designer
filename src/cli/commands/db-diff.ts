@@ -11,7 +11,7 @@ import DesignSnapshot from "~/models/schema/design-snapshot";
 import SchemaComparison from "~/models/schema/schema-comparison";
 import { SchemaDiffFormat, SchemaDiffReportContext } from "~/models/schema/schema-difference";
 import SchemaDiffReport from "~/models/schema/schema-diff-report";
-import { SchemaCompareScope } from "~/models/schema/schema-snapshot";
+import { SchemaCompareScope, SchemaWarning } from "~/models/schema/schema-snapshot";
 
 const usage = `\
 erd-cli db-diff --file <path.erd> [options]
@@ -23,6 +23,7 @@ erd-cli db-diff --file <path.erd> [options]
   --no-foreign-key               Skip foreign key comparison.
   --no-comment                   Skip table/column comment comparison.
   --no-schema                    Compare by table name only, ignoring schema qualification.
+  --no-template                  Do not warn that DDL templates are not compared with the database.
   --format text|json|markdown    Output format. Defaults to text.
   --connect-timeout <seconds>    Connection timeout. Defaults to 10 seconds.
   --query-timeout <seconds>      Query timeout. Defaults to 30 seconds.
@@ -61,7 +62,9 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
         const filteredDesignSnapshot = input.filter.filterTables(designSnapshot);
         const filteredDatabaseSnapshot = input.filter.filterTables(fetchResult.snapshot);
 
-        const diff = SchemaComparison.compare(filteredDesignSnapshot, filteredDatabaseSnapshot, input.scope);
+        const comparedDiff = SchemaComparison.compare(filteredDesignSnapshot, filteredDatabaseSnapshot, input.scope);
+        const templateWarnings = toTemplateUnverifiedWarnings(input);
+        const diff = { ...comparedDiff, warnings: [...comparedDiff.warnings, ...templateWarnings] };
         const context: SchemaDiffReportContext = {
             direction: "designToDatabase",
             databaseType: input.databaseType,
@@ -82,6 +85,21 @@ const initializeExecute = (fetchSnapshot: DatabaseSnapshotFetcher) => {
     };
 };
 
+// DB には DDL テンプレートの展開結果を読み出す手段が無く比較できない。差分ではないため、警告だけを 1 件出す。
+const toTemplateUnverifiedWarnings = (input: DbDiffInput): SchemaWarning[] => {
+    const templateScope: SchemaCompareScope = { ...input.scope, withTableTemplate: input.withTemplateNotice };
+    const templateResult = DesignSnapshot.toTemplateSnapshots(input.erdDocument, templateScope);
+    const templates = input.filter.filterTemplates(templateResult.templates);
+    if (templates.length === 0) {
+        return [];
+    }
+
+    return [{
+        category: "template.unverified", schemaName: "", tableName: "",
+        message: `DDL templates are not compared with the database (${templates.length} template(s) skipped).`
+    }];
+};
+
 type DbDiffInput = {
     fileOption: string;
     connectionUrl: string;
@@ -90,6 +108,8 @@ type DbDiffInput = {
     erdDocument: ErdDocument;
     databaseType: DatabaseType;
     scope: SchemaCompareScope;
+    /** --no-template が無いとき true。 */
+    withTemplateNotice: boolean;
     timeouts: ConnectionTimeouts;
 };
 
@@ -115,6 +135,7 @@ const toInput = (options: CommandOptions): DbDiffInputResult => {
         console.error(formatResult.message);
         return { resultType: "error" };
     }
+
     const filterResult = TableFilter.create(options.listValues("--ignore-table"));
     if (filterResult.resultType === "invalid") {
         console.error(filterResult.message);
@@ -132,9 +153,9 @@ const toInput = (options: CommandOptions): DbDiffInputResult => {
         console.error(loadResult.message);
         return { resultType: "error" };
     }
+
     const erdDocument = loadResult.erdDocument;
     const databaseType = erdDocument.getDatabase().databaseType;
-
     if (DbDriver.supports(databaseType) === false) {
         console.error(`Error: Unsupported database type for db-diff: ${databaseType}`);
         return { resultType: "error" };
@@ -144,11 +165,13 @@ const toInput = (options: CommandOptions): DbDiffInputResult => {
         options, "designToDatabase", erdDocument.erdSettingModel.exportDdlSetting.commentStyle
     );
 
+    const withTemplateNotice = (options.hasFlag("--no-template") === false);
+
     return {
         resultType: "ready",
         input: {
             fileOption, connectionUrl, format: formatResult.format, filter: filterResult.filter,
-            erdDocument, databaseType, scope, timeouts: timeoutsResult.timeouts
+            erdDocument, databaseType, scope, withTemplateNotice, timeouts: timeoutsResult.timeouts
         }
     };
 };

@@ -5,7 +5,7 @@ import { SqlConnection, SqlQueryRow } from '~/cli/introspect/sql-connection';
 import { SchemaCompareScope } from '~/models/schema/schema-snapshot';
 
 const FULL_SCOPE: SchemaCompareScope = {
-    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: false,
+    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: false, withTableTemplate: false,
     commentStyle: 'with_description'
 };
 

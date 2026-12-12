@@ -247,3 +247,54 @@ describe('formatSchemaDiff (warnings go to stderr, not stdout)', () => {
         expect(stdout).not.toContain('warn:');
     });
 });
+
+describe('formatSchemaDiff (multi-line values)', () => {
+    const differences: SchemaDifference[] = [
+        {
+            category: 'template.table.query', schemaName: '', tableName: 'user', targetName: 'audit',
+            expected: { state: 'value', text: 'A;\nB | C;' }, actual: { state: 'value', text: 'A;' }
+        },
+        {
+            category: 'template.prologue', schemaName: '', tableName: '', targetName: 'audit',
+            expected: { state: 'blank' }, actual: { state: 'value', text: 'P;\nQ;' }
+        }
+    ];
+
+    test('text aligns continuation lines with the heading column', () => {
+        const { stdout } = SchemaDiffReport.format(diffOf(differences), ERD_DIFF_CONTEXT, 'text');
+
+        expect(stdout).toContain('`user`\n  DDL template query changed: `audit`, before=`A;`, after=`A;\n  B | C;`');
+        expect(stdout).toContain('DDL templates\n  DDL template prologue changed: `audit`, before=`P;\n  Q;`, after=(empty)');
+        expect(stdout).toContain('2 differences (2 DDL template difference(s))');
+    });
+
+    test('template queries caused by added or removed tables are not counted as changed tables', () => {
+        const tableDifferences: SchemaDifference[] = [
+            {
+                category: 'table.missing', schemaName: '', tableName: 'user', targetName: '',
+                expected: { state: 'present' }, actual: { state: 'absent' }
+            },
+            {
+                category: 'template.table.missing', schemaName: '', tableName: 'user', targetName: 'audit',
+                expected: { state: 'value', text: 'A;' }, actual: { state: 'absent' }
+            }
+        ];
+
+        const { stdout } = SchemaDiffReport.format(diffOf(tableDifferences), ERD_DIFF_CONTEXT, 'text');
+
+        expect(stdout).not.toContain('table(s) changed');
+        expect(stdout).toContain('2 differences (1 DDL template difference(s), 1 added table(s))');
+    });
+
+    test('markdown joins lines with <br> and escapes pipes', () => {
+        const { stdout } = SchemaDiffReport.format(diffOf(differences), ERD_DIFF_CONTEXT, 'markdown');
+
+        expect(stdout).toContain('| `user` | DDL template query changed | `audit` | `A;` | `A;`<br>`B &#124; C;` |');
+    });
+
+    test('json passes differences through untouched', () => {
+        const { stdout } = SchemaDiffReport.format(diffOf(differences), ERD_DIFF_CONTEXT, 'json');
+
+        expect(JSON.parse(stdout).differences).toEqual(differences);
+    });
+});

@@ -18,6 +18,8 @@ export type SchemaCompareScope = {
     withSchema: boolean;
     /** 論理名比較。実DBは論理名を持たないため db-diff では false に固定する。 */
     withLogicalName: boolean;
+    /** Compare DDL template expansions. Always false for db-diff because a live database has no expansion to read. */
+    withTableTemplate: boolean;
     /**
      * ExportDdlSetting.commentStyle と同じ値。commentStyle="logical_name" のとき comment は論理名そのものであり、
      * logicalName 差分との二重報告抑止の判定に使う(schema-comparison.ts の compareColumnPair 参照)。
@@ -31,6 +33,20 @@ export type SchemaSnapshot = {
     tables: TableSnapshot[];
     /** スナップショット構築時に表現しきれなかった事実。差分ではないため終了コードに影響しない。 */
     warnings: SchemaWarning[];
+};
+
+/** Expanded result of one DDL template; `tables` holds the resolved query per matched table. */
+export type TemplateSnapshot = {
+    templateId: string;
+    name: string;
+    prologue: string;
+    tables: TemplateTableSnapshot[];
+};
+
+export type TemplateTableSnapshot = {
+    schemaName: string;
+    tableName: string;
+    query: string;
 };
 
 export type TableSnapshot = {
@@ -87,7 +103,7 @@ export type ForeignKeySnapshot = {
 type SchemaWarningCategory =
     "column.order" | "name.caseFolded" | "type.unresolved"
     | "index.unsupported" | "struct.skipped" | "enumValues.ignored" | "zeroFill.ignored"
-    | "databaseType.mismatch";
+    | "databaseType.mismatch" | "template.invalidPattern" | "template.unverified";
 
 export type SchemaWarning = {
     category: SchemaWarningCategory;

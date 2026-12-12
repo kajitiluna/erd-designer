@@ -18,6 +18,8 @@ import TableModel from '~/models/database/TableModel';
 import ErdDocument from '~/models/ErdDocument';
 import { SchemaSnapshot } from '~/models/schema/schema-snapshot';
 import TableViewModel from '~/models/TableViewModel';
+import ErdSettingModel from '~/models/ErdSettingModel';
+import TableDdlTemplateModel from '~/models/TableDdlTemplateModel';
 
 let workDirectory: string;
 let logLines: string[];
@@ -66,7 +68,10 @@ const findColumnType = (databaseType: DatabaseType, name: string) => {
     return columnType;
 };
 
-const buildDocument = (databaseType: DatabaseType, columnNames: string[]): ErdDocument => {
+const buildDocument = (
+    databaseType: DatabaseType, columnNames: string[], templates: TableDdlTemplateModel[] = [],
+    tableName: string = 'user'
+): ErdDocument => {
     const integerTypeName = (databaseType === 'postgres') || (databaseType === 'sqlite') ? 'integer' : 'int';
     const shares = columnNames.map(name => new ColumnShareModel({
         columnShareModelId: `share-${name}`, physicalName: name, logicalName: name,
@@ -76,7 +81,7 @@ const buildDocument = (databaseType: DatabaseType, columnNames: string[]): ErdDo
         columnModelId: `col-${name}`, columnShareModelId: `share-${name}`, primaryKey: (index === 0), notNull: (index === 0)
     }));
     const tableModel = new TableModel({
-        tableModelId: 'table-user', physicalName: 'user',
+        tableModelId: `table-${tableName}`, physicalName: tableName,
         columnEntries: columnNames.map(name => {
             return { modelType: 'single', columnModelId: `col-${name}` };
         }) as ColumnEntry[]
@@ -84,7 +89,9 @@ const buildDocument = (databaseType: DatabaseType, columnNames: string[]): ErdDo
     const tableView = new TableViewModel({ tableModel, corner: { top: 0, left: 0 }, headerColor: TEST_COLORS });
 
     return ErdDocument.create({
-        documentName: 'migrate-ddl-command', databaseSettingModel: DatabaseSettingModel.create(databaseType),
+        documentName: 'migrate-ddl-command',
+        erdSettingModel: ErdSettingModel.create('migrate-ddl-command').update({ tableDdlTemplates: templates }),
+        databaseSettingModel: DatabaseSettingModel.create(databaseType),
         schemaConfig: DbSchemaConfig.create(),
         tableViewModels: [tableView], columnModels: columns, columnShareModels: shares
     });
@@ -162,6 +169,49 @@ describe('DdlMigration (--from mode)', () => {
 
         expect(result).toBe('ok');
         expect(logLines.join('\n')).toContain('No differences found.');
+    });
+});
+
+describe('DdlMigration (tables missing from the target)', () => {
+    test('--from emits CREATE TABLE for a table the target lacks, instead of an unsupported notice', async () => {
+        const basePath = writeDocument('base.erd', buildDocument('mysql', ['id'], [], 'legacy'));
+        const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id', 'email']));
+
+        const result = await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath]);
+
+        expect(result).toBe('ok');
+        const output = logLines.join('\n');
+        expect(output).toContain('CREATE TABLE `user` (');
+        expect(output).toContain('email INT');
+        expect(output).not.toContain('unsupported');
+        expect(output).not.toContain('export-ddl');
+    });
+
+    test('--from emits a template for a missing table after its CREATE TABLE', async () => {
+        const template = TableDdlTemplateModel.create({
+            name: 'audit', prologue: 'SET @a = 1;', tableQuery: 'ANALYZE TABLE ${table};'
+        });
+        const basePath = writeDocument('base.erd', buildDocument('mysql', ['id'], [], 'legacy'));
+        const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id'], [template]));
+
+        await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath]);
+
+        const output = logLines.join('\n');
+        expect(output.indexOf('CREATE TABLE `user` (')).toBeGreaterThan(-1);
+        expect(output.indexOf('SET @a = 1;')).toBeGreaterThan(output.indexOf('CREATE TABLE `user` ('));
+        expect(output.indexOf('ANALYZE TABLE `user`;')).toBeGreaterThan(output.indexOf('SET @a = 1;'));
+    });
+
+    test('database mode emits CREATE TABLE for a table the database lacks', async () => {
+        const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id']));
+        const emptySnapshot: SchemaSnapshot = { databaseType: 'mysql', schemaNames: [], warnings: [], tables: [] };
+        vi.spyOn(DbDriver, 'fetchSnapshot').mockResolvedValue({ resultType: 'fetched', snapshot: emptySnapshot });
+
+        const result = await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--dsn', 'mysql://user@host/db']);
+
+        expect(result).toBe('ok');
+        expect(logLines.join('\n')).toContain('CREATE TABLE `user` (');
+        expect(logLines.join('\n')).not.toContain('unsupported');
     });
 });
 
@@ -344,5 +394,106 @@ describe('DdlMigration (database mode)', () => {
 
         expect(result).toBe('error');
         expect(fetchDatabaseSnapshot).not.toHaveBeenCalled();
+    });
+});
+
+describe('DdlMigration (DDL templates)', () => {
+    const base = TableDdlTemplateModel.create({
+        name: 'audit', prologue: 'SET @a = 1;', tableQuery: 'ANALYZE TABLE ${table};'
+    });
+
+    const runFrom = async (current: TableDdlTemplateModel[], from: TableDdlTemplateModel[], extraArgs: string[] = []) => {
+        const basePath = writeDocument('base.erd', buildDocument('mysql', ['id'], from));
+        const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id'], current));
+        logLines.length = 0;
+        const result = await CommandRunner.execute(ddlMigration, ['--file', currentPath, '--from', basePath, ...extraArgs]);
+        return { result, output: logLines.join('\n') };
+    };
+
+    test('--from emits an added template as executable SQL, prologue first', async () => {
+        const { result, output } = await runFrom([base], []);
+
+        expect(result).toBe('ok');
+        expect(output).toContain('SET @a = 1;\n\nANALYZE TABLE `user`;');
+        expect(output).toContain('-- diff   : 2 statement(s)');
+    });
+
+    test('--from reports a changed query as unsupported with before/after SQL', async () => {
+        const changed = base.update({ tableQuery: 'OPTIMIZE TABLE ${table};' });
+
+        const { output } = await runFrom([changed], [base]);
+
+        expect(output).toContain('-- unsupported: DDL template "audit" changed the query');
+        expect(output).toContain('-- before:\n-- ANALYZE TABLE `user`;');
+        expect(output).toContain('-- after:\n-- OPTIMIZE TABLE `user`;');
+    });
+
+    test('--from reports a removed template as unsupported', async () => {
+        const { output } = await runFrom([], [base]);
+
+        expect(output).toContain('-- unsupported: DDL template "audit" was removed');
+    });
+
+    test('--no-template with --from emits nothing for templates', async () => {
+        const { output } = await runFrom([base], [], ['--no-template']);
+
+        expect(output).toContain('No differences found.');
+    });
+
+    test('--from with an invalid pattern prints a warning on stderr and keeps going', async () => {
+        const broken = TableDdlTemplateModel.create({ name: 'broken', tableNamePattern: '(', tableQuery: 'X;' });
+
+        const { result } = await runFrom([broken], []);
+
+        expect(result).toBe('ok');
+        expect(warnLines.some(line => line.includes('broken'))).toBe(true);
+    });
+
+    describe('with a database connection', () => {
+        const SNAPSHOT: SchemaSnapshot = {
+            databaseType: 'mysql', schemaNames: [], warnings: [],
+            tables: [{
+                schemaName: '', tableName: 'user', logicalName: '', comment: '',
+                columns: [{
+                    columnName: 'id', logicalName: '', typeExpression: 'INT', unsigned: false,
+                    notNull: true, defaultValue: '', autoIncrement: false, comment: ''
+                }],
+                primaryKeyColumnNames: ['id'], uniqueKeys: [], indexes: [], foreignKeys: []
+            }]
+        };
+
+        const runDsn = async (templates: TableDdlTemplateModel[], extraArgs: string[] = []) => {
+            const currentPath = writeDocument('current.erd', buildDocument('mysql', ['id'], templates));
+            const fetchSnapshot = vi.spyOn(DbDriver, 'fetchSnapshot').mockResolvedValue({ resultType: 'fetched', snapshot: SNAPSHOT });
+            const result = await CommandRunner.execute(
+                ddlMigration, ['--file', currentPath, '--dsn', 'mysql://user@host/db', ...extraArgs]
+            );
+            return { result, output: logLines.join('\n'), fetchSnapshot };
+        };
+
+        test('warns that templates were skipped, notes it in the header, and does not emit template SQL', async () => {
+            const { result, output, fetchSnapshot } = await runDsn([base]);
+
+            expect(result).toBe('ok');
+            expect(warnLines).toContain('warn: DDL templates are not compared with the database (1 template(s) skipped).');
+            expect(output).toContain('-- note   : DDL templates were not compared with the database.');
+            expect(output).not.toContain('ANALYZE TABLE');
+            const scope = fetchSnapshot.mock.calls[0][3];
+            expect(scope.withTableTemplate).toBe(false);
+        });
+
+        test('--no-template suppresses both the warning and the header note', async () => {
+            const { output } = await runDsn([base], ['--no-template']);
+
+            expect(warnLines.some(line => line.includes('templates'))).toBe(false);
+            expect(output).not.toContain('-- note   :');
+        });
+
+        test('no templates means no warning and no note', async () => {
+            const { output } = await runDsn([]);
+
+            expect(warnLines.some(line => line.includes('templates'))).toBe(false);
+            expect(output).not.toContain('-- note   :');
+        });
     });
 });

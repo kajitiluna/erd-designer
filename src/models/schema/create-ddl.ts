@@ -14,6 +14,7 @@ import { initDdlComment } from "~/models/schema/ddl-comment";
 import { DdlCommentStyle } from "~/models/ExportDdlSettingModel";
 import { buildStructTypeExpression } from "~/models/struct-type-expression";
 import TableDdlTemplateModel, { PatternCompilation } from "~/models/TableDdlTemplateModel";
+import RelationViewModel from "~/models/RelationViewModel";
 import TableViewModel from "~/models/TableViewModel";
 
 type DdlOption = {
@@ -33,6 +34,95 @@ export const createDdl = (erdDocument: ErdDocument, option: DdlOption) => {
 
     return ddlCreator.create(erdDocument, option);
 };
+
+/** Table of a DDL template expansion; `query` has placeholders resolved and no trailing newline. */
+export type TemplateExpandedTable = {
+    schemaName: string,
+    tableName: string,
+    query: string
+};
+
+/** Result of expanding one enabled DDL template. Templates matching no table are not reported. */
+export type TemplateExpansion = {
+    templateId: string,
+    name: string,
+    status: "invalidPattern",
+    message: string
+} | {
+    templateId: string,
+    name: string,
+    status: "expanded",
+    prologue: string,
+    tables: TemplateExpandedTable[]
+};
+
+export type DdlTemplateExpander = {
+    expand: (erdDocument: ErdDocument) => readonly TemplateExpansion[]
+};
+
+const expandDdlTemplates = (erdDocument: ErdDocument): readonly TemplateExpansion[] => {
+    const database: Database = erdDocument.getDatabase();
+    const ddlCreator = exportConfigs[database.databaseType];
+
+    return ddlCreator.expandTableTemplates(erdDocument);
+};
+
+export const DdlTemplateExpander: DdlTemplateExpander = { expand: expandDdlTemplates } as const;
+
+/** Identifies a table by the same (schemaName, tableName) pair that SchemaSnapshot uses. */
+type DdlTableKey = {
+    schemaName: string,
+    tableName: string
+};
+
+/** Statements that create one table, split so that a caller can order them across tables. */
+type DdlTableStatements = {
+    schemaName: string,
+    tableName: string,
+    /** CREATE TABLE statement. Dialects that embed comments in the table definition keep them here. */
+    createTable: string,
+    indexes: readonly string[],
+    /** Foreign keys whose child is this table. The parent may be any table. */
+    foreignKeys: readonly string[],
+    /** Comment statements that cannot be embedded in CREATE TABLE. */
+    comments: readonly string[]
+};
+
+type DdlTableCreatorOption = {
+    withIndex: boolean,
+    withForeignKey: boolean,
+    withComment: boolean
+};
+
+export type DdlTableCreator = {
+    /**
+     * Creates executable statements for the given tables only, in document order.
+     * Always schema-qualified and never expands DDL templates; comment style comes from the document's export setting.
+     */
+    create: (
+        erdDocument: ErdDocument, tables: readonly DdlTableKey[], option: DdlTableCreatorOption
+    ) => readonly DdlTableStatements[],
+    /** Creates `CREATE SCHEMA` statements with the dialect's identifier escaping. Empty when the dialect has no schema. */
+    createSchemas: (erdDocument: ErdDocument, schemaNames: readonly string[]) => readonly string[]
+};
+
+const createTableStatements = (
+    erdDocument: ErdDocument, tables: readonly DdlTableKey[], option: DdlTableCreatorOption
+): readonly DdlTableStatements[] => {
+    const ddlCreator = exportConfigs[erdDocument.getDatabase().databaseType];
+
+    return ddlCreator.createTableStatements(erdDocument, tables, option);
+};
+
+const createSchemaStatements = (erdDocument: ErdDocument, schemaNames: readonly string[]): readonly string[] => {
+    const ddlCreator = exportConfigs[erdDocument.getDatabase().databaseType];
+
+    return ddlCreator.createSchemaStatements(erdDocument, schemaNames);
+};
+
+export const DdlTableCreator: DdlTableCreator = {
+    create: createTableStatements, createSchemas: createSchemaStatements
+} as const;
 
 type OverrideName = {
     physicalName: string;
@@ -68,7 +158,9 @@ type DatabaseDdlCreatorArgs = {
     foreignKeyQuery?: (args: ForeignKeyQueryArgs) => string,
     primaryKeyQuery?: (columns: string[]) => string,
     supportsUniqueKey?: boolean,
-    commentQuery: (erdDocument: ErdDocument, option: DdlOption, escape: (value: string) => string) => string[],
+    commentQuery: (
+        erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption, escape: (value: string) => string
+    ) => string[],
     autoIncrementKeyword: string,
     reservedWords: string[],
     escapeString: (value: string) => string,
@@ -94,7 +186,7 @@ class DatabaseDdlCreator {
     private readonly foreignKeyQuery: (args: ForeignKeyQueryArgs) => string;
 
     private readonly commentQuery: (
-        erdDocument: ErdDocument, option: DdlOption, escape: (value: string) => string
+        erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption, escape: (value: string) => string
     ) => string[];
 
     private readonly reservedWords: Set<string>;
@@ -147,9 +239,75 @@ class DatabaseDdlCreator {
         }
 
         const schemaModels = erdDocument.schemaConfig.getSchemas();
-        const queries = schemaModels.map(schema => `CREATE SCHEMA ${this.escape(schema.schemaName)};`);
+        const schemaNames = schemaModels.map(schema => schema.schemaName);
+        const queries = this.createSchemaStatements(erdDocument, schemaNames);
 
         return (queries.length > 0) ? ["/* create schemas. */", ...queries, "\n"] : [];
+    }
+
+    public createSchemaStatements(erdDocument: ErdDocument, schemaNames: readonly string[]): string[] {
+        const database = erdDocument.getDatabase();
+        if (database.supportsSchema === false) {
+            return [];
+        }
+
+        return schemaNames.map(schemaName => `CREATE SCHEMA ${this.escape(schemaName)};`);
+    }
+
+    public createTableStatements(
+        erdDocument: ErdDocument, tables: readonly { schemaName: string, tableName: string }[],
+        tableOption: { withIndex: boolean, withForeignKey: boolean, withComment: boolean }
+    ) {
+        const { exportDdlSetting } = erdDocument.erdSettingModel;
+        // migrate-ddl は常にスキーマ修飾し、DDL テンプレートは別経路で扱う。
+        const option: DdlOption = {
+            withTable: true, withSchema: true, withTableTemplate: false, ...tableOption,
+            commentStyle: exportDdlSetting.commentStyle, commentSeparator: exportDdlSetting.commentSeparator
+        };
+
+        const targetKeys = new Set(tables.map(table => toDdlTableKey(table.schemaName, table.tableName)));
+        const targetViewModels = erdDocument.getTableViewModels()
+            .filter(tableViewModel => targetKeys.has(this.toTableKey(erdDocument, tableViewModel.tableModel)));
+
+        return targetViewModels.map(tableViewModel => {
+            return this.createStatementsForTable(erdDocument, tableViewModel, option);
+        });
+    }
+
+    // SchemaSnapshot のスキーマ名と一致させる: スキーマ未割り当てのテーブルは方言の既定スキーマ扱いになる。
+    private toTableKey(erdDocument: ErdDocument, tableModel: TableModel): string {
+        return toDdlTableKey(this.toSchemaName(erdDocument, tableModel), tableModel.physicalName);
+    }
+
+    private toSchemaName(erdDocument: ErdDocument, tableModel: TableModel): string {
+        const database = erdDocument.getDatabase();
+        if (database.supportsSchema === false) {
+            return "";
+        }
+
+        const schemaModel = erdDocument.findSchema(tableModel.schemaId);
+        return (schemaModel != null) ? schemaModel.schemaName : database.defaultSchemaName;
+    }
+
+    private createStatementsForTable(erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption) {
+        const tableModel: TableModel = tableViewModel.tableModel;
+
+        const createTable = this.createTableStatement(erdDocument, tableViewModel, option);
+        const indexes = (option.withIndex === true) ? this.createIndexStatements(erdDocument, tableViewModel) : [];
+        const foreignKeys = (option.withForeignKey === true)
+            ? this.createForeignKeyStatementsOfChild(erdDocument, tableModel) : [];
+        const comments = this.createCommentStatements(erdDocument, tableViewModel, option);
+
+        return {
+            schemaName: this.toSchemaName(erdDocument, tableModel), tableName: tableModel.physicalName,
+            createTable, indexes, foreignKeys, comments
+        };
+    }
+
+    private createForeignKeyStatementsOfChild(erdDocument: ErdDocument, tableModel: TableModel): string[] {
+        return erdDocument.getRelationViewModels()
+            .filter(relationViewModel => (relationViewModel.relationModel.childTableModelId === tableModel.tableModelId))
+            .map(relationViewModel => this.createForeignKeyStatement(erdDocument, relationViewModel).trimEnd());
     }
 
     createTableDdl(erdDocument: ErdDocument, option: DdlOption): string[] {
@@ -159,15 +317,19 @@ class DatabaseDdlCreator {
 
         const tableViewModels = erdDocument.getTableViewModels();
         const queries = tableViewModels.map(tableViewModel => {
-            const tableModel: TableModel = tableViewModel.tableModel;
-
-            const columnQueries = this.initTableDefinitionQuery(erdDocument, tableViewModel, option)
-            const schemaModel = erdDocument.findSchema(tableModel.schemaId);
-
-            return `${this.tableQuery(tableModel, schemaModel, columnQueries, option)};\n`;
+            return `${this.createTableStatement(erdDocument, tableViewModel, option)}\n`;
         });
 
         return (queries.length > 0) ? ["/* create tables. */", ...queries, ""] : [];
+    }
+
+    private createTableStatement(erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption): string {
+        const tableModel: TableModel = tableViewModel.tableModel;
+
+        const columnQueries = this.initTableDefinitionQuery(erdDocument, tableViewModel, option)
+        const schemaModel = erdDocument.findSchema(tableModel.schemaId);
+
+        return `${this.tableQuery(tableModel, schemaModel, columnQueries, option)};`;
     }
 
     private tableQuery(
@@ -371,37 +533,39 @@ class DatabaseDdlCreator {
         }
 
         const tableViewModels = erdDocument.getTableViewModels();
-        const queries = tableViewModels.flatMap(tableViewModel => {
-            const tableModel: TableModel = tableViewModel.tableModel;
-            const schemaModel = erdDocument.findSchema(tableModel.schemaId);
-
-            return tableModel.tableIndexModels.map(indexModel => {
-                const columnQueries = indexModel.indexColumnModels.map(indexColumn => {
-                    // INDEX は simple カラムに限定されるため、構造上 struct が混入することはない
-                    const columnModel = erdDocument.findColumnModel(indexColumn.columnModelId) as SimpleColumnModel;
-                    const columnShareModel = erdDocument.findColumnShareModel(columnModel.columnShareModelId) as ColumnShareModel;
-
-                    const overrideName = overrideColumnName(columnModel, columnShareModel);
-                    const columnName = this.escape(overrideName.physicalName);
-                    const sortQuery = indexColumn.querySort();
-
-                    return columnName + (sortQuery ? ` ${sortQuery}` : "");
-                });
-
-                const indexOptionValues = [indexModel.indexOption, (indexModel.clustered ? "CLUSTERED" : "")]
-                    .filter(value => (value !== ""));
-
-                const indexOption = (indexOptionValues.length > 0) ? `${indexOptionValues.join(" ")} ` : ""
-                const indexTypeQuery = indexModel.indexType ? ` USING ${indexModel.indexType}` : "";
-                const indexName = this.escape(indexModel.physicalName);
-                const tableName = ((schemaModel != null) ? `${this.escape(schemaModel.schemaName)}.` : "")
-                    + this.escape(tableModel.physicalName);
-
-                return this.indexQuery({ indexOption, indexName, tableName, indexTypeQuery, columnQueries });
-            });
-        });
+        const queries = tableViewModels.flatMap(tableViewModel => this.createIndexStatements(erdDocument, tableViewModel));
 
         return (queries.length > 0) ? ["/* create indexes. */", ...queries, ""] : [];
+    }
+
+    private createIndexStatements(erdDocument: ErdDocument, tableViewModel: TableViewModel): string[] {
+        const tableModel: TableModel = tableViewModel.tableModel;
+        const schemaModel = erdDocument.findSchema(tableModel.schemaId);
+
+        return tableModel.tableIndexModels.map(indexModel => {
+            const columnQueries = indexModel.indexColumnModels.map(indexColumn => {
+                // INDEX は simple カラムに限定されるため、構造上 struct が混入することはない
+                const columnModel = erdDocument.findColumnModel(indexColumn.columnModelId) as SimpleColumnModel;
+                const columnShareModel = erdDocument.findColumnShareModel(columnModel.columnShareModelId) as ColumnShareModel;
+
+                const overrideName = overrideColumnName(columnModel, columnShareModel);
+                const columnName = this.escape(overrideName.physicalName);
+                const sortQuery = indexColumn.querySort();
+
+                return columnName + (sortQuery ? ` ${sortQuery}` : "");
+            });
+
+            const indexOptionValues = [indexModel.indexOption, (indexModel.clustered ? "CLUSTERED" : "")]
+                .filter(value => (value !== ""));
+
+            const indexOption = (indexOptionValues.length > 0) ? `${indexOptionValues.join(" ")} ` : ""
+            const indexTypeQuery = indexModel.indexType ? ` USING ${indexModel.indexType}` : "";
+            const indexName = this.escape(indexModel.physicalName);
+            const tableName = ((schemaModel != null) ? `${this.escape(schemaModel.schemaName)}.` : "")
+                + this.escape(tableModel.physicalName);
+
+            return this.indexQuery({ indexOption, indexName, tableName, indexTypeQuery, columnQueries });
+        });
     }
 
     createForeignKeyDdl(erdDocument: ErdDocument, option: DdlOption) {
@@ -410,51 +574,53 @@ class DatabaseDdlCreator {
         }
 
         const relationViewModels = erdDocument.getRelationViewModels();
-        const queries = relationViewModels.map(relationViewModel => {
-            const relationModel: RelationModel = relationViewModel.relationModel;
-
-            const childTableViewModel = erdDocument.findTableViewModel(relationModel.childTableModelId) as TableViewModel;
-            const childTableModel = childTableViewModel.tableModel;
-            const childSchema = erdDocument.findSchema(childTableModel.schemaId);
-
-            const parentTableViewModel = erdDocument.findTableViewModel(relationModel.parentTableModelId) as TableViewModel;
-            const parentTableModel = parentTableViewModel.tableModel;
-            const parentSchema = erdDocument.findSchema(parentTableModel.schemaId);
-
-            const pairColumnNames = relationModel.relationPairs.map(relationPair => {
-                // FK の親子カラムは PK 由来の simple カラムに限定される
-                const childColumnModel = erdDocument.findColumnModel(relationPair.childColumnModelId) as SimpleColumnModel;
-                const childColumnShareModel = erdDocument.findColumnShareModel(childColumnModel.columnShareModelId) as ColumnShareModel;
-
-                const parentColumnModel = erdDocument.findColumnModel(relationPair.parentColumnModelId) as SimpleColumnModel;
-                const parentColumnShareModel = (parentColumnModel.columnShareModelId === childColumnModel.columnShareModelId)
-                    ? childColumnShareModel : erdDocument.findColumnShareModel(parentColumnModel.columnShareModelId) as ColumnShareModel;
-
-                const parentColumnName = overrideColumnName(parentColumnModel, parentColumnShareModel);
-                const childColumnName = overrideColumnName(childColumnModel, childColumnShareModel);
-
-                return {
-                    parent: this.escape(parentColumnName.physicalName),
-                    child: this.escape(childColumnName.physicalName)
-                };
-            });
-
-            const parentTableName = ((parentSchema != null) ? `${this.escape(parentSchema.schemaName)}.` : "")
-                + this.escape(parentTableModel.physicalName);
-            const childTableName = ((childSchema != null) ? `${this.escape(childSchema.schemaName)}.` : "")
-                + this.escape(childTableModel.physicalName);
-
-            return this.foreignKeyQuery({
-                childTableName,
-                parentTableName,
-                childColumnNames: pairColumnNames.map(pair => pair.child),
-                parentColumnNames: pairColumnNames.map(pair => pair.parent),
-                onUpdateAction: relationModel.onUpdateAction,
-                onDeleteAction: relationModel.onDeleteAction
-            });
-        });
+        const queries = relationViewModels.map(relationViewModel => this.createForeignKeyStatement(erdDocument, relationViewModel));
 
         return (queries.length > 0) ? ["/* create foreign keys. */", ...queries, ""] : [];
+    }
+
+    private createForeignKeyStatement(erdDocument: ErdDocument, relationViewModel: RelationViewModel): string {
+        const relationModel: RelationModel = relationViewModel.relationModel;
+
+        const childTableViewModel = erdDocument.findTableViewModel(relationModel.childTableModelId) as TableViewModel;
+        const childTableModel = childTableViewModel.tableModel;
+        const childSchema = erdDocument.findSchema(childTableModel.schemaId);
+
+        const parentTableViewModel = erdDocument.findTableViewModel(relationModel.parentTableModelId) as TableViewModel;
+        const parentTableModel = parentTableViewModel.tableModel;
+        const parentSchema = erdDocument.findSchema(parentTableModel.schemaId);
+
+        const pairColumnNames = relationModel.relationPairs.map(relationPair => {
+            // FK の親子カラムは PK 由来の simple カラムに限定される
+            const childColumnModel = erdDocument.findColumnModel(relationPair.childColumnModelId) as SimpleColumnModel;
+            const childColumnShareModel = erdDocument.findColumnShareModel(childColumnModel.columnShareModelId) as ColumnShareModel;
+
+            const parentColumnModel = erdDocument.findColumnModel(relationPair.parentColumnModelId) as SimpleColumnModel;
+            const parentColumnShareModel = (parentColumnModel.columnShareModelId === childColumnModel.columnShareModelId)
+                ? childColumnShareModel : erdDocument.findColumnShareModel(parentColumnModel.columnShareModelId) as ColumnShareModel;
+
+            const parentColumnName = overrideColumnName(parentColumnModel, parentColumnShareModel);
+            const childColumnName = overrideColumnName(childColumnModel, childColumnShareModel);
+
+            return {
+                parent: this.escape(parentColumnName.physicalName),
+                child: this.escape(childColumnName.physicalName)
+            };
+        });
+
+        const parentTableName = ((parentSchema != null) ? `${this.escape(parentSchema.schemaName)}.` : "")
+            + this.escape(parentTableModel.physicalName);
+        const childTableName = ((childSchema != null) ? `${this.escape(childSchema.schemaName)}.` : "")
+            + this.escape(childTableModel.physicalName);
+
+        return this.foreignKeyQuery({
+            childTableName,
+            parentTableName,
+            childColumnNames: pairColumnNames.map(pair => pair.child),
+            parentColumnNames: pairColumnNames.map(pair => pair.parent),
+            onUpdateAction: relationModel.onUpdateAction,
+            onDeleteAction: relationModel.onDeleteAction
+        });
     }
 
     private createTableTemplateDdl(erdDocument: ErdDocument, option: DdlOption): string[] {
@@ -462,22 +628,42 @@ class DatabaseDdlCreator {
             return [];
         }
 
-        const enabledTemplates = erdDocument.erdSettingModel.tableDdlTemplates
-            .filter(template => (template.enabled === true));
-        const queries = enabledTemplates.flatMap(template => this.templateQueries(erdDocument, template));
+        const expansions = this.expandTableTemplates(erdDocument);
+        const queries = expansions.flatMap(expansion => this.toTemplateDdlLines(expansion));
 
         return (queries.length > 0) ? ["/* table templates. */\n", ...queries] : [];
     }
 
-    private templateQueries(erdDocument: ErdDocument, template: TableDdlTemplateModel): string[] {
+    private toTemplateDdlLines(expansion: TemplateExpansion): string[] {
+        // 不正なパターンは対象なし扱いにせず、出力上で気づけるようにする
+        if (expansion.status === "invalidPattern") {
+            return [`/* invalid pattern in template '${expansion.name}': ${expansion.message} */`, ""];
+        }
+
+        const prologueLines = (expansion.prologue !== "") ? [expansion.prologue, ""] : [];
+        const tableQueries = expansion.tables.map(table => `${table.query}\n`);
+
+        return [`-- ${expansion.name}`, ...prologueLines, ...tableQueries, ""];
+    }
+
+    public expandTableTemplates(erdDocument: ErdDocument): TemplateExpansion[] {
+        const enabledTemplates = erdDocument.erdSettingModel.tableDdlTemplates
+            .filter(template => (template.enabled === true));
+
+        return enabledTemplates.flatMap(template => this.expandTemplate(erdDocument, template));
+    }
+
+    private expandTemplate(erdDocument: ErdDocument, template: TableDdlTemplateModel): TemplateExpansion[] {
         const tablePattern = TableDdlTemplateModel.compilePattern(template.tableNamePattern);
         const columnPattern = TableDdlTemplateModel.compilePattern(template.columnNamePattern);
 
-        // 不正なパターンは対象なし扱いにせず、出力上で気づけるようにする
         const invalidPattern = [tablePattern, columnPattern]
             .find((pattern): pattern is { status: "invalid", message: string } => (pattern.status === "invalid"));
         if (invalidPattern != null) {
-            return [`/* invalid pattern in template '${template.name}': ${invalidPattern.message} */`, ""];
+            return [{
+                templateId: template.templateId, name: template.name,
+                status: "invalidPattern", message: invalidPattern.message
+            }];
         }
 
         const matchedTables = erdDocument.getTableViewModels()
@@ -492,16 +678,22 @@ class DatabaseDdlCreator {
             return [];
         }
 
-        const prologueLines = (template.prologue !== "") ? [template.prologue, ""] : [];
-        const tableQueries = matchedTables.map(matched => {
+        const tables = matchedTables.map(matched => {
             const schemaModel = erdDocument.findSchema(matched.table.schemaId);
             const placeholders = this.initTemplatePlaceholders(matched.table, schemaModel, matched.columnName);
 
-            const tableQuery = resolvePlaceholders(template.tableQuery, placeholders);
-            return `${tableQuery}\n`;
+            const query = resolvePlaceholders(template.tableQuery, placeholders);
+            return {
+                schemaName: (schemaModel != null) ? schemaModel.schemaName : "",
+                tableName: matched.table.physicalName,
+                query
+            };
         });
 
-        return [`-- ${template.name}`, ...prologueLines, ...tableQueries, ""];
+        return [{
+            templateId: template.templateId, name: template.name,
+            status: "expanded", prologue: template.prologue, tables
+        }];
     }
 
     private matchesTable(tableModel: TableModel, tablePattern: PatternCompilation): boolean {
@@ -549,8 +741,23 @@ class DatabaseDdlCreator {
     }
 
     createCommentDdl(erdDocument: ErdDocument, option: DdlOption): string[] {
+        if (option.withTable === false) {
+            return [];
+        }
+
+        const tableViewModels = erdDocument.getTableViewModels();
+        const queries = tableViewModels.flatMap(tableViewModel => {
+            const commentQueries = this.createCommentStatements(erdDocument, tableViewModel, option);
+
+            return (commentQueries.length > 0) ? [...commentQueries, ""] : [];
+        });
+
+        return (queries.length > 0) ? ["/* create comments. */", ...queries, ""] : [];
+    }
+
+    private createCommentStatements(erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption): string[] {
         const escape = (org: string) => this.escape(org);
-        return this.commentQuery(erdDocument, option, escape);
+        return this.commentQuery(erdDocument, tableViewModel, option, escape);
     }
 
     private escape(org: string): string {
@@ -563,6 +770,10 @@ class DatabaseDdlCreator {
 }
 
 type ColumnModelPair = { columnModel: ColumnModel, columnShareModel: ColumnShareModel, inChildRelation: boolean };
+
+const toDdlTableKey = (schemaName: string, tableName: string): string => {
+    return `${schemaName} ${tableName}`;
+};
 
 const primaryKeyQueryForConstraint = (columns: string[]): string => {
     return `PRIMARY KEY (${columns.join(", ")})`;
@@ -887,37 +1098,24 @@ const indexQueryForSnowflake = (args: IndexQueryArgs): string => {
 };
 
 const commentQueryForPostgres = (
-    erdDocument: ErdDocument, option: DdlOption, escape: (value: string) => string
+    erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption, escape: (value: string) => string
 ): string[] => {
-    if (option.withTable === false) {
-        return [];
+    const tableModel: TableModel = tableViewModel.tableModel;
+    const schemaModel = erdDocument.findSchema(tableModel.schemaId);
+    const tableName = ((schemaModel != null) ? `${escape(schemaModel.schemaName)}.` : "")
+        + escape(tableModel.physicalName);
+
+    // postgres は struct 非対応なので、struct を除いて取得するのでよい
+    const commentQueries = erdDocument.toAllColumnsExceptStruct(tableModel)
+        .map(columnModel => initColumnCommentQueryForPostgres(columnModel, tableName, erdDocument, option, escape))
+        .filter(comment => (comment != null));
+
+    const tableComment = initDdlComment(tableModel.physicalName, tableModel.logicalName, tableModel.description, option);
+    if (tableComment !== "") {
+        commentQueries.unshift(`COMMENT ON TABLE ${tableName} IS '${escapeComment(tableComment)}';`);
     }
 
-    const tableViewModels = erdDocument.getTableViewModels();
-    const queries = tableViewModels.flatMap(tableViewModel => {
-        const tableModel: TableModel = tableViewModel.tableModel;
-        const schemaModel = erdDocument.findSchema(tableModel.schemaId);
-        const tableName = ((schemaModel != null) ? `${escape(schemaModel.schemaName)}.` : "")
-            + escape(tableModel.physicalName);
-
-        // postgres は struct 非対応なので、struct を除いて取得するのでよい
-        const commentQueries = erdDocument.toAllColumnsExceptStruct(tableModel)
-            .map(columnModel => initColumnCommentQueryForPostgres(columnModel, tableName, erdDocument, option, escape))
-            .filter(comment => (comment != null));
-
-        const tableComment = initDdlComment(tableModel.physicalName, tableModel.logicalName, tableModel.description, option);
-        if (tableComment !== "") {
-            commentQueries.unshift(`COMMENT ON TABLE ${tableName} IS '${escapeComment(tableComment)}';`);
-        }
-
-        if (commentQueries.length > 0) {
-            commentQueries.push("");
-        }
-
-        return commentQueries;
-    });
-
-    return (queries.length > 0) ? ["/* create comments. */", ...queries, ""] : [];
+    return commentQueries;
 };
 
 const initColumnCommentQueryForPostgres = (
@@ -946,37 +1144,24 @@ const escapeCollateWithSingleQuote = (collate: string): string => {
 };
 
 const commentQueryForSqlite = (
-    erdDocument: ErdDocument, option: DdlOption, escape: (value: string) => string
+    erdDocument: ErdDocument, tableViewModel: TableViewModel, option: DdlOption, escape: (value: string) => string
 ): string[] => {
-    if (option.withTable === false) {
-        return [];
+    const tableModel: TableModel = tableViewModel.tableModel;
+    const schemaModel = erdDocument.findSchema(tableModel.schemaId);
+    const tableName = ((schemaModel != null) ? `${escape(schemaModel.schemaName)}.` : "")
+        + escape(tableModel.physicalName);
+
+    // SQLite は struct 非対応なので、struct を除いて取得するのでよい
+    const commentQueries = erdDocument.toAllColumnsExceptStruct(tableModel)
+        .map(columnModel => initColumnCommentQueryForSqlite(columnModel, tableName, erdDocument, option, escape))
+        .filter(comment => (comment != null));
+
+    const tableComment = initDdlComment(tableModel.physicalName, tableModel.logicalName, tableModel.description, option);
+    if (tableComment !== "") {
+        commentQueries.unshift(`-- ${tableName}: ${escapeSqliteLineComment(tableComment)}`);
     }
 
-    const tableViews = erdDocument.getTableViewModels();
-    const queries = tableViews.flatMap(tableView => {
-        const tableModel: TableModel = tableView.tableModel;
-        const schemaModel = erdDocument.findSchema(tableModel.schemaId);
-        const tableName = ((schemaModel != null) ? `${escape(schemaModel.schemaName)}.` : "")
-            + escape(tableModel.physicalName);
-
-        // SQLite は struct 非対応なので、struct を除いて取得するのでよい
-        const commentQueries = erdDocument.toAllColumnsExceptStruct(tableModel)
-            .map(columnModel => initColumnCommentQueryForSqlite(columnModel, tableName, erdDocument, option, escape))
-            .filter(comment => (comment != null));
-
-        const tableComment = initDdlComment(tableModel.physicalName, tableModel.logicalName, tableModel.description, option);
-        if (tableComment !== "") {
-            commentQueries.unshift(`-- ${tableName}: ${escapeSqliteLineComment(tableComment)}`);
-        }
-
-        if (commentQueries.length > 0) {
-            commentQueries.push("");
-        }
-
-        return commentQueries;
-    });
-
-    return (queries.length > 0) ? ["/* create comments. */", ...queries, ""] : [];
+    return commentQueries;
 };
 
 const initColumnCommentQueryForSqlite = (

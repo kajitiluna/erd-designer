@@ -20,6 +20,8 @@ import TableIndexModel, { IndexColumnModel } from '~/models/database/TableIndexM
 import TableModel from '~/models/database/TableModel';
 import TableUniqueKeysModel, { UniqueKeysColumnModel } from '~/models/database/TableUniqueKeysModel';
 import { findDatabaseColumns } from '~/models/database/columns';
+import ErdSettingModel from '~/models/ErdSettingModel';
+import TableDdlTemplateModel from '~/models/TableDdlTemplateModel';
 import TableViewModel from '~/models/TableViewModel';
 import DesignSnapshot from '~/models/schema/design-snapshot';
 import { SchemaCompareScope } from '~/models/schema/schema-snapshot';
@@ -30,7 +32,7 @@ const TEST_COLORS = {
 };
 
 const FULL_SCOPE: SchemaCompareScope = {
-    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: true,
+    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: true, withTableTemplate: true,
     commentStyle: 'with_description'
 };
 
@@ -475,5 +477,51 @@ describe('toSchemaSnapshot (struct columns)', () => {
             category: 'struct.skipped', schemaName: '', tableName: 'user',
             message: '1 struct column(s) are not supported by schema verification and were excluded from comparison.'
         });
+    });
+});
+
+describe('toTemplateSnapshots', () => {
+    const buildDocument = (templates: TableDdlTemplateModel[]): ErdDocument => {
+        const idShare = new ColumnShareModel({
+            columnShareModelId: 'share-id', physicalName: 'id', logicalName: 'id',
+            columnType: findColumnType('postgres', 'integer')
+        });
+        const idColumn = new SimpleColumnModel({ columnModelId: 'col-id', columnShareModelId: 'share-id' });
+        const tableModel = new TableModel({
+            tableModelId: 'table-user', physicalName: 'user',
+            columnEntries: [{ modelType: 'single', columnModelId: 'col-id' }] as ColumnEntry[]
+        });
+        const erdSettingModel = ErdSettingModel.create('template-snapshot').update({ tableDdlTemplates: templates });
+
+        return ErdDocument.create({
+            documentName: 'template-snapshot', erdSettingModel,
+            databaseSettingModel: DatabaseSettingModel.create('postgres'), schemaConfig: DbSchemaConfig.create(),
+            tableViewModels: [initTableViewModel(tableModel)], columnModels: [idColumn], columnShareModels: [idShare]
+        });
+    };
+
+    test('snapshots expanded templates and reports invalid patterns as warnings', () => {
+        const valid = TableDdlTemplateModel.create({ name: 'ok', prologue: 'P;', tableQuery: 'Q ${table};' });
+        const broken = TableDdlTemplateModel.create({ name: 'broken', tableNamePattern: '(', tableQuery: 'X;' });
+
+        const result = DesignSnapshot.toTemplateSnapshots(buildDocument([valid, broken]), FULL_SCOPE);
+
+        expect(result.templates).toEqual([{
+            templateId: valid.templateId, name: 'ok', prologue: 'P;',
+            tables: [{ schemaName: '', tableName: 'user', query: 'Q "user";' }]
+        }]);
+        expect(result.warnings).toHaveLength(1);
+        expect(result.warnings[0].category).toBe('template.invalidPattern');
+        expect(result.warnings[0].message).toContain("'broken'");
+    });
+
+    test('returns nothing when withTableTemplate is false', () => {
+        const template = TableDdlTemplateModel.create({ name: 'ok', tableQuery: 'Q;' });
+
+        const result = DesignSnapshot.toTemplateSnapshots(
+            buildDocument([template]), { ...FULL_SCOPE, withTableTemplate: false }
+        );
+
+        expect(result).toEqual({ templates: [], warnings: [] });
     });
 });

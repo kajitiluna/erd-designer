@@ -98,7 +98,14 @@ live database.
   database. Read-only. Requires `ERD_DB_URL` (preferred) or `--dsn <url>`, and the `pg` or `mysql2`
   driver installed in the current working directory (not bundled with this skill).
 - `node $CLI migrate-ddl --file <path.erd> [--from <path.erd> | --dsn <url>] [--out <path.sql>]` —
-  drafts `ALTER` statements to close the gap. Never applies them; review the output before running it.
+  drafts `ALTER` statements to close the gap, and `CREATE TABLE` (with indexes, foreign keys, comments)
+  for tables the target lacks. Never applies them; review the output before running it.
+
+DDL templates: `erd-diff` compares their expanded SQL per template and table (`template.*`
+differences; `--no-template` skips; `--ignore-table` applies). `migrate-ddl --from` emits added
+expansions as SQL (also for tables it creates) and marks changed/removed/prologue changes as
+`-- unsupported:` (before/after SQL shown). `migrate-ddl --dsn` and `db-diff` never compare templates
+with the database: they warn (exit code unaffected; `--no-template` suppresses).
 
 Use `erd-diff`/`db-diff` when the user asks "what changed" or "is this in sync with the database" —
 don't try to answer that by reading the raw JSON.

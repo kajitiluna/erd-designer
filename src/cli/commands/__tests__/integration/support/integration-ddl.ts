@@ -13,6 +13,9 @@ type IntegrationDdl = {
         createSchema: (client: Client, schemaName: string) => Promise<void>;
         dropSchema: (client: Client, schemaName: string) => Promise<void>;
         execute: (client: Client, statements: readonly string[]) => Promise<void>;
+
+        /** 複数文からなるスクリプト全文を1回の query で実行する(pg は引数なしの query で複数文を受け付ける)。 */
+        executeScript: (client: Client, script: string) => Promise<void>;
     };
     mysql: {
         toDatabaseDsn: (dsn: string, databaseName: string) => string;
@@ -20,6 +23,9 @@ type IntegrationDdl = {
         dropDatabase: (dsn: string, databaseName: string) => Promise<void>;
         connect: (dsn: string) => Promise<MySqlConnectionInstance>;
         execute: (connection: MySqlConnectionInstance, statements: readonly string[]) => Promise<void>;
+
+        /** 複数文からなるスクリプト全文を実行する。multipleStatements を有効にした専用接続を張り、実行後に閉じる。 */
+        executeScript: (dsn: string, script: string) => Promise<void>;
     };
 };
 
@@ -47,6 +53,10 @@ const dropPostgresSchema = async (client: Client, schemaName: string): Promise<v
 
 const executePostgresStatements = async (client: Client, statements: readonly string[]): Promise<void> => {
     await runSequentially(statements, async statement => { await client.query(statement); });
+};
+
+const executePostgresScript = async (client: Client, script: string): Promise<void> => {
+    await client.query(script);
 };
 
 const toMySqlDatabaseDsn = (dsn: string, databaseName: string): string => {
@@ -100,6 +110,15 @@ const executeMySqlStatements = async (
     await runSequentially(statements, async statement => { await connection.query(statement); });
 };
 
+const executeMySqlScript = async (dsn: string, script: string): Promise<void> => {
+    const connection = await createConnection({ uri: dsn, multipleStatements: true });
+    try {
+        await connection.query(script);
+    } finally {
+        await connection.end();
+    }
+};
+
 // DDL は前の文の結果(テーブル/スキーマの存在)に依存するため、Promise.all で並列化せず順番に実行する。
 const runSequentially = async (
     statements: readonly string[], run: (statement: string) => Promise<void>
@@ -115,14 +134,16 @@ const IntegrationDdl: IntegrationDdl = {
         connect: connectPostgres,
         createSchema: createPostgresSchema,
         dropSchema: dropPostgresSchema,
-        execute: executePostgresStatements
+        execute: executePostgresStatements,
+        executeScript: executePostgresScript
     },
     mysql: {
         toDatabaseDsn: toMySqlDatabaseDsn,
         createDatabase: createMySqlDatabase,
         dropDatabase: dropMySqlDatabase,
         connect: connectMySql,
-        execute: executeMySqlStatements
+        execute: executeMySqlStatements,
+        executeScript: executeMySqlScript
     }
 } as const;
 

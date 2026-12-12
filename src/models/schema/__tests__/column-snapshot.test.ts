@@ -9,7 +9,7 @@ import { DdlCommentOption } from '~/models/schema/ddl-comment';
 import { SchemaCompareScope } from '~/models/schema/schema-snapshot';
 
 const FULL_SCOPE: SchemaCompareScope = {
-    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: true,
+    withIndex: true, withForeignKey: true, withComment: true, withSchema: true, withLogicalName: true, withTableTemplate: true,
     commentStyle: 'with_description'
 };
 
