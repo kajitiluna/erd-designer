@@ -454,8 +454,9 @@ const findInvalidPatternMessage = (patterns: string[]): string | null => {
 };
 
 const PlaceholderGuide = () => {
+    // ダイアログ全体は選択不可だが、placeholder や例をコピーして貼れるよう説明だけ選択可能にする。
     return (
-        <Alert severity="info" icon={false}>
+        <Alert severity="info" icon={false} sx={{ userSelect: "text" }}>
             <Typography variant="subtitle2" gutterBottom>Placeholders</Typography>
             {PLACEHOLDER_GUIDES.map(guide => (
                 <Typography key={guide.placeholder} variant="body2" sx={{ mb: 0.5 }}>
