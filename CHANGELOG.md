@@ -26,6 +26,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is labelled "references" and points from the child table to the parent table it references.
   The exported interactive HTML viewer matches.
 
+### Fixed
+
+- **Placeholder guide in the DDL template dialog**:
+
+  The Placeholders guide in the DDL template edit dialog can now be selected and copied,
+  so placeholders and examples can be pasted into the query.
+
 
 ## [0.20261212] - 2026-12-12
 
