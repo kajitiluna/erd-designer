@@ -29,7 +29,8 @@ export default class RelationViewModelStorage {
                     `${model.relationModel.childTableModelId}:${pair.childColumnModelId}`,
                     {
                         tableModelId: model.relationModel.parentTableModelId,
-                        columnModelId: pair.parentColumnModelId
+                        columnModelId: pair.parentColumnModelId,
+                        hasForeignKeyConstraint: model.relationModel.hasForeignKeyConstraint()
                     }
                 ])
             ));
@@ -323,5 +324,6 @@ export default class RelationViewModelStorage {
 
 type ParentRelation = {
     tableModelId: string,
-    columnModelId: string
+    columnModelId: string,
+    hasForeignKeyConstraint: boolean
 };

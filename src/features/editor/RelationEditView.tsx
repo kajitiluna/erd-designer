@@ -2,16 +2,19 @@ import { v4 as uuidV4 } from 'uuid';
 import React from "react";
 import {
     Alert, Box, Button, DialogActions, DialogContent, DialogTitle, Divider,
-    FormControl, Grid, InputLabel, MenuItem, Paper, Select, SelectChangeEvent, Stack,
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography
+    FormControl, FormControlLabel, Grid, InputLabel, MenuItem, Paper, Select, SelectChangeEvent, Stack, Switch,
+    Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography
 } from "@mui/material";
+import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import EditModeContext from "~/context/EditModeContext";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import { EditModeType } from "~/models/EditMode";
-import RelationModel, { CardinalityType, TableReferenceActionType } from "~/models/database/RelationModel";
+import RelationModel, {
+    CardinalityType, RelationType, TableReferenceActionType
+} from "~/models/database/RelationModel";
 import RelationPair from "~/models/database/RelationPair";
 import TableModel from "~/models/database/TableModel";
 import ErdDocument from "~/models/ErdDocument";
@@ -40,6 +43,7 @@ const RelationEditView = ({
     const parentPrimaryColumns = erdDocument.toAllColumnsExceptStruct(parentTableModel)
         .filter(columnModel => columnModel.primaryKey);
 
+    const [relationType, setRelationType] = React.useState<RelationType>(relation.relationType);
     const [relationName, setRelationName] = React.useState<string>(relation.relationName);
     const [relationPairs, setRelationPairs] = React.useState<RelationPair[]>(() => {
         const previousRelationMap = new Map(relation.relationPairs
@@ -95,6 +99,7 @@ const RelationEditView = ({
 
         const nextRelationModel = new RelationModel({
             relationModelId: relationViewModel.relationId,
+            relationType: relationType,
             relationName: relationName,
             parentTableModelId: parentTableModel.tableModelId,
             parentCardinality: parentCardinality,
@@ -137,9 +142,12 @@ const RelationEditView = ({
             <DialogContent>
                 <Stack direction="column" spacing={3}>
                     <Divider />
-                    <TextField id="relationName" inputRef={autoFocusRef} variant="outlined"
-                        label="Relation Name" value={relationName}
-                        onChange={initHandleChangePhysicalName(setRelationName)} />
+                    <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+                        <TextField id="relationName" inputRef={autoFocusRef} variant="outlined"
+                            label="Relation Name" value={relationName} sx={{ flexGrow: 1 }}
+                            onChange={initHandleChangePhysicalName(setRelationName)} />
+                        <RelationTypeSwitch relationType={relationType} onUpdateRelationType={setRelationType} />
+                    </Stack>
                     <RelationReferencesPanel
                         erdDocument={erdDocument}
                         parentTableModel={parentTableModel}
@@ -156,7 +164,7 @@ const RelationEditView = ({
                     <RelationCardinalityPanel
                         parentCardinality={parentCardinality} onUpdateParentCardinality={setParentCardinality}
                         childCardinality={childCardinality} onUpdateChildCardinality={setChildCardinality} />
-                    <RelationActionPanel
+                    <RelationActionPanel disabled={relationType === "virtual"}
                         updateActionType={updateActionType} onUpdateActionType={setUpdateActionType}
                         deleteActionType={deleteActionType} onDeleteActionType={setDeleteActionType} />
                 </Stack>
@@ -173,6 +181,34 @@ const initComparableValue = (relationPairs: readonly RelationPair[]) =>
     [...relationPairs].sort((first, second) => first.parentColumnModelId.localeCompare(second.parentColumnModelId))
         .map(pair => `${pair.parentColumnModelId}:${pair.childColumnModelId}`)
         .join(",");
+
+type RelationTypeSwitchProps = {
+    relationType: RelationType,
+    onUpdateRelationType: (value: RelationType) => void
+};
+
+const RelationTypeSwitch = ({ relationType, onUpdateRelationType }: RelationTypeSwitchProps) => {
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        onUpdateRelationType(event.target.checked ? "virtual" : "real");
+    };
+
+    return (
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexShrink: 0 }}>
+            <FormControlLabel label="Virtual" sx={{ marginRight: 0 }} control={
+                <Switch checked={relationType === "virtual"} onChange={handleChange} />
+            } />
+            <Tooltip placement="left" arrow title={messageForVirtualRelation}>
+                <HelpOutlineOutlinedIcon fontSize="small" />
+            </Tooltip>
+        </Stack>
+    );
+};
+
+const messageForVirtualRelation = (<>
+    A virtual relation is drawn on the canvas as a dashed line,
+    but is not output as a foreign key constraint in DDL and is ignored in schema comparison.
+    ON UPDATE / ON DELETE cannot be edited while it is virtual.
+</>);
 
 type RelationReferencesPanelProps = {
     erdDocument: ErdDocument,
@@ -367,6 +403,8 @@ const CardinalitySelector = ({ sourceName, cardinalityType, setCardinalityType }
 };
 
 type TableReferenceActionTypeProps = {
+    /** Locks both selectors while keeping their values, so turning virtual off restores them. */
+    disabled: boolean,
     updateActionType: TableReferenceActionType,
     onUpdateActionType: (value: TableReferenceActionType) => void,
     deleteActionType: TableReferenceActionType,
@@ -374,7 +412,7 @@ type TableReferenceActionTypeProps = {
 };
 
 const RelationActionPanel = ({
-    updateActionType, onUpdateActionType, deleteActionType, onDeleteActionType
+    disabled, updateActionType, onUpdateActionType, deleteActionType, onDeleteActionType
 }: TableReferenceActionTypeProps) => {
     return (
         <Paper elevation={4} sx={{ p: 2 }}>
@@ -385,7 +423,7 @@ const RelationActionPanel = ({
                         <Typography variant="body2" gutterBottom>ON UPDATE</Typography>
                     </Grid>
                     <Grid size={{ xs: 6 }}>
-                        <ReferenceActionSelector actionName="update"
+                        <ReferenceActionSelector actionName="update" disabled={disabled}
                             actionType={updateActionType}
                             setActionType={onUpdateActionType} />
                     </Grid>
@@ -393,7 +431,7 @@ const RelationActionPanel = ({
                         <Typography variant="body2" gutterBottom>ON DELETE</Typography>
                     </Grid>
                     <Grid size={{ xs: 6 }}>
-                        <ReferenceActionSelector actionName="delete"
+                        <ReferenceActionSelector actionName="delete" disabled={disabled}
                             actionType={deleteActionType}
                             setActionType={onDeleteActionType} />
                     </Grid>
@@ -405,6 +443,7 @@ const RelationActionPanel = ({
 
 type ReferenceActionSelectorProps = {
     actionName: "update" | "delete",
+    disabled: boolean,
     actionType: TableReferenceActionType,
     setActionType: (value: TableReferenceActionType) => void
 };
@@ -413,12 +452,14 @@ const REFERENCE_TYPES: TableReferenceActionType[] = [
     "RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT"
 ]
 
-const ReferenceActionSelector = ({ actionName, actionType, setActionType }: ReferenceActionSelectorProps) => {
+const ReferenceActionSelector = ({
+    actionName, disabled, actionType, setActionType
+}: ReferenceActionSelectorProps) => {
     const labelId = `reference-label-on-${actionName}`;
     const labelValue = `ON ${actionName.toUpperCase()}`;
 
     return (
-        <FormControl fullWidth>
+        <FormControl fullWidth disabled={disabled}>
             <InputLabel id={labelId}>{labelValue}</InputLabel>
             <Select size="small" labelId={labelId} id={`reference-selector-on-${actionName}`}
                 label={labelValue} value={actionType}

@@ -287,7 +287,8 @@ const initStructColumnSpec = (
 };
 
 const initForeignRelation = (erdDocument: ErdDocument, parentRelation: ParentRelation | null) => {
-    if (parentRelation == null) {
+    // virtual リレーションは DB に外部キー制約を持たないため、DDL と同じく FK 列に出さない。
+    if ((parentRelation == null) || (parentRelation.hasForeignKeyConstraint === false)) {
         return null;
     }
 
@@ -453,7 +454,8 @@ const initExportTableIndexesGenerator = (erdDocument: ErdDocument, tableModel: T
 
 type ParentRelation = {
     tableModelId: string,
-    columnModelId: string
+    columnModelId: string,
+    hasForeignKeyConstraint: boolean
 };
 
 export default createSpecification;

@@ -34,6 +34,7 @@ export const mcpRegisterRelation = (documentResource: DocumentResource): McpRegi
 
 const cardinalitySchema = z.enum(["1", "0..1", "0..N", "1..N"]);
 const referentialActionSchema = z.enum(["RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT"]);
+const relationTypeSchema = z.enum(["real", "virtual"]);
 
 // ==================== list-relations ====================
 
@@ -70,6 +71,7 @@ An array of relation objects, each containing:
 - relationPairs: Array of column pairs, each containing parentColumnId and childColumnId.
 - onUpdateAction: The referential action on update ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT").
 - onDeleteAction: The referential action on delete ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT").
+- relationType: "real" (a foreign key constraint) or "virtual" (drawn on the canvas as a dashed line only; excluded from DDL output and schema comparison, so onUpdateAction / onDeleteAction have no effect).
 - view: Display settings object containing:
   - lineType: The type of line ("points" or "orthogonal").
   - edges: Array of edge points (only when lineType is "points"), each with x and y coordinates.
@@ -210,6 +212,7 @@ An object containing detailed information about the specified relation:
 - relationPairs: Array of column pairs, each containing parentColumnId and childColumnId.
 - onUpdateAction: The referential action on update ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT").
 - onDeleteAction: The referential action on delete ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT").
+- relationType: "real" (a foreign key constraint) or "virtual" (drawn on the canvas as a dashed line only; excluded from DDL output and schema comparison, so onUpdateAction / onDeleteAction have no effect).
 - view: Display settings object containing:
   - lineType: The type of line ("points" or "orthogonal").
   - edges: Array of edge points (only when lineType is "points"), each with x and y coordinates.
@@ -299,6 +302,9 @@ REQUEST:
     - childColumnId: The Id of the child column.
   - onUpdateAction: (optional) The referential action on update ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT"). Default: "RESTRICT".
   - onDeleteAction: (optional) The referential action on delete ("RESTRICT", "SET NULL", "CASCADE", "NO ACTION", "SET DEFAULT"). Default: "RESTRICT".
+  - relationType: (optional) "real" or "virtual". Default: "real".
+    A virtual relation is drawn on the canvas as a dashed line only; it is excluded from DDL output
+    and schema comparison, so onUpdateAction / onDeleteAction have no effect.
 
 RESPONSE:
 An object containing the created relation information (same format as relation detail resource).
@@ -322,6 +328,8 @@ const createRelationInputSchema = {
     documentId: z.string().describe(DESCRIPTION_DOCUMENT_ID),
     relation: z.object({
         relationName: z.string().optional().describe("The name of the relation."),
+        relationType: relationTypeSchema.optional()
+            .describe("\"virtual\" draws the relation without emitting a foreign key constraint. Default: \"real\"."),
         parentTableId: z.string().describe("The Id of the parent table."),
         parentCardinality: cardinalitySchema.optional().describe("The cardinality on the parent side."),
         childTableId: z.string().describe("The Id of the child table."),
@@ -366,6 +374,7 @@ const initCallbackForCreateRelation = (
 
         const relationModel = new RelationModel({
             relationName: input.relationName || "",
+            relationType: input.relationType || "real",
             parentTableModelId: input.parentTableId,
             parentCardinality: input.parentCardinality || "1",
             childTableModelId: input.childTableId,
@@ -401,6 +410,7 @@ REQUEST:
 - relationId: The unique identifier of the relation to update.
 - relation: The properties to update (all fields are optional):
   - relationName: The new name of the relation.
+  - relationType: The new relation type ("real" or "virtual").
   - parentTableId: The new parent table ID.
   - parentCardinality: The new parent cardinality.
   - childTableId: The new child table ID.
@@ -432,6 +442,7 @@ const updateRelationInputSchema = {
     relationId: z.string().describe("The unique identifier of the relation to update."),
     relation: z.object({
         relationName: z.string().optional().describe("The new name of the relation."),
+        relationType: relationTypeSchema.optional().describe("The new relation type."),
         parentTableId: z.string().optional().describe("The new parent tableId."),
         parentCardinality: cardinalitySchema.optional().describe("The new parent cardinality."),
         childTableId: z.string().optional().describe("The new child tableId."),
@@ -487,6 +498,7 @@ const initCallbackForUpdateRelation = (documentResource: DocumentResource): Tool
 
         const nextModel = new RelationModel({
             relationModelId: previousRelation.relationModelId,
+            relationType: updating.relationType ?? previousRelation.relationType,
             relationName: updating.relationName ?? previousRelation.relationName,
             parentTableModelId: parentTableId,
             parentCardinality: updating.parentCardinality ?? previousRelation.parentCardinality,
@@ -591,6 +603,7 @@ export const toRelationSummary = (erdBudget: DocumentBudget, relationModel: Rela
     return {
         uri: erdBudget.relationUri(relationModel.relationModelId),
         relationId: relationModel.relationModelId,
+        relationType: relationModel.relationType,
         relationName: relationModel.relationName,
         parentTableId: relationModel.parentTableModelId,
         parentCardinality: relationModel.parentCardinality,

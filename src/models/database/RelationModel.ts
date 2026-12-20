@@ -6,6 +6,8 @@ import { requireProperty, toObjects } from '~/models/util';
 
 export type TableReferenceActionType = "RESTRICT" | "SET NULL" | "CASCADE" | "NO ACTION" | "SET DEFAULT";
 export type CardinalityType = "1" | "0..1" | "0..N" | "1..N";
+/** "virtual" is drawn on the canvas but never emitted as a foreign key constraint. */
+export type RelationType = "real" | "virtual";
 
 type RelationModelOptions = {
     relationModelId?: string,
@@ -16,12 +18,14 @@ type RelationModelOptions = {
     childCardinality?: CardinalityType,
     relationPairs?: RelationPair[],
     onUpdateAction?: TableReferenceActionType,
-    onDeleteAction?: TableReferenceActionType
+    onDeleteAction?: TableReferenceActionType,
+    relationType?: RelationType
 }
 
 export default class RelationModel {
 
     public readonly relationModelId: string;
+    public readonly relationType: RelationType;
     public readonly relationName: string;
     public readonly parentTableModelId: string;
     public readonly parentCardinality: CardinalityType;
@@ -32,12 +36,13 @@ export default class RelationModel {
     public readonly onDeleteAction: TableReferenceActionType;
 
     constructor({
-        relationModelId = "", relationName = "",
+        relationModelId = "", relationType = "real", relationName = "",
         parentTableModelId, parentCardinality = "1",
         childTableModelId, childCardinality = "1",
         relationPairs = [], onUpdateAction = "RESTRICT", onDeleteAction = "RESTRICT"
     }: RelationModelOptions) {
         this.relationModelId = relationModelId ? relationModelId : uuidV4();
+        this.relationType = relationType;
         this.relationName = relationName;
         this.parentTableModelId = parentTableModelId;
         this.parentCardinality = parentCardinality;
@@ -51,6 +56,8 @@ export default class RelationModel {
     public toJSON(): Record<string, unknown> {
         return {
             relationModelId: this.relationModelId,
+            // real が既定値のため、virtual のときだけ保存する
+            ...((this.relationType === "virtual") && { relationType: this.relationType }),
             ...((this.relationName !== "") && { relationName: this.relationName }),
             parentTableModelId: this.parentTableModelId,
             parentCardinality: this.parentCardinality,
@@ -62,6 +69,11 @@ export default class RelationModel {
         };
     }
 
+    /** Whether this relation is emitted as a foreign key constraint in DDL and schema comparison. */
+    public hasForeignKeyConstraint(): boolean {
+        return (this.relationType === "real");
+    }
+
     public static toObject(obj: object): RelationModel {
         requireProperty(obj, "relationModelId");
         requireProperty(obj, "parentTableModelId");
@@ -70,6 +82,7 @@ export default class RelationModel {
 
         return new RelationModel({
             relationModelId: obj.relationModelId as string,
+            relationType: (("relationType" in obj) && (obj.relationType === "virtual")) ? "virtual" : "real",
             relationName: (("relationName" in obj) ? obj.relationName as string : ""),
             parentTableModelId: obj.parentTableModelId as string,
             parentCardinality: (("parentCardinality" in obj)
@@ -88,6 +101,9 @@ export default class RelationModel {
 
     public equals(other: RelationModel): boolean {
         if (this.relationModelId !== other.relationModelId) {
+            return false;
+        }
+        if (this.relationType !== other.relationType) {
             return false;
         }
         if (this.relationName !== other.relationName) {

@@ -104,7 +104,8 @@ describe('PortableData', () => {
             parentCardinality: '1',
             childCardinality: '0..N',
             onUpdateAction: 'CASCADE',
-            onDeleteAction: 'SET NULL'
+            onDeleteAction: 'SET NULL',
+            relationType: 'real'
         });
     });
 

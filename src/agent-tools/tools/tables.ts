@@ -413,12 +413,14 @@ An object containing detailed information about the specified table:
 - parentRelations: An array of relation objects where this table is the child table, each containing:
   - uri: The URI to access detailed relation information.
   - relationId: The unique identifier of the relation.
+  - relationType: "real" or "virtual".
   - relationName: The name of the relation.
   - parentTableId: The id of the parent table.
   - childTableId: The id of this table (child table).
 - childRelations: An array of relation objects where this table is the parent table, each containing:
   - uri: The URI to access detailed relation information.
   - relationId: The unique identifier of the relation.
+  - relationType: "real" or "virtual".
   - relationName: The name of the relation.
   - parentTableId: The id of this table (parent table).
   - childTableId: The id of the child table.

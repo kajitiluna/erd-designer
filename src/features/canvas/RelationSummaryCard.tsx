@@ -22,6 +22,7 @@ type RelationSummaryCardProps = {
 
 /**
  * Display-only card that summaries a relation (tables, column pairs, cardinality and reference actions).
+ * The arrow, labelled "references", points from the child (foreign key side) to the parent it references.
  * Visibility is decided by the caller.
  *
  * The card must be rendered as a child of an absolutely positioned element that is already scaled to the
@@ -76,15 +77,21 @@ const RelationSummaryCard = ({ relationView, gap }: RelationSummaryCardProps) =>
             </>)}
 
             <div style={STYLE_GRID}>
-                <div style={{ fontWeight: 700, gridColumn: 1, gridRow: 1 }}>{parentTableName}</div>
-                <div style={{ fontWeight: 700, gridColumn: 3, gridRow: 1, textAlign: "right" }}>
+                <div style={{ ...STYLE_ROLE_LABEL, gridColumn: 1, gridRow: 1 }}>
+                    PARENT ({relation.parentCardinality})
+                </div>
+                <div style={{ ...STYLE_ROLE_LABEL, gridColumn: 3, gridRow: 1, textAlign: "right" }}>
+                    CHILD ({relation.childCardinality})
+                </div>
+                <div style={{ fontWeight: 700, gridColumn: 1, gridRow: 2 }}>{parentTableName}</div>
+                <div style={{ fontWeight: 700, gridColumn: 3, gridRow: 2, textAlign: "right" }}>
                     {childTableName}
                 </div>
 
                 {initArrowView(relationView, columnNamePairs.length + 1, colorTheme)}
 
                 {columnNamePairs.map((pair, index) => {
-                    const rowIndex = index + 2;
+                    const rowIndex = index + 3;
                     return (
                         <React.Fragment key={`relation-summary-column-pair_${index}`}>
                             <div style={{ gridColumn: 1, gridRow: rowIndex }}>{pair.parentColumnName}</div>
@@ -96,8 +103,12 @@ const RelationSummaryCard = ({ relationView, gap }: RelationSummaryCardProps) =>
                 })}
             </div>
             <div style={STYLE_ACTION_ROW}>
-                <ReferenceAction kind="ON UPDATE" action={relation.onUpdateAction} />
-                <ReferenceAction kind="ON DELETE" action={relation.onDeleteAction} />
+                {(relation.relationType === "virtual")
+                    ? (<span>Virtual (no FK constraint)</span>)
+                    : (<>
+                        <ReferenceAction kind="ON UPDATE" action={relation.onUpdateAction} />
+                        <ReferenceAction kind="ON DELETE" action={relation.onDeleteAction} />
+                    </>)}
             </div>
         </div>
     );
@@ -111,27 +122,35 @@ const STYLE_GRID: React.CSSProperties = {
     rowGap: 2
 };
 
+const STYLE_ROLE_LABEL: React.CSSProperties = {
+    fontSize: "0.55rem",
+    letterSpacing: "0.08em",
+    color: "var(--mui-palette-erd-textMuted)"
+};
+
+// 矢印は子(外部キー側)が親を参照する向きに描く。向きだけでは親子を読み違えるため、"references" を添えて意味を明示する。
+// virtual は canvas と同じく破線で示す。
 const initArrowView = (relationView: RelationViewModel, arrowRowSpan: number, colorTheme: ColorTheme) => {
     const relation = relationView.relationModel;
     const arrowColor = relationView.lineViewModel.color.toHex(colorTheme);
+    const lineStyle = (relation.relationType === "virtual") ? "dashed" : "solid";
 
     const arrowStyle: React.CSSProperties = {
-        minWidth: 36, display: "flex", flexDirection: "column", justifyContent: "center",
-        gridColumn: 2, gridRow: `1 / span ${arrowRowSpan}`,
+        minWidth: 64, display: "flex", flexDirection: "column", justifyContent: "center",
+        gridColumn: 2, gridRow: `2 / span ${arrowRowSpan}`,
     };
 
     return (
         <div style={arrowStyle}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.6rem", lineHeight: 1.2 }}>
-                <span>{relation.parentCardinality}</span>
-                <span>{relation.childCardinality}</span>
+            <div style={{ textAlign: "center", fontSize: "0.6rem", fontStyle: "italic", lineHeight: 1.2, color: arrowColor }}>
+                references
             </div>
             <div style={{ display: "flex", alignItems: "center" }}>
-                <div style={{ flex: 1, height: 2, backgroundColor: arrowColor }} />
                 <div style={{
-                    width: 0, height: 0, borderLeftColor: arrowColor,
-                    borderTop: "5px solid transparent", borderBottom: "5px solid transparent", borderLeft: "8px solid"
+                    width: 0, height: 0, borderRightColor: arrowColor,
+                    borderTop: "5px solid transparent", borderBottom: "5px solid transparent", borderRight: "8px solid"
                 }} />
+                <div style={{ flex: 1, height: 0, borderTop: `2px ${lineStyle} ${arrowColor}` }} />
             </div>
         </div>
     );

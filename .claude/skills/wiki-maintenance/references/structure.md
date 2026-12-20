@@ -14,7 +14,7 @@
 | 8 | Column-Share-and-Group | Column models, Column Groups |
 | 9 | Schemas | Schema management |
 | 10 | Organizing-Diagram | Memo, Perspective |
-| 11 | Export | DDL, image, interactive HTML/SVG, specification, ERD file |
+| 11 | Export | DDL, DDL templates, image, interactive HTML/SVG, specification, ERD file |
 | 12 | Import | ERD file, ERMaster (.erm), DDL import |
 | 13 | Editions | Browser, VS Code, Google Drive, sample file |
 | 14 | AI-Agent-Integration | Agent plugin, MCP server |

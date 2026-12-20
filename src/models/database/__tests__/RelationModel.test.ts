@@ -78,4 +78,54 @@ describe('RelationModel', () => {
             expect(() => RelationModel.toObject({ relationModelId: 'test' })).toThrow();
         });
     });
+
+    describe('relationType', () => {
+        const baseOptions = { relationModelId: 'test-id', parentTableModelId: 'parent-table', childTableModelId: 'child-table' };
+
+        test('defaults to real and omits the key from JSON', () => {
+            const model = new RelationModel(baseOptions);
+
+            expect(model.relationType).toBe('real');
+            expect('relationType' in model.toJSON()).toBe(false);
+        });
+
+        test('writes virtual to JSON and reads it back', () => {
+            const model = new RelationModel({ ...baseOptions, relationType: 'virtual' });
+            const json = model.toJSON();
+
+            expect(json.relationType).toBe('virtual');
+            expect(RelationModel.toObject(json).relationType).toBe('virtual');
+        });
+
+        test('a file saved without relationType loads as real', () => {
+            const saved = { ...baseOptions, relationPairs: [] };
+
+            expect(RelationModel.toObject(saved).relationType).toBe('real');
+        });
+
+        test('invalid relationType values are normalized to real', () => {
+            const invalidValues = ['Virtual', null, undefined];
+            invalidValues.forEach(invalidValue => {
+                const saved = { ...baseOptions, relationPairs: [], relationType: invalidValue };
+
+                expect(RelationModel.toObject(saved).relationType).toBe('real');
+            });
+        });
+
+        test('hasForeignKeyConstraint is true only for real', () => {
+            const real = new RelationModel(baseOptions);
+            const virtual = new RelationModel({ ...baseOptions, relationType: 'virtual' });
+
+            expect(real.hasForeignKeyConstraint()).toBe(true);
+            expect(virtual.hasForeignKeyConstraint()).toBe(false);
+        });
+
+        test('equals detects a relationType difference', () => {
+            const real = new RelationModel(baseOptions);
+            const virtual = new RelationModel({ ...baseOptions, relationType: 'virtual' });
+
+            expect(real.equals(virtual)).toBe(false);
+            expect(real.equals(new RelationModel(baseOptions))).toBe(true);
+        });
+    });
 });
