@@ -94,21 +94,26 @@ function erdBuildRelationCard(relation) {
     ? '<div class="erd-card-title">' + erdEscape(summary.relationName) + '</div><hr class="erd-card-divider"/>'
     : '';
   var arrowRowSpan = summary.columnNamePairs.length + 1;
-  var arrow = '<div class="erd-card-arrow" style="grid-row: 1 / span ' + arrowRowSpan + '">'
-    + '<div class="erd-card-cardinality"><span>' + erdEscape(summary.parentCardinality) + '</span>'
-    + '<span>' + erdEscape(summary.childCardinality) + '</span></div>'
-    + '<div class="erd-card-line"><div class="erd-card-shaft"></div><div class="erd-card-head"></div></div></div>';
+  var shaftClass = (summary.relationType === 'virtual') ? 'erd-card-shaft erd-card-shaft-virtual' : 'erd-card-shaft';
+  var arrow = '<div class="erd-card-arrow" style="grid-row: 2 / span ' + arrowRowSpan + '">'
+    + '<div class="erd-card-reference">references</div>'
+    + '<div class="erd-card-line"><div class="erd-card-head"></div><div class="' + shaftClass + '"></div></div></div>';
   var pairs = summary.columnNamePairs.map(function(pair, index) {
-    var rowIndex = index + 2;
+    var rowIndex = index + 3;
     return '<div style="grid-column: 1; grid-row: ' + rowIndex + '">' + erdEscape(pair.parentColumnName) + '</div>'
       + '<div style="grid-column: 3; grid-row: ' + rowIndex + '; text-align: right">'
       + erdEscape(pair.childColumnName) + '</div>';
   }).join('');
   var grid = '<div class="erd-card-grid">'
-    + '<div class="erd-card-table" style="grid-column: 1; grid-row: 1">' + erdEscape(summary.parentTableName) + '</div>'
-    + '<div class="erd-card-table" style="grid-column: 3; grid-row: 1; text-align: right">'
+    + '<div class="erd-card-role" style="grid-column: 1; grid-row: 1">PARENT (' + erdEscape(summary.parentCardinality) + ')</div>'
+    + '<div class="erd-card-role" style="grid-column: 3; grid-row: 1; text-align: right">CHILD ('
+    + erdEscape(summary.childCardinality) + ')</div>'
+    + '<div class="erd-card-table" style="grid-column: 1; grid-row: 2">' + erdEscape(summary.parentTableName) + '</div>'
+    + '<div class="erd-card-table" style="grid-column: 3; grid-row: 2; text-align: right">'
     + erdEscape(summary.childTableName) + '</div>' + arrow + pairs + '</div>';
-  var actions = '<div class="erd-card-actions">'
+  var actions = (summary.relationType === 'virtual')
+    ? '<div class="erd-card-actions"><span>Virtual (no FK constraint)</span></div>'
+    : '<div class="erd-card-actions">'
     + '<span title="ON UPDATE ' + erdEscape(summary.onUpdateAction) + '">' + erdIcon('update', '')
     + erdEscape(summary.onUpdateAction) + '</span>'
     + '<span title="ON DELETE ' + erdEscape(summary.onDeleteAction) + '">' + erdIcon('delete', '')
@@ -281,11 +286,13 @@ tr.erd-selected-row, tr.erd-selected-row > td { background-color: var(--mui-pale
 .erd-card-divider { border: none; border-top: 1px solid var(--mui-palette-erd-cellBorder); margin: 0 0 8px 0; }
 .erd-card-grid { display: grid; grid-template-columns: auto auto auto; justify-content: center; column-gap: 16px; row-gap: 2px; }
 .erd-card-table { font-weight: 700; }
-.erd-card-arrow { min-width: 36px; display: flex; flex-direction: column; justify-content: center; grid-column: 2; }
-.erd-card-cardinality { display: flex; justify-content: space-between; font-size: 9.6px; line-height: 1.2; }
+.erd-card-arrow { min-width: 64px; display: flex; flex-direction: column; justify-content: center; grid-column: 2; }
+.erd-card-reference { text-align: center; font-size: 9.6px; font-style: italic; line-height: 1.2; color: var(--erd-line); }
 .erd-card-line { display: flex; align-items: center; }
-.erd-card-shaft { flex: 1; height: 2px; background-color: var(--erd-line); }
-.erd-card-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--erd-line); }
+.erd-card-role { font-size: 8.8px; letter-spacing: 0.08em; color: var(--mui-palette-erd-textMuted); }
+.erd-card-shaft { flex: 1; height: 0; border-top: 2px solid var(--erd-line); }
+.erd-card-shaft-virtual { border-top-style: dashed; }
+.erd-card-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 8px solid var(--erd-line); }
 .erd-card-actions { display: flex; justify-content: center; gap: 12px; margin-top: 4px; font-size: 9.6px; line-height: 1.2; color: var(--mui-palette-erd-textMuted); }
 .erd-card-actions > span { display: inline-flex; align-items: center; gap: 2px; }
 .erd-table-tooltip { overflow: hidden; }

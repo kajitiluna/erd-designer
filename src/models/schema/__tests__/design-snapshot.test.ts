@@ -434,6 +434,20 @@ describe('toSchemaSnapshot (foreign keys)', () => {
 
         expect(childTable?.foreignKeys).toEqual([]);
     });
+
+    test('a virtual relation is excluded, since it has no constraint in the database', () => {
+        const erdDocument = buildParentChildDocument('mysql', 'int');
+        const relationView = erdDocument.getRelationViewModels()[0];
+        const virtualRelation = new RelationModel({
+            ...relationView.relationModel, relationPairs: [...relationView.relationModel.relationPairs], relationType: 'virtual'
+        });
+        const virtualDocument = erdDocument.updateRelation(relationView.updateRelationModel(virtualRelation));
+
+        const snapshot = DesignSnapshot.toSchemaSnapshot(virtualDocument, FULL_SCOPE);
+        const childTable = snapshot.tables.find(table => table.tableName === 'item');
+
+        expect(childTable?.foreignKeys).toEqual([]);
+    });
 });
 
 describe('toSchemaSnapshot (struct columns)', () => {

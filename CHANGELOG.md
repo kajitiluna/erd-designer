@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261220] - 2026-12-20
+
+### Added
+
+- **Virtual relations**:
+
+  A relation can now be marked as Virtual with the new switch next to Relation Name in the Edit Relation dialog.
+  A virtual relation is drawn on the canvas as a dashed line, but is not output as a foreign key constraint in DDL
+  and is ignored by schema comparison (`erd-cli` `erd-diff`, `db-diff` and `migrate-ddl`).
+  ON UPDATE / ON DELETE are locked while it is virtual, and the relation summary card shows "Virtual (no FK constraint)".
+  AI agents can set it with `relationType` on the `create-relation` / `update-relation` tools.
+
+### Changed
+
+- **Relation summary card**:
+
+  The card now labels each side as PARENT / CHILD with its cardinality, and the arrow between the tables
+  is labelled "references" and points from the child table to the parent table it references.
+  The exported interactive HTML viewer matches.
+
+
 ## [0.20261212] - 2026-12-12
 
 ### Added

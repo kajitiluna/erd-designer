@@ -4,7 +4,9 @@ import { ColumnRowEntry, expandColumnRows } from "~/models/column-row-expansion"
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 import ErdDocument from "~/models/ErdDocument";
 import ColumnModel from "~/models/database/ColumnModel";
-import RelationModel, { CardinalityType, TableReferenceActionType } from "~/models/database/RelationModel";
+import RelationModel, {
+    CardinalityType, RelationType, TableReferenceActionType
+} from "~/models/database/RelationModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 import TableModel from "~/models/database/TableModel";
@@ -43,6 +45,7 @@ type PortableColumnNamePair = {
 /** Everything the relation summary card shows, already resolved to display text. */
 type PortableRelationSummary = {
     relationName: string,
+    relationType: RelationType,
     parentTableName: string,
     childTableName: string,
     columnNamePairs: readonly PortableColumnNamePair[],
@@ -255,6 +258,7 @@ const toRelationSummary = (
     const childTable = childTableView.tableModel;
 
     return {
+        relationType: relation.relationType,
         relationName: relation.relationName,
         parentTableName: displayNameStyle.displayName(parentTable.physicalName, parentTable.logicalName),
         childTableName: displayNameStyle.displayName(childTable.physicalName, childTable.logicalName),

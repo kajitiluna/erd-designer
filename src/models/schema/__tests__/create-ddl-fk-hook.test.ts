@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 
-import { createDdl } from '~/models/schema/create-ddl';
+import { createDdl, DdlTableCreator } from '~/models/schema/create-ddl';
 import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
 import DbSchemaConfig from '~/models/DbSchemaConfig';
@@ -167,5 +167,37 @@ describe('foreignKeyQuery hook regression (existing 4 databases unchanged)', () 
     test('ms_sqlserver: FK output matches the pre-existing ALTER TABLE format exactly', () => {
         const ddl = buildFkOnlyDdl('ms_sqlserver', 'int');
         expect(ddl).toBe(expectedAlterQuery('child_table', 'parent_table'));
+    });
+});
+
+describe('virtual relation', () => {
+    const toVirtualDocument = (erdDocument: ErdDocument): ErdDocument => {
+        const relationView = erdDocument.getRelationViewModels()[0];
+        const virtualRelation = new RelationModel({
+            ...relationView.relationModel, relationPairs: [...relationView.relationModel.relationPairs], relationType: 'virtual'
+        });
+        return erdDocument.updateRelation(relationView.updateRelationModel(virtualRelation));
+    };
+
+    test('is not output in the foreign key section, and the section header is omitted', () => {
+        const erdDocument = toVirtualDocument(buildFkSampleDocument('postgres', 'integer'));
+        const ddl = createDdl(erdDocument, {
+            withTable: false, withIndex: false, withForeignKey: true, withSchema: false,
+            withComment: false, withTableTemplate: false,
+            commentStyle: "logical_name", commentSeparator: " : "
+        });
+
+        expect(ddl).toBe("");
+    });
+
+    test('is not output in the per-table statements of its child table', () => {
+        const erdDocument = toVirtualDocument(buildFkSampleDocument('postgres', 'integer'));
+        const statements = DdlTableCreator.create(
+            erdDocument, [{ schemaName: 'public', tableName: 'child_table' }],
+            { withIndex: false, withForeignKey: true, withComment: false }
+        );
+
+        expect(statements).toHaveLength(1);
+        expect(statements.flatMap(statement => statement.foreignKeys)).toEqual([]);
     });
 });

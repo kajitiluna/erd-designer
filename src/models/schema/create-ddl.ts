@@ -339,7 +339,7 @@ class DatabaseDdlCreator {
     private createForeignKeyStatementsOfChild(
         erdDocument: ErdDocument, tableModel: TableModel, tableQualification: TableQualification
     ): string[] {
-        return erdDocument.getRelationViewModels()
+        return toForeignKeyRelationViews(erdDocument)
             .filter(relationViewModel => (relationViewModel.relationModel.childTableModelId === tableModel.tableModelId))
             .map(relationViewModel => {
                 return this.createForeignKeyStatement(erdDocument, relationViewModel, tableQualification).trimEnd();
@@ -622,7 +622,7 @@ class DatabaseDdlCreator {
             return [];
         }
 
-        const relationViewModels = erdDocument.getRelationViewModels();
+        const relationViewModels = toForeignKeyRelationViews(erdDocument);
         const queries = relationViewModels.map(relationViewModel => {
             return this.createForeignKeyStatement(erdDocument, relationViewModel, option.tableQualification);
         });
@@ -830,6 +830,12 @@ class DatabaseDdlCreator {
         return this.escapeString(org);
     }
 }
+
+// virtual リレーションは canvas 上の表現だけで、DB に外部キー制約を持たない。
+const toForeignKeyRelationViews = (erdDocument: ErdDocument): RelationViewModel[] => {
+    return erdDocument.getRelationViewModels()
+        .filter(relationView => (relationView.relationModel.relationType === "real"));
+};
 
 type ColumnModelPair = { columnModel: ColumnModel, columnShareModel: ColumnShareModel, inChildRelation: boolean };
 

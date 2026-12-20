@@ -823,6 +823,7 @@ const useStraightLineView = (
                     data-erd-relation-child-table-id={relationModel.childTableModelId}>
                     <path d={lineSegment.drawingPath} className={cssClassName} fill="none"
                         stroke={lineViewModel.color.toRgba(colorTheme)} strokeWidth={lineViewModel.strokeWidth}
+                        strokeDasharray={toStrokeDasharray(relationView)}
                         markerStart={parentMarker} markerEnd={childMarker} />
                     {lineSegment.svgPaths}
                 </g>
@@ -833,6 +834,16 @@ const useStraightLineView = (
             )
         };
     }).filter(element => (element != null));
+};
+
+// virtual リレーションは外部キー制約を持たないことを破線で示す。線幅に比例させ、太線でも破線と判別できるようにする。
+const toStrokeDasharray = (relationView: RelationViewModel): string | undefined => {
+    if (relationView.relationModel.relationType === "real") {
+        return undefined;
+    }
+
+    const strokeWidth = relationView.lineViewModel.strokeWidth;
+    return `${strokeWidth * 6} ${strokeWidth * 4}`;
 };
 
 const initOrthogonalLine = (
@@ -1054,6 +1065,7 @@ const useOrthogonalLine = (
                     <path d={drawingLine} fill="none"
                         stroke={relationView.lineViewModel.color.toRgba(colorTheme)}
                         strokeWidth={relationView.lineViewModel.strokeWidth}
+                        strokeDasharray={toStrokeDasharray(relationView)}
                         markerStart={toMarkerId(relationModel.parentCardinality)}
                         markerEnd={toMarkerId(relationModel.childCardinality)}
                         className={initPathCss(selected, isReducedLine)} />
