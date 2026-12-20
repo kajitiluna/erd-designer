@@ -590,7 +590,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;`;
 
-// テンプレート文字列リテラルではなく通常の文字列にするため、\${...} を展開させない
+// DDL テンプレートの placeholder をそのまま入力するため、\${...} をエスケープして展開させない
 const EXAMPLE_TEMPLATE_QUERY = `CREATE TRIGGER trg_\${simpleTable}_updated_at
 BEFORE UPDATE ON \${table}
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();`;

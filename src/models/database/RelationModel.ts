@@ -69,6 +69,11 @@ export default class RelationModel {
         };
     }
 
+    /** Whether this relation is emitted as a foreign key constraint in DDL and schema comparison. */
+    public hasForeignKeyConstraint(): boolean {
+        return (this.relationType === "real");
+    }
+
     public static toObject(obj: object): RelationModel {
         requireProperty(obj, "relationModelId");
         requireProperty(obj, "parentTableModelId");
@@ -77,7 +82,7 @@ export default class RelationModel {
 
         return new RelationModel({
             relationModelId: obj.relationModelId as string,
-            relationType: (("relationType" in obj) ? obj.relationType as RelationType : "real"),
+            relationType: (("relationType" in obj) && (obj.relationType === "virtual")) ? "virtual" : "real",
             relationName: (("relationName" in obj) ? obj.relationName as string : ""),
             parentTableModelId: obj.parentTableModelId as string,
             parentCardinality: (("parentCardinality" in obj)

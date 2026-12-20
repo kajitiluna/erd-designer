@@ -121,7 +121,7 @@ const toForeignKeySnapshotsByChildTable = (
 
     // virtual リレーションは DB に制約を持たないため、比較対象に含めると常に差分として検出されてしまう。
     const foreignKeyRelationViews = erdDocument.getRelationViewModels()
-        .filter(relationView => (relationView.relationModel.relationType === "real"));
+        .filter(relationView => relationView.relationModel.hasForeignKeyConstraint());
     foreignKeyRelationViews.forEach(relationView => {
         const relationModel = relationView.relationModel;
         const foreignKey = toForeignKeySnapshot(erdDocument, relationModel);

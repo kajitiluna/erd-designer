@@ -158,6 +158,7 @@ An object containing detailed document information:
 - relations: An array of relation objects, each containing:
   - uri: The URI to access detailed relation information.
   - relationId: The unique identifier of the relation.
+  - relationType: "real" or "virtual".
   - relationName: The name of the relation.
   - parentTableId: The id of the parent table.
   - childTableId: The id of the child table.
@@ -240,6 +241,7 @@ const toDetail = (erdBudget: DocumentBudget) => {
             return {
                 uri: erdBudget.relationUri(relationView.relationId),
                 relationId: relationView.relationId,
+                relationType: relationView.relationModel.relationType,
                 relationName: relationView.relationModel.relationName,
                 parentTableId: relationView.parentTableModelId,
                 childTableId: relationView.childTableModelId

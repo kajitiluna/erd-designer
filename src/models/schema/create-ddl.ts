@@ -834,7 +834,7 @@ class DatabaseDdlCreator {
 // virtual リレーションは canvas 上の表現だけで、DB に外部キー制約を持たない。
 const toForeignKeyRelationViews = (erdDocument: ErdDocument): RelationViewModel[] => {
     return erdDocument.getRelationViewModels()
-        .filter(relationView => (relationView.relationModel.relationType === "real"));
+        .filter(relationView => relationView.relationModel.hasForeignKeyConstraint());
 };
 
 type ColumnModelPair = { columnModel: ColumnModel, columnShareModel: ColumnShareModel, inChildRelation: boolean };

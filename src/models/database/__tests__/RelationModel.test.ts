@@ -103,6 +103,23 @@ describe('RelationModel', () => {
             expect(RelationModel.toObject(saved).relationType).toBe('real');
         });
 
+        test('invalid relationType values are normalized to real', () => {
+            const invalidValues = ['Virtual', null, undefined];
+            invalidValues.forEach(invalidValue => {
+                const saved = { ...baseOptions, relationPairs: [], relationType: invalidValue };
+
+                expect(RelationModel.toObject(saved).relationType).toBe('real');
+            });
+        });
+
+        test('hasForeignKeyConstraint is true only for real', () => {
+            const real = new RelationModel(baseOptions);
+            const virtual = new RelationModel({ ...baseOptions, relationType: 'virtual' });
+
+            expect(real.hasForeignKeyConstraint()).toBe(true);
+            expect(virtual.hasForeignKeyConstraint()).toBe(false);
+        });
+
         test('equals detects a relationType difference', () => {
             const real = new RelationModel(baseOptions);
             const virtual = new RelationModel({ ...baseOptions, relationType: 'virtual' });

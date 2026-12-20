@@ -838,7 +838,7 @@ const useStraightLineView = (
 
 // virtual リレーションは外部キー制約を持たないことを破線で示す。線幅に比例させ、太線でも破線と判別できるようにする。
 const toStrokeDasharray = (relationView: RelationViewModel): string | undefined => {
-    if (relationView.relationModel.relationType === "real") {
+    if (relationView.relationModel.hasForeignKeyConstraint()) {
         return undefined;
     }
 
