@@ -46,10 +46,13 @@ const listScreens = (): readonly ScreenCapture[] => {
         { name: "6-02_edit-unique-constraint", capture: capture6_02EditUniqueConstraint },
         { name: "7-01_relation-edit", capture: capture7_01RelationEdit },
         { name: "7-02_relation-summary-card", capture: capture7_02RelationSummaryCard },
+        { name: "7-03_virtual-relation", capture: capture7_03VirtualRelation },
         { name: "8-01_orverride-column", capture: capture8_01OrverrideColumn },
         { name: "11-01_interactive-html", capture: capture11_01InteractiveHtml },
         { name: "11-02_html-theme-select", capture: capture11_02HtmlThemeSelect },
-        { name: "11-03_html-relation-card", capture: capture11_03HtmlRelationCard }
+        { name: "11-03_html-relation-card", capture: capture11_03HtmlRelationCard },
+        { name: "11-04_ddl-templates", capture: capture11_04DdlTemplates },
+        { name: "11-05_ddl-template-edit", capture: capture11_05DdlTemplateEdit }
     ];
 };
 
@@ -247,6 +250,30 @@ const capture7_02RelationSummaryCard = async (environment: CaptureEnvironment): 
 
         await CaptureSupport.parkPointer(page);
         await CaptureSupport.saveRegion(environment, page, "7-02_relation-summary-card", [editButton, card], 24);
+    });
+};
+
+const capture7_03VirtualRelation = async (environment: CaptureEnvironment): Promise<void> => {
+    await CaptureSupport.withPage(environment, TALL_VIEWPORT, async (page) => {
+        await CaptureSupport.openSampleDiagram(page);
+        await CaptureSupport.setZoom(page, 50);
+        await CaptureSupport.openRelationDialog(page, "user", "order");
+
+        const relationDialog = CaptureSupport.findDialog(page, "Edit Relation");
+        await relationDialog.waitFor();
+        await relationDialog.getByLabel("Virtual").check();
+        await DiagramFlows.confirmDialog(relationDialog);
+
+        await CaptureSupport.selectRelation(page, "user", "order");
+        const editButton = page.getByRole("button", { name: "Edit relation" });
+        await editButton.waitFor();
+        // 要約カードは role も label も持たないため、virtual の表示文言の祖先として探す
+        const card = page.getByText("Virtual (no FK constraint)").locator("xpath=../..");
+        await card.waitFor();
+
+        const tables = [CaptureSupport.findTable(page, "user"), CaptureSupport.findTable(page, "order")];
+        await CaptureSupport.parkPointer(page);
+        await CaptureSupport.saveRegion(environment, page, "7-03_virtual-relation", [...tables, editButton, card], 24);
     });
 };
 
@@ -515,3 +542,55 @@ const capture11_03HtmlRelationCard = async (environment: CaptureEnvironment): Pr
         });
     });
 };
+
+const capture11_04DdlTemplates = async (environment: CaptureEnvironment): Promise<void> => {
+    await CaptureSupport.withPage(environment, DIALOG_VIEWPORT, async (page) => {
+        const listDialog = await openDdlTemplatesWithExample(page);
+
+        await CaptureSupport.parkPointer(page);
+        await CaptureSupport.saveRegion(environment, page, "11-04_ddl-templates", [listDialog], 0);
+    });
+};
+
+const capture11_05DdlTemplateEdit = async (environment: CaptureEnvironment): Promise<void> => {
+    // プレースホルダの説明まで入力欄と一緒に写すため、ダイアログ内がスクロールしない高さにする
+    await CaptureSupport.withPage(environment, { width: DIALOG_VIEWPORT.width, height: 1100 }, async (page) => {
+        const listDialog = await openDdlTemplatesWithExample(page);
+        await listDialog.getByRole("button", { name: "Edit", exact: true }).click();
+
+        const editDialog = CaptureSupport.findDialog(page, "Edit DDL Template");
+        await editDialog.waitFor();
+        await CaptureSupport.parkPointer(page);
+        await CaptureSupport.saveRegion(environment, page, "11-05_ddl-template-edit", [editDialog], 0);
+    });
+};
+
+// 保存したテンプレートは一覧で選択された状態になり、右側にプレビューが出る
+const openDdlTemplatesWithExample = async (page: Page): Promise<Locator> => {
+    await CaptureSupport.openSampleDiagram(page);
+    await page.getByRole("button", { name: "Preferences" }).click();
+    await page.getByRole("menuitem", { name: "DDL Templates" }).click();
+    const listDialog = CaptureSupport.findDialog(page, "DDL Templates");
+    await listDialog.getByRole("button", { name: "Add", exact: true }).click();
+
+    const addDialog = CaptureSupport.findDialog(page, "Add DDL Template");
+    await addDialog.waitFor();
+    await addDialog.getByLabel("Name", { exact: false }).first().fill("updated_at trigger");
+    await addDialog.getByLabel("Column name regex").fill("updated_at");
+    await addDialog.getByLabel(/^Prologue/).fill(EXAMPLE_TEMPLATE_PROLOGUE);
+    await addDialog.getByLabel("Per-table query").fill(EXAMPLE_TEMPLATE_QUERY);
+    await DiagramFlows.confirmDialog(addDialog);
+    return listDialog;
+};
+
+const EXAMPLE_TEMPLATE_PROLOGUE = `CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;`;
+
+// テンプレート文字列リテラルではなく通常の文字列にするため、\${...} を展開させない
+const EXAMPLE_TEMPLATE_QUERY = `CREATE TRIGGER trg_\${simpleTable}_updated_at
+BEFORE UPDATE ON \${table}
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();`;

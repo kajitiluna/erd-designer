@@ -54,10 +54,13 @@ Each screen function in `scripts/capture/screens.ts` writes the image of the sam
 | 6-02_edit-unique-constraint | 6 | Unique key column picker |
 | 7-01_relation-edit | 7 | Relation edit dialog |
 | 7-02_relation-summary-card | 7 | Relation summary card |
+| 7-03_virtual-relation | 7 | Virtual relation selected: dashed line and its summary card |
 | 8-01_orverride-column | 8 | Override Names expanded (the misspelling is part of the shipped file name) |
 | 11-01_interactive-html | 11 | Exported interactive HTML viewer |
 | 11-02_html-theme-select | 11 | Exported viewer with the Dark theme applied |
 | 11-03_html-relation-card | 11 | Exported viewer with a relation selected |
+| 11-04_ddl-templates | 11 | DDL Templates list with an `updated_at` trigger template selected |
+| 11-05_ddl-template-edit | 11 | Edit DDL Template dialog with the placeholder guide |
 
 Images that are not generated and must be updated by hand:
 
