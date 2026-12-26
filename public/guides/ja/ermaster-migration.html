@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERMaster の .erm ファイルを VS Code で開く | ERD Designer</title>
+    <meta name="description" content="ERMaster の .erm ファイルを VS Code やブラウザで開き、編集できる ER 図に変換する手順と、引き継がれる情報を説明します。Eclipse は不要です。">
+    <link rel="canonical" href="https://kajitiluna.github.io/erd-designer/guides/ja/ermaster-migration.html">
+    <link rel="alternate" hreflang="en" href="https://kajitiluna.github.io/erd-designer/guides/ermaster-migration.html">
+    <link rel="alternate" hreflang="ja" href="https://kajitiluna.github.io/erd-designer/guides/ja/ermaster-migration.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="ERMaster の .erm ファイルを VS Code で開く">
+    <meta property="og:description" content="ERMaster の .erm ファイルを VS Code やブラウザで開き、編集できる ER 図に変換する手順と、引き継がれる情報を説明します。Eclipse は不要です。">
+    <meta property="og:url" content="https://kajitiluna.github.io/erd-designer/guides/ja/ermaster-migration.html">
+    <meta property="og:image" content="https://kajitiluna.github.io/erd-designer/og-image.png">
+    <link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+    <header><a href="https://kajitiluna.github.io/erd-designer/">ERD Designer</a><a href="../ermaster-migration.html" lang="en">English</a></header>
+    <main>
+        <h1>ERMaster の .erm ファイルを VS Code で開く</h1>
+        <p>ERD Designer は、ERMaster で作成した <code>.erm</code> ファイルを読み込み、編集できる ER 図（<code>.erd</code>）に変換します。Eclipse は不要で、元の <code>.erm</code> は変更しません。</p>
+        <div class="actions">
+            <a href="https://marketplace.visualstudio.com/items?itemName=kajitiluna.erd-designer">VS Code 拡張を入手</a>
+            <a href="https://kajitiluna.github.io/erd-designer/">ブラウザで試す</a>
+        </div>
+
+        <h2>VS Code での手順</h2>
+        <ol>
+            <li>拡張機能「ERD Designer」をインストールします。</li>
+            <li><code>.erm</code> ファイルを VS Code で開きます。</li>
+            <li>同じフォルダーに <code>.erd</code> が作成され、エディタで開きます。同名の <code>.erd</code> がある場合は、上書きする前に確認されます。</li>
+        </ol>
+        <p>ブラウザ版では、スタート画面の「Import from .erd / .erm file」から選択します。Google Drive 版では、Drive 上の <code>.erm</code> を開きます。</p>
+        <figure>
+            <img src="../images/canvas.png" width="1595" height="1118" alt="ERD Designer のキャンバスに表示された ER 図">
+            <figcaption>ERD Designer の編集画面。図はサンプルです。</figcaption>
+        </figure>
+
+        <h2>引き継がれる情報</h2>
+        <div class="scroll"><table>
+            <thead><tr><th>ERMaster</th><th>ERD Designer</th></tr></thead>
+            <tbody>
+                <tr><td>テーブル、カラム、リレーション</td><td>同じ内容で変換</td></tr>
+                <tr><td>カラムグループ</td><td>Column Group</td></tr>
+                <tr><td>インデックス、一意キー</td><td>同じ内容で変換</td></tr>
+                <tr><td>ノート</td><td>メモ</td></tr>
+                <tr><td>カテゴリ</td><td>Perspective（図の表示を分ける機能）</td></tr>
+                <tr><td>色</td><td>テーブルやメモの色</td></tr>
+            </tbody>
+        </table></div>
+
+        <h2>引き継がれないもの</h2>
+        <ul>
+            <li>ビュー、画像、テーブルスペース、シーケンス、トリガー、テストデータ、変更履歴</li>
+            <li>複合一意キーを参照する外部キー</li>
+            <li>型を特定できないカラムの型（カラム自体は、型が未設定のまま取り込まれます）</li>
+        </ul>
+        <p>変換できなかった項目は、変換後に一覧で表示されます。</p>
+
+        <h2>対応するデータベース</h2>
+        <p>MySQL、PostgreSQL、SQLite、SQL Server の <code>.erm</code> に対応しています。Oracle や DB2 など、それ以外のデータベースのファイルはエラーになります。</p>
+        <p>詳しい仕様は <a href="https://github.com/kajitiluna/erd-designer/wiki/JP%E2%80%9012.-Import">マニュアルの「インポート」</a> をご覧ください。</p>
+
+        <h2>関連ガイド</h2>
+        <p><a href="excel-specification.html">ER 図から Excel のテーブル定義書を出力する</a></p>
+    </main>
+    <footer>ERMaster は各権利者の製品であり、ERD Designer とは提携関係にありません。 <a href="https://github.com/kajitiluna/erd-designer">GitHub</a></footer>
+</body>
+</html>
