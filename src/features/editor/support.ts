@@ -2,6 +2,7 @@ import ColumnModelStorage from "~/models/ColumnModelStorage";
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";
 import ColumnGroupModel from "~/models/database/ColumnGroupModel";
 import ColumnModel from "~/models/database/ColumnModel";
+import ColumnShareModel from "~/models/database/ColumnShareModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 import StructColumnShareModel from "~/models/database/StructColumnShareModel";
@@ -124,6 +125,28 @@ export const initHandleCloseDialog = (onClose: () => void) => {
 
         onClose();
     }
+};
+
+/**
+ * Finds a shared definition with the same physical name and type as `target`.
+ * Only definitions saved in the document count, because the storage of an editing session also keeps
+ * the ones whose column was already removed. The most widely used one wins when several match.
+ */
+export const findSameDefinition = (
+    erdDocument: ErdDocument, columnShareStorage: ColumnShareModelStorage,
+    target: ColumnShareModel, excludedShareModelId: string
+): ColumnShareModel | null => {
+    const candidates = columnShareStorage.getColumnShareModels()
+        .filter(columnShare => (columnShare.columnShareModelId !== excludedShareModelId))
+        .filter(columnShare => (erdDocument.findColumnShareModel(columnShare.columnShareModelId) != null))
+        .filter(columnShare => columnShare.hasSameDefinition(target))
+        .map(columnShare => {
+            const usingTables = erdDocument.findTablesUsingColumnShare(columnShare.columnShareModelId);
+            return { columnShare, usageCount: usingTables.length };
+        })
+        .sort((first, second) => (second.usageCount - first.usageCount));
+
+    return (candidates.length > 0) ? candidates[0].columnShare : null;
 };
 
 const emptyColumnStorage = ColumnModelStorage.create();

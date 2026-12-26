@@ -648,3 +648,30 @@ describe('ColumnShareModel', () => {
         });
     });
 });
+describe("ColumnShareModel.hasSameDefinition", () => {
+    const decimalType = new ColumnType({
+        id: 1, name: "DECIMAL", description: "Test type", baseQuery: "DECIMAL",
+        withPrecision: true, withScale: true, withUnsigned: true
+    });
+    const baseOptions = {
+        columnShareModelId: "base", physicalName: "price", logicalName: "Price", columnType: decimalType,
+        precision: "10", scale: "2"
+    };
+    const baseModel = new ColumnShareModel(baseOptions);
+
+    test("ID・論理名・説明が違っても、物理名と型が同じなら同一", () => {
+        const other = new ColumnShareModel({
+            ...baseOptions, columnShareModelId: "other", logicalName: "Cost", description: "text"
+        });
+
+        expect(baseModel.hasSameDefinition(other)).toBe(true);
+    });
+
+    test.each([
+        { physicalName: "cost" }, { precision: "12" }, { scale: "3" }, { unsigned: true }, { isArray: true }
+    ])("%j が違えば別の定義", (difference) => {
+        const other = new ColumnShareModel({ ...baseOptions, ...difference });
+
+        expect(baseModel.hasSameDefinition(other)).toBe(false);
+    });
+});
