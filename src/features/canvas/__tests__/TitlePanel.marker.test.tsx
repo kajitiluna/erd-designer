@@ -11,6 +11,10 @@ import EditLockStatus from "~/models/EditLockStatus";
 import ErdDocument from "~/models/ErdDocument";
 import ErdSettingModel from "~/models/ErdSettingModel";
 
+const trackEditing = () => {
+    return () => { /* 使わない */ };
+};
+
 const openDisplayStyle = (
     displayColumnStyle: DisplayColumnStyle, displayMarkerStyle: DisplayMarkerStyle = DisplayMarkerStyle.NUMBERED,
     editLockStatus: EditLockStatus = "off"
@@ -24,7 +28,8 @@ const openDisplayStyle = (
     const updateErdSetting = vi.spyOn(documentsHolder, "updateErdSetting");
 
     render(
-        <EditLockContext.Provider value={{ editLockStatus, updateEditLock: () => { /* 使わない */ } }}>
+        <EditLockContext.Provider
+            value={{ editLockStatus, updateEditLock: () => { /* 使わない */ }, trackEditing }}>
             <ErdDocumentsHolderContext.Provider value={documentsHolder}>
                 <TitlePanel />
             </ErdDocumentsHolderContext.Provider>

@@ -37,21 +37,22 @@ type ErdDocumentsHolderOptions = {
 
 const MainView = ({ erdDocument, onSave, erdExportable = true, remoteSync = false }: MainViewProps) => {
 
-    const { documentsHolder, editLockHolder, editModeHolder, selectEntityHolder, localSettingHolder } =
-        useMainHolder({ erdDocument, onSave });
+    const {
+        documentsHolder, editLockHolder, followExternalChange, editModeHolder, selectEntityHolder, localSettingHolder
+    } = useMainHolder({ erdDocument, onSave });
     const [dragState, dispatchDragAction] = React.useReducer(reduceDragAction, NO_DRAGGING);
 
     React.useEffect(() => BrowserShortcutBlocker.attach(window.document), []);
 
     // 外部からの変更を Canvas の表示に反映する
     React.useEffect(() => {
-        const handleDocumentChange = initHandleExternallyChangedDocument(documentsHolder);
+        const handleDocumentChange = initHandleExternallyChangedDocument(documentsHolder, followExternalChange);
         window.addEventListener(EXTERNAL_DOCUMENT_CHANGED_EVENT, handleDocumentChange);
 
         return () => {
             window.removeEventListener(EXTERNAL_DOCUMENT_CHANGED_EVENT, handleDocumentChange);
         };
-    }, [documentsHolder]);
+    }, [documentsHolder, followExternalChange]);
 
     const erdCanvas = (
         <ErdCanvas onDragAction={dispatchDragAction}>
@@ -95,7 +96,8 @@ const useMainHolder = ({ erdDocument, onSave }: MainViewProps) => {
     const [editMode, dispatchEditMode] = React.useReducer(initReduceEditMode(dispatchSelectAction), EditModeType.SELECT);
     const [localSetting, dispatchLocalSetting] = React.useReducer(reduceLocalSetting, DEFAULT_LOCAL_SETTING);
 
-    const editLockHolder = useEditLockHolder(holderProps.erdDocuments[holderProps.cursor]);
+    const { editLockHolder, followExternalChange } =
+        useEditLockHolder(holderProps.erdDocuments[holderProps.cursor]);
     const isLocked = (editLockHolder.editLockStatus === "locked");
 
     // documentsHolder は onSave の参照が変わるたびに作り直され、Context コンシューマ全数が再レンダーされる。
@@ -128,7 +130,9 @@ const useMainHolder = ({ erdDocument, onSave }: MainViewProps) => {
         return { localSetting, dispatchLocalSetting };
     }, [localSetting]);
 
-    return { documentsHolder, editLockHolder, editModeHolder, selectEntityHolder, localSettingHolder };
+    return {
+        documentsHolder, editLockHolder, followExternalChange, editModeHolder, selectEntityHolder, localSettingHolder
+    };
 };
 
 const useEditLockHolder = (erdDocument: ErdDocument) => {
@@ -140,9 +144,27 @@ const useEditLockHolder = (erdDocument: ErdDocument) => {
         setStoredStatus(editLockStatus);
     }
 
-    return React.useMemo(() => {
-        return { editLockStatus, updateEditLock: setStoredStatus };
-    }, [editLockStatus]);
+    // 複数の編集 (入力欄とダイアログなど) が重なるため、真偽値ではなく件数で持つ。
+    const [editingCount, setEditingCount] = React.useState<number>(0);
+    const trackEditing = React.useCallback(() => {
+        setEditingCount(count => count + 1);
+
+        return () => { setEditingCount(count => count - 1); };
+    }, []);
+
+    // ドキュメントの差し替えと同じイベント内で呼ぶことで、ロックされた状態の描画を挟まずに反映する。
+    const followExternalChange = React.useCallback((changedDocument: ErdDocument) => {
+        const nextStatus = EditLockStatus.reconcileExternalChange(
+            editLockStatus, changedDocument.erdSettingModel.editLockEnabled, (editingCount > 0)
+        );
+        setStoredStatus(nextStatus);
+    }, [editLockStatus, editingCount]);
+
+    const editLockHolder = React.useMemo(() => {
+        return { editLockStatus, updateEditLock: setStoredStatus, trackEditing };
+    }, [editLockStatus, trackEditing]);
+
+    return { editLockHolder, followExternalChange };
 };
 
 const initDocumentsHolder = (
@@ -172,7 +194,9 @@ const initReduceEditMode = (dispatchSelectAction: (action: SelectAction) => void
     };
 };
 
-const initHandleExternallyChangedDocument = (documentsHolder: ErdDocumentsHolder) => {
+const initHandleExternallyChangedDocument = (
+    documentsHolder: ErdDocumentsHolder, followExternalChange: (changedDocument: ErdDocument) => void
+) => {
     return (event: Event) => {
         const customEvent = event as CustomEvent;
         const eventDetail = customEvent.detail;
@@ -182,6 +206,7 @@ const initHandleExternallyChangedDocument = (documentsHolder: ErdDocumentsHolder
         }
 
         const erdDocument = eventDetail.erdDocument as ErdDocument;
+        followExternalChange(erdDocument);
         documentsHolder.update(erdDocument, `Update document from external change: ${erdDocument.documentName}`);
         console.info("MainView: External document change has been applied.");
     };

@@ -28,6 +28,10 @@ const handleClose = () => { /* 閉じる操作は検証対象外 */ };
 
 beforeEach(() => { vi.mocked(download).mockClear(); });
 
+const trackEditing = () => {
+    return () => { /* 使わない */ };
+};
+
 const renderWith = (
     editLockStatus: EditLockStatus, initView: (documentsHolder: ErdDocumentsHolder) => React.ReactNode
 ) => {
@@ -35,7 +39,8 @@ const renderWith = (
     // ロック判定を画面側だけで確かめるため、holder 自体は編集を受け付ける状態にしておく
     const documentsHolder = new ErdDocumentsHolder([ERD_DOCUMENT], 0, updateDocument);
     render(
-        <EditLockContext.Provider value={{ editLockStatus, updateEditLock: () => { /* 使わない */ } }}>
+        <EditLockContext.Provider
+            value={{ editLockStatus, updateEditLock: () => { /* 使わない */ }, trackEditing }}>
             <EditModeContext.Provider value={{ editMode: EditModeType.SELECT, dispatchEditMode: () => { /* 使わない */ } }}>
                 <ErdDocumentsHolderContext.Provider value={documentsHolder}>
                     {initView(documentsHolder)}

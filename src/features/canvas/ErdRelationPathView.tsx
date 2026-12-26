@@ -16,6 +16,7 @@ import ViewportContext from "~/context/ViewportContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
 import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import RelationModel from "~/models/database/RelationModel";
 import RectangleViewModel from "~/models/RectangleViewModel";
 import RelationViewModel from "~/models/RelationViewModel";
@@ -66,6 +67,7 @@ const ErdRelationPathView = ({
     const [clickedPosition, setClickedPosition] = React.useState<{ x: number, y: number }>({ x: 0, y: 0 });
     const [deletingRelation, setDeletingRelation] = React.useState<RelationViewModel | null>(null);
     const deleteButtonRef = useAutoFocus<HTMLButtonElement>(deletingRelation != null);
+    useTrackEditing(deletingRelation != null);
 
     const handleOpenEditDialog = (event: React.MouseEvent, relationView: RelationViewModel) => {
         if (editMode !== EditModeType.SELECT) {

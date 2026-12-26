@@ -10,8 +10,27 @@ type EditLockStatusOperations = {
     /**
      * Follows the setting stored in the document. A document that starts using the edit lock is always locked first,
      * whoever turned it on; while it keeps using it, the user's own lock / unlock choice is kept.
+     * The only exception is an outside change that lands during an edit (see `reconcileExternalChange`).
      */
-    reconcile: (current: EditLockStatus, editLockEnabled: boolean) => EditLockStatus
+    reconcile: (current: EditLockStatus, editLockEnabled: boolean) => EditLockStatus,
+
+    /**
+     * Follows a change made outside this window. When it turns the edit lock on during an edit in this window,
+     * the lock starts released, so that the edit in progress can still be completed and saved.
+     */
+    reconcileExternalChange: (
+        current: EditLockStatus, editLockEnabled: boolean, isEditing: boolean
+    ) => EditLockStatus
+};
+
+const reconcileExternalChange = (
+    current: EditLockStatus, editLockEnabled: boolean, isEditing: boolean
+): EditLockStatus => {
+    if ((current === "off") && editLockEnabled && isEditing) {
+        return "unlocked";
+    }
+
+    return reconcile(current, editLockEnabled);
 };
 
 const reconcile = (current: EditLockStatus, editLockEnabled: boolean): EditLockStatus => {
@@ -22,6 +41,6 @@ const reconcile = (current: EditLockStatus, editLockEnabled: boolean): EditLockS
     return (current === "off") ? "locked" : current;
 };
 
-const EditLockStatus: EditLockStatusOperations = { reconcile } as const;
+const EditLockStatus: EditLockStatusOperations = { reconcile, reconcileExternalChange } as const;
 
 export default EditLockStatus;

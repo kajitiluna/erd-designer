@@ -23,6 +23,7 @@ import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityConte
 import PortalCanvasContext from "~/context/PortalCanvasContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
 import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 import EditAction from "~/features/canvas/EditAction";
 import TableTabNavigation from "~/features/canvas/TableTabNavigation";
@@ -70,6 +71,7 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
     const { colorTheme } = React.useContext(ThemePreferenceContext);
 
     const [openDeletingDialog, setOpenDeleteDialog] = React.useState(false);
+    useTrackEditing(openDeletingDialog);
 
     const erdDocument = documentsHolder.current();
 

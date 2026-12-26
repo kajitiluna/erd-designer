@@ -31,6 +31,7 @@ import { LocalSettingContext } from "~/context/LocalSettingContext";
 import PanelLayoutContext from "~/context/PanelLayoutContext";
 import ThemePreferenceContext, { ThemePreferenceHolder } from "~/context/ThemePreferenceContext";
 import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 import ShortcutHelpPanel from "~/features/canvas/ShortcutHelpPanel";
@@ -503,6 +504,7 @@ const SubMenuPanel = ({ erdExportable }: SubMenuButtonProps) => {
 
     const [configureElement, setConfigureElement] = React.useState<HTMLElement | null>();
     const [selectedMenu, setSelectedMenu] = React.useState<"export_ddl" | "">("");
+    useTrackEditing(selectedMenu === "export_ddl");
 
     const erdDocument: ErdDocument = documentsHolder.current();
 

@@ -198,7 +198,7 @@ describe('ErdSettingModel', () => {
 
     describe('editLockEnabled', () => {
         test('should be off and omitted from JSON when the file does not have it', () => {
-            const { editLockEnabled: _, ...savedJson } = ErdSettingModel.create('test').toJSON() as Record<string, unknown>;
+            const savedJson = ErdSettingModel.create('test').toJSON() as Record<string, unknown>;
             const model = ErdSettingModel.toObject(savedJson);
 
             expect(model.editLockEnabled).toBe(false);

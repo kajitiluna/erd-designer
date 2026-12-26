@@ -8,6 +8,7 @@ import SyncIcon from '@mui/icons-material/Sync';
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { DatabaseType } from "~/models/database";
 import { REMOTE_SYNC_INTERVAL_MILLISECOND, REMOTE_SYNC_REQUESTED_EVENT } from "~/components/constant";
 import PostgreSQLIcon from "~/components/icons/PostgreSQLIcon";
@@ -41,6 +42,7 @@ const TitlePanel = ({ remoteSync = false }: TitlePanelProps) => {
     // その状態で入力欄を離れるだけで古い名前を書き戻してしまう。
     const [editingTitle, setEditingTitle] = React.useState<string | null>(null);
     const displayTitle = (editingTitle != null) ? editingTitle : erdDocument.documentName;
+    useTrackEditing(editingTitle != null);
 
     const erdSetting = erdDocument.erdSettingModel;
     const database = erdDocument.getDatabase();
@@ -99,6 +101,9 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     const [preferenceElement, setPreferenceElement] = React.useState<HTMLElement | null>(null);
     const [displayMenuState, setDisplayMenuState] = React.useState<DisplayMenuState>({ status: "closed" });
     const [selectedMenu, setSelectedMenu] = React.useState<SettingMenuType>("");
+    // Edit Lock の設定ダイアログは開いた時点の選択値を保持するため、編集中に含めない。
+    // 含めると、外部で on にされた設定を OK で off に戻せてしまう。
+    useTrackEditing((selectedMenu !== "") && (selectedMenu !== "edit_lock"));
 
     const erdDocument = documentsHolder.current();
     const erdSetting = erdDocument.erdSettingModel;

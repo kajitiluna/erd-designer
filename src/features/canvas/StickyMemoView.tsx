@@ -26,6 +26,7 @@ import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocu
 import { LocalSettingContext } from "~/context/LocalSettingContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
 import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import { handlePreventMouseEvent, withMultiSelectKey } from "~/features/canvas/support";
 import MemoViewModel, { AlignType } from "~/models/MemoViewModel";
@@ -65,10 +66,7 @@ const StickyMemoView = ({
     const [mouseCursorStyle, setMouseCursorStyle] = React.useState<string>("pointer");
     const [resizingDirection, setResizingDirection] = React.useState<ResizingDirection>(ResizingDirection.NO_RESIZING);
 
-    // 本文の編集中に外部からの変更でロックされた場合は、解除後に編集状態が復活しないよう終了させる。
-    if (isLocked && isTextEdit) {
-        setTextEdit(false);
-    }
+    useTrackEditing(isTextEdit);
 
     const selected = selectState.memoIds.has(memoViewModel.memoId);
 
@@ -474,6 +472,7 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
     const [showAlignPanel, setShowAlignPanel] = React.useState<boolean>(false);
     const [isOpenDeleteDialog, setOpenDeleteDialog] = React.useState<boolean>(false);
     const focusRef = useAutoFocus<HTMLButtonElement>(isOpenDeleteDialog);
+    useTrackEditing(isOpenDeleteDialog);
 
     const erdDocument = documentsHolder.current();
     const erdSetting = erdDocument.erdSettingModel;

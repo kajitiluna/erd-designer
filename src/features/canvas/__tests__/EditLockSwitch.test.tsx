@@ -6,11 +6,16 @@ import EditLockContext from "~/context/EditLockContext";
 import EditLockSwitch from "~/features/canvas/EditLockSwitch";
 import EditLockStatus from "~/models/EditLockStatus";
 
+// スイッチは編集の登録を使わない
+const trackEditing = () => {
+    return () => { /* 使わない */ };
+};
+
 const StatefulSwitch = ({ initialStatus }: { initialStatus: EditLockStatus }) => {
     const [editLockStatus, updateEditLock] = React.useState<EditLockStatus>(initialStatus);
 
     return (
-        <EditLockContext.Provider value={{ editLockStatus, updateEditLock }}>
+        <EditLockContext.Provider value={{ editLockStatus, updateEditLock, trackEditing }}>
             <EditLockSwitch />
         </EditLockContext.Provider>
     );
