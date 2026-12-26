@@ -30,6 +30,8 @@ import ExportSpecificationContext, { ImageContent } from "~/context/ExportSpecif
 import { LocalSettingContext } from "~/context/LocalSettingContext";
 import PanelLayoutContext from "~/context/PanelLayoutContext";
 import ThemePreferenceContext, { ThemePreferenceHolder } from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 import ShortcutHelpPanel from "~/features/canvas/ShortcutHelpPanel";
@@ -232,6 +234,7 @@ type EditModeItem = { value: EditMode, tooltip: string, label: string, icon: Rea
 
 const EditModePanel = ({ layout }: LayoutProps) => {
     const { editMode, dispatchEditMode } = React.useContext(EditModeContext);
+    const isLocked = useEditLocked();
 
     const handleChange = (_event: React.MouseEvent<HTMLElement>, newValue: EditMode) => {
         if (newValue == null) {
@@ -245,7 +248,8 @@ const EditModePanel = ({ layout }: LayoutProps) => {
 
     const toggleButtons = EDIT_MODE_ITEMS.map(item => {
         return (
-            <ToggleButton key={item.value} value={item.value}>
+            <ToggleButton key={item.value} value={item.value} aria-label={item.label}
+                disabled={isLocked && EditMode.isCreation(item.value)}>
                 <Tooltip title={item.tooltip} placement="top">
                     {item.icon}
                 </Tooltip>
@@ -500,6 +504,7 @@ const SubMenuPanel = ({ erdExportable }: SubMenuButtonProps) => {
 
     const [configureElement, setConfigureElement] = React.useState<HTMLElement | null>();
     const [selectedMenu, setSelectedMenu] = React.useState<"export_ddl" | "">("");
+    useTrackEditing(selectedMenu === "export_ddl");
 
     const erdDocument: ErdDocument = documentsHolder.current();
 

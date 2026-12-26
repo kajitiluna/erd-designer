@@ -6,6 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261226] - 2026-12-26
+
+### Added
+
+- **Edit Lock**:
+
+  Preferences > Edit Lock protects a diagram from accidental changes. The setting is saved in the `.erd` file and is off
+  by default. When it is on, the diagram opens locked, and a switch next to the title shows the state and unlocks it.
+  Unlocking is temporary: reopening the diagram locks it again. While locked, tables, memos, relations and settings
+  cannot be changed and dialogs are view-only, but selecting, searching and every export still work
+  (the Export DDL options are not saved). Changes made by the CLI, AI agents or another window are applied regardless.
+  If the lock is turned on elsewhere while you are editing, this window starts unlocked so that you can finish.
+
+- **Column order on unique key and index markers**:
+
+  The `+` (unique key) and `*` (index) markers on the canvas can now show each column's position in the key,
+  such as `+1` and `*2`. Preferences > Display Style > UniqueKey / Index switches between the symbol only,
+  the numbered marker, and no marker, and the choice is saved in the `.erd` file.
+  New diagrams start with numbered markers; existing files keep the symbol only.
+  The diagram in HTML / SVG exports follows the setting, and the table tooltip always shows the numbers,
+  both on the canvas and in the exported files.
+  AI agents can set it with `displayMarkerStyle` on the `update-document` tool.
+
+### Fixed
+
+- **Resizing multi-line text fields**:
+
+  Multi-line fields such as Description, Check Expression and the DDL inputs can now be resized vertically,
+  and the text area grows with them.
+
+- **Canvas shortcuts after using a switch**:
+
+  Canvas shortcuts such as Undo no longer stop working while a switch or checkbox on the canvas has the focus.
+
+
 ## [0.20261220] - 2026-12-20
 
 ### Added

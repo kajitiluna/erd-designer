@@ -100,7 +100,8 @@ export const initEffectOfKeyDownOnCanvas = (handlers: KeyEventHandler[]) => {
 export const initEditModeHandler = (
     dispatchEditMode: (action: EditMode) => void,
     dispatchDragAction: (action: DragAction) => void,
-    erdCanvasRef: React.RefObject<HTMLDivElement | null>
+    erdCanvasRef: React.RefObject<HTMLDivElement | null>,
+    isLocked: boolean
 ): KeyEventHandler => {
     return {
         isMatching: (event: KeyboardEvent) => (EditModeShortcut.findEditMode(event) != null),
@@ -108,6 +109,10 @@ export const initEditModeHandler = (
             const editMode = EditModeShortcut.findEditMode(event);
             if (editMode == null) {
                 return false; // イベントの伝播を止めない
+            }
+
+            if (isLocked && EditMode.isCreation(editMode)) {
+                return true; // イベントの伝播を止める
             }
 
             // ドラッグの終了処理は SELECT モードでしか走らない。ドラッグ中にモードを切り替えると
@@ -149,13 +154,18 @@ export const initUndoHandler = (documentsHolder: ErdDocumentsHolder): KeyEventHa
 
 export const initDeleteHandler = (
     documentsHolder: ErdDocumentsHolder, selectState: SelectState,
-    dispatchSelectAction: (action: SelectAction) => void
+    dispatchSelectAction: (action: SelectAction) => void, isLocked: boolean
 ): KeyEventHandler => {
     return {
         isMatching: (event: KeyboardEvent) => (event.key === "Delete") || (event.key === "Backspace"),
         handle: () => {
             if (selectState.status === "none") {
                 return false; // イベントの伝播を止めない
+            }
+
+            // 削除されないのに選択だけが外れると、削除できたように見えるため選択も維持する
+            if (isLocked) {
+                return true; // イベントの伝播を止める
             }
 
             const deleteIds = {
@@ -174,12 +184,12 @@ export const initDeleteHandler = (
 
 export const initDuplicateHandler = (
     documentsHolder: ErdDocumentsHolder, selectState: SelectState,
-    dispatchSelectAction: (action: SelectAction) => void
+    dispatchSelectAction: (action: SelectAction) => void, isLocked: boolean
 ): KeyEventHandler => {
     return {
         isMatching: (event: KeyboardEvent) => (event.metaKey || event.ctrlKey) && (event.key.toLowerCase() === "d"),
         handle: () => {
-            if (selectState.tableIds.size === 0) {
+            if (isLocked || (selectState.tableIds.size === 0)) {
                 return true;
             }
 

@@ -12,14 +12,17 @@ import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
 import type { ColorTheme } from "~/models/ColorValue";
 import ErdDocument from "~/models/ErdDocument";
 import ColorValue from "~/models/ColorValue";
 import PerspectiveModel from "~/models/PerspectiveModel";
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { SELECTED_CELL_COLOR, initHandleCloseDialog } from "~/features/editor/support";
 import EdgedIconButton from "~/components/EdgedIconButton";
 import RowKeyNavigation from "~/components/keyboard/RowKeyNavigation";
 import useRowFocusRequest from "~/components/keyboard/useRowFocusRequest";
+import ResizableTextField from "~/components/ResizableTextField";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
 
 type PerspectiveViewProps = {
@@ -34,6 +37,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
     const erdDocument: ErdDocument = documentsHolder.current();
     const erdSettingModel = erdDocument.erdSettingModel;
 
+    const isLocked = useEditLocked();
     const [perspectiveModels, setPerspectiveModels] = React.useState(erdSettingModel.getPerspectiveModels());
 
     const [isOpenEditDialog, setOpenEditDialog] = React.useState<boolean>(false);
@@ -183,7 +187,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
         return RowKeyNavigation.initHandleKeyDown({
             orientation: "horizontal", index: perspectiveIndex, lastIndex: perspectiveModels.length - 1,
             selectAt: selectRecordAt, onSelect: recordActions.select, onActivate: recordActions.edit,
-            onReorder: handleReorder
+            onReorder: isLocked ? undefined : handleReorder
         });
     };
 
@@ -215,7 +219,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
                     ...initHeaderCellStyle(perspectiveIndex)
                 }} {...initRecordClickHandler(perspective)}>
                 <Box sx={RECORD_TITLE_STYLE}>{perspective.perspectiveName}</Box>
-                <Checkbox size="small" sx={{ padding: "4px" }}
+                <Checkbox size="small" sx={{ padding: "4px" }} disabled={isLocked}
                     onClick={handlePreventMouseEvent}
                     onDoubleClick={handlePreventMouseEvent}
                     onChange={handleChanged} />
@@ -313,7 +317,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
         const cells = viewIds.map(viewId => (
             <Box key={`perspective-record_${perspective.perspectiveId}-${viewId}`}
                 sx={cellStyle} {...initRecordClickHandler(perspective)}>
-                <Checkbox checked={perspective.containsModel(viewId)}
+                <Checkbox checked={perspective.containsModel(viewId)} disabled={isLocked}
                     onClick={handlePreventMouseEvent}
                     onDoubleClick={handlePreventMouseEvent}
                     onChange={initHandleChange(perspective, viewId)} />
@@ -323,7 +327,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
         return (
             <Stack key={`perspective-record_${perspective.perspectiveId}`}
                 direction="column" sx={{ alignItems: "center", justifyContent: "center" }}
-                draggable={perspectiveModels.length > 1}
+                draggable={(isLocked === false) && (perspectiveModels.length > 1)}
                 tabIndex={(perspectiveIndex === focusableIndex) ? 0 : -1}
                 onKeyDown={initRecordKeyDownHandler(perspective, perspectiveIndex)}
                 {...initDragEventHandler(perspectiveIndex)}>
@@ -413,7 +417,8 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
 
     const operationPanel = (
         <Stack direction="row" sx={{ justifyContent: "space-between", margin: 1, marginBottom: 0.5 }}>
-            <EdgedIconButton tooltip="Add perspective" withText onClick={handleAddPerspective}>
+            <EdgedIconButton tooltip="Add perspective" withText disabled={isLocked}
+                onClick={handleAddPerspective}>
                 <AddIcon />
             </EdgedIconButton>
 
@@ -422,16 +427,16 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
                     onClick={() => setOpenEditDialog(true)}>
                     <EditIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move forward" disabled={selectedIndex <= 0}
+                <EdgedIconButton tooltip="Move forward" disabled={isLocked || (selectedIndex <= 0)}
                     onClick={initHandleShiftColumn(-1)}>
                     <ArrowBackIcon fontSize="small" />
                 </EdgedIconButton>
                 <EdgedIconButton tooltip="Move backward"
-                    disabled={(selectedIndex < 0) || (selectedIndex >= perspectiveModels.length - 1)}
+                    disabled={isLocked || (selectedIndex < 0) || (selectedIndex >= perspectiveModels.length - 1)}
                     onClick={initHandleShiftColumn(1)}>
                     <ArrowForwardIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Remove perspective" disabled={selectedIndex < 0}
+                <EdgedIconButton tooltip="Remove perspective" disabled={isLocked || (selectedIndex < 0)}
                     onClick={handleRemoveIndex}>
                     <DeleteIcon fontSize="small" />
                 </EdgedIconButton>
@@ -451,18 +456,20 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
 
     return (
         <DraggableDialog layoutName="perspective-view" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Perspective</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {settingTable}
                     {operationPanel}
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" onClick={handleCompleted} >OK</Button>
+                <Button variant="contained" disabled={isLocked} onClick={handleCompleted}>OK</Button>
             </DialogActions>
             {isOpenEditDialog && <PerspectiveEditDialog
                 isOpen={isOpenEditDialog}
@@ -555,6 +562,7 @@ const PerspectiveEditDialog = ({
     const [perspectiveName, setPerspectiveName] = React.useState<string>(perspective ? perspective.perspectiveName : "");
     const [description, setDescription] = React.useState<string>(perspective ? perspective.description : "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const editValueValidated = (perspectiveName.length > 0);
 
@@ -581,23 +589,24 @@ const PerspectiveEditDialog = ({
 
     return (
         <DraggableDialog layoutName="perspective-edit" fullWidth maxWidth="sm" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Edit Perspective</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     <TextField inputRef={autoFocusRef} required fullWidth variant="outlined"
-                        label="Perspective Name" value={perspectiveName}
+                        label="Perspective Name" value={perspectiveName} disabled={isLocked}
                         onChange={event => setPerspectiveName(event.target.value)} />
-                    <TextField variant="outlined" label="Description" multiline rows={3}
-                        slotProps={{ input: { style: { resize: 'vertical' } } }}
+                    <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
                         value={description}
                         onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" disabled={!editValueValidated}
+                <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>

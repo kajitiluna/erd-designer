@@ -5,6 +5,8 @@ import ViewportContext, { useViewport } from "~/context/ViewportContext";
 import { DragAction, DragActionContext } from "~/context/DragActionContext";
 import EditModeContext from "~/context/EditModeContext";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import { LocalSettingContext } from "~/context/LocalSettingContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
@@ -44,6 +46,7 @@ const ErdCanvas = ({ onDragAction: dispatchDragAction, children }: ErdCanvasProp
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const { localSetting, dispatchLocalSetting } = React.useContext(LocalSettingContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
+    const isLocked = useEditLocked();
 
     const viewportRef = React.useRef<HTMLDivElement>(null);
     const erdCanvasRef = React.useRef<HTMLDivElement>(null);
@@ -72,6 +75,7 @@ const ErdCanvas = ({ onDragAction: dispatchDragAction, children }: ErdCanvasProp
     const [relationLabels, setRelationLabels] = React.useState<React.JSX.Element[]>([]);
     // 編集中の対象
     const [editAction, setEditAction] = React.useState<EditAction>(NO_EDIT_ACTION);
+    useTrackEditing(editAction.editType !== "none");
     // リレーション作成にて親テーブルが指定されているときに、論理的なマウス位置を保持する
     const [relationEdge, setRelationEdge] = React.useState<Point | null>(null);
     // FireFox の場合、ドラッグ完了後に click イベントが発生するため、ドラッグ距離を保持して、ドラッグ後のイベントを制御する
@@ -358,20 +362,21 @@ const ErdCanvas = ({ onDragAction: dispatchDragAction, children }: ErdCanvasProp
 
         const handlers = [
             // キー操作で編集モードを変更する (ESC で SELECT モードに戻す)
-            initEditModeHandler(dispatchEditMode, dispatchDragAction, erdCanvasRef),
+            initEditModeHandler(dispatchEditMode, dispatchDragAction, erdCanvasRef, isLocked),
             // `Ctrl/Command + Y` または `Ctrl/Command + Shift + Z` で Redo
             initRedoHandler(documentsHolder),
             // `Ctrl + Z` または `Command + Z` で Undo
             initUndoHandler(documentsHolder),
             // `Delete` または `Backspace` キーで、選択した要素を削除
-            initDeleteHandler(documentsHolder, selectState, dispatchSelectAction),
+            initDeleteHandler(documentsHolder, selectState, dispatchSelectAction, isLocked),
             // `Ctrl/Command + D` で、選択したテーブルを複製
-            initDuplicateHandler(documentsHolder, selectState, dispatchSelectAction),
+            initDuplicateHandler(documentsHolder, selectState, dispatchSelectAction, isLocked),
         ];
 
         return initEffectOfKeyDownOnCanvas(handlers);
     }, [
-        editAction.editType, selectState, documentsHolder, dispatchSelectAction, dispatchEditMode, dispatchDragAction
+        editAction.editType, selectState, documentsHolder, isLocked,
+        dispatchSelectAction, dispatchEditMode, dispatchDragAction
     ]);
 
     const mainCanvas = (

@@ -21,6 +21,12 @@ export const isTextInputFocused = (): boolean => {
         return false;
     }
 
-    const tagName = activeElement.tagName;
-    return (tagName === "INPUT") || (tagName === "TEXTAREA");
+    // スイッチやチェックボックスは操作後もフォーカスが残る。文字を受け取らないため、ショートカットを止める対象に含めない。
+    if (activeElement instanceof HTMLInputElement) {
+        return (NON_TEXT_INPUT_TYPES.has(activeElement.type) === false);
+    }
+
+    return (activeElement.tagName === "TEXTAREA");
 };
+
+const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(["checkbox", "radio"]);

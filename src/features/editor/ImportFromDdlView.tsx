@@ -6,13 +6,16 @@ import {
 
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import DialogSubmitKey from "~/components/keyboard/DialogSubmitKey";
+import ResizableTextField from "~/components/ResizableTextField";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import ErdDocument from "~/models/ErdDocument";
 import { DdlLoadResult, importDdl, loadDdl } from "~/models/schema/ddl-loader";
 import { LocalSettingContext } from "~/context/LocalSettingContext";
+import useEditLocked from "~/context/useEditLocked";
 import TableViewModel from "~/models/TableViewModel";
 import RelationViewModel from "~/models/RelationViewModel";
 import LineViewModel from "~/models/LineViewModel";
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { initHandleCloseDialog } from "~/features/editor/support";
 
 type ImportFromDdlViewProps = {
@@ -29,6 +32,7 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
     const [commentSeparator, setCommentSeparator] = React.useState<string>("");
     const [loadResult, setLoadResult] = React.useState<DdlLoadResult | null>(null);
     const autoFocusRef = useAutoFocus<HTMLTextAreaElement>(isOpen);
+    const isLocked = useEditLocked();
 
     // Check DDL ボタンと同じく、DDL が空なら何もしない。
     const checkDdl = () => {
@@ -47,7 +51,7 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
 
     if (loadResult == null) {
         // この段で押せる決定ボタンは Check DDL だけなので、Ctrl/Cmd + Enter もそれに限る。
-        const handleCheckKeyDownCapture = DialogSubmitKey.initHandleCtrlEnterCapture(checkDdl);
+        const handleCheckKeyDownCapture = DialogSubmitKey.initHandleCtrlEnterCapture(isLocked ? undefined : checkDdl);
 
         return (
             <Dialog fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
@@ -57,8 +61,10 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
+                        <EditLockNotice />
                         <DialogContentText>Input DDL to import tables, columns and relations.</DialogContentText>
-                        <TextField inputRef={autoFocusRef} variant="outlined" fullWidth multiline rows="10"
+                        <ResizableTextField inputRef={autoFocusRef} variant="outlined" fullWidth rows="10"
+                            disabled={isLocked}
                             label="DDL" value={ddl} onChange={event => setDdl(event.target.value)} />
                         <Grid container spacing={1} sx={{ alignItems: "center", paddingLeft: 1 }}>
                             <Grid size={{ xs: 9 }}>
@@ -73,15 +79,17 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
                                 <Typography variant="body2">Comment separator :</Typography>
                             </Grid>
                             <Grid size={{ xs: 1 }}>
-                                <TextField variant="outlined" size="small" fullWidth
-                                    value={commentSeparator} onChange={event => setCommentSeparator(event.target.value)} />
+                                <TextField variant="outlined" size="small" fullWidth disabled={isLocked}
+                                    value={commentSeparator}
+                                    onChange={event => setCommentSeparator(event.target.value)} />
                             </Grid>
                         </Grid>
                     </Stack>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="contained" disabled={ddl.trim() === ""} onClick={handleCheckingDdl}>Check DDL</Button>
+                    <Button variant="contained" disabled={isLocked || (ddl.trim() === "")}
+                        onClick={handleCheckingDdl}>Check DDL</Button>
                 </DialogActions>
             </Dialog >
         );
@@ -167,7 +175,8 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
     };
 
     // この段で押せる決定ボタンは Import だけなので、Ctrl/Cmd + Enter もそれに限る (Back は割り当てない)。
-    const handleImportKeyDownCapture = DialogSubmitKey.initHandleCtrlEnterCapture(completeImport);
+    const handleImportKeyDownCapture = DialogSubmitKey.initHandleCtrlEnterCapture(
+        isLocked ? undefined : completeImport);
 
     return (
         <Dialog fullWidth maxWidth="lg" open={isOpen && (loadResult != null)} onClose={initHandleCloseDialog(onClose)}
@@ -176,6 +185,7 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     <Paper sx={{ width: "100%", overflow: "hidden" }}>
                         <TableContainer sx={{ maxHeight: 400 }}>
                             {tablePanel}
@@ -204,7 +214,8 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
                     <Stack direction="row" spacing={2} sx={{ justifyContent: "flex-end" }}>
                         <Button onClick={onClose}>Cancel</Button>
                         <Button variant="outlined" onClick={handleBack}>Back</Button>
-                        <Button variant="contained" disabled={invalidState} onClick={handleComplete}>Import</Button>
+                        <Button variant="contained" disabled={isLocked || invalidState}
+                            onClick={handleComplete}>Import</Button>
                     </Stack>
                 </Stack>
             </DialogActions>

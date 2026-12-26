@@ -1,11 +1,12 @@
 import { expandColumnRows, isColumnRowVisible } from "~/models/column-row-expansion";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 import ErdDocument from "~/models/ErdDocument";
 import MemoViewModel from "~/models/MemoViewModel";
 import TableViewModel from "~/models/TableViewModel";
 import download from "~/components/file-downloader";
 import { serializePerspective } from "~/features/export/support";
-import PortableData, { PortableColumnRow, PortableDocument, PortableRelation, PortableTable } from "~/features/export/portable-data";
+import PortableData, { PortableColumnRow, PortableDocument, PortableKeyMembership, PortableRelation, PortableTable } from "~/features/export/portable-data";
 import PortableTheme from "~/features/export/portable-theme";
 import PortableViewer from "~/features/export/portable-viewer";
 
@@ -176,11 +177,12 @@ const initOneTableSvg = (
     .map(row => PortableData.columnRow(erdDocument, tableModel, row))
     .filter(row => row != null);
 
+  const markerStyle = erdDocument.getDisplayMarkerStyle();
   const { svgText: svgColumns } = columnRows.reduce((acc, columnRow) => {
     const rowBox = layout.rowBoxes.get(columnRow.rowId) ?? { top: acc.nextTop, height: FALLBACK_ROW_H };
     const separator = (acc.svgText === "") ? ""
       : `<line class="erd-row-line" x1="1" y1="${rowBox.top}" x2="${tableWidth - 1}" y2="${rowBox.top}" stroke-width="0.5"/>`;
-    const rowSvgText = initColumnSvgRow(columnRow, layout, rowBox, tableWidth);
+    const rowSvgText = initColumnSvgRow(columnRow, layout, rowBox, tableWidth, markerStyle);
 
     return { svgText: acc.svgText + separator + rowSvgText, nextTop: rowBox.top + rowBox.height };
   }, { svgText: "", nextTop: layout.headerHeight });
@@ -308,7 +310,10 @@ const measureTableLayout = (tableDom: HTMLElement, hasUniqueKeys: boolean): Tabl
   };
 };
 
-const initColumnSvgRow = (columnRow: PortableColumnRow, layout: TableLayout, rowBox: RowBox, tableWidth: number) => {
+const initColumnSvgRow = (
+  columnRow: PortableColumnRow, layout: TableLayout, rowBox: RowBox, tableWidth: number,
+  markerStyle: DisplayMarkerStyle
+) => {
   const textY = rowBox.top + rowBox.height * 0.68;
   const indentWidth = columnRow.indentWidth;
   const textClass = `erd-key-text-${columnRow.keyKind}`;
@@ -329,8 +334,12 @@ const initColumnSvgRow = (columnRow: PortableColumnRow, layout: TableLayout, row
   const optionText = (columnRow.option === "") ? ""
     : `<text class="${textClass}" x="${layout.optionCenterX}" y="${textY}" text-anchor="middle" ${attributeFont}>`
     + `${escapeSvg(columnRow.option)}</text>`;
-  const uniqueKeyMarks = initKeyNameMarks(columnRow.uniqueKeyNames, layout.uniqueKeyCenterXs, "+", textY, textClass);
-  const indexMarks = initKeyNameMarks(columnRow.indexNames, layout.indexCenterXs, "*", textY, textClass);
+  const uniqueKeyMarks = initMembershipMarks(
+    columnRow.uniqueKeys, layout.uniqueKeyCenterXs, "+", markerStyle, textY, textClass
+  );
+  const indexMarks = initMembershipMarks(
+    columnRow.indexes, layout.indexCenterXs, "*", markerStyle, textY, textClass
+  );
 
   return [
     `<g data-column-id="${escapeSvg(columnRow.rowId)}">`,
@@ -345,19 +354,28 @@ const initKeyMark = (label: string, centerX: number, textY: number, textClass: s
     + `font-family="monospace">${label}</text>`;
 };
 
-const initKeyNameMarks = (
-  keyNames: readonly (string | null)[], centerXs: readonly number[], marker: string, textY: number, textClass: string
+const initMembershipMarks = (
+  memberships: readonly (PortableKeyMembership | null)[], centerXs: readonly number[],
+  symbol: string, markerStyle: DisplayMarkerStyle, textY: number, textClass: string
 ) => {
-  return keyNames.map((keyName, index) => {
+  // マーカー非表示のときはキャンバスにマーカー列がなく centerXs が空になるため、何も描かれない
+  return memberships.map((membership, index) => {
     const centerX = (index < centerXs.length) ? centerXs[index] : null;
-    if ((keyName == null) || (centerX == null)) {
+    if ((membership == null) || (centerX == null)) {
       return "";
     }
 
-    return `<text class="${textClass}" x="${centerX}" y="${textY}" text-anchor="middle" font-size="11" `
-      + `font-family="sans-serif">${initSvgTitle(keyName)}${marker}</text>`;
+    const numberText = markerStyle.numberText(membership.order);
+    const numberSpan = (numberText === "") ? ""
+      : `<tspan font-size="${MARKER_FONT_SIZE * DisplayMarkerStyle.NUMBER_SCALE}">${numberText}</tspan>`;
+
+    return `<text class="${textClass}" x="${centerX}" y="${textY}" text-anchor="middle" `
+      + `font-size="${MARKER_FONT_SIZE}" font-family="sans-serif">`
+      + `${initSvgTitle(membership.keyName)}${symbol}${numberSpan}</text>`;
   }).join("");
 };
+
+const MARKER_FONT_SIZE = 11;
 
 const initSvgTitle = (description: string) => {
   return (description !== "") ? `<title>${escapeSvg(description)}</title>` : "";

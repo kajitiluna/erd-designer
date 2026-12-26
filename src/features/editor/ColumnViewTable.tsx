@@ -23,6 +23,7 @@ import ColumnEditDialog from "~/features/editor/ColumnEditDialog";
 import { ColumnWrapModel, SELECTED_CELL_COLOR } from "~/features/editor/support";
 import ColumnGroupView from "~/features/editor/ColumnGroupView";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import StructColumnEditDialog from "~/features/editor/StructColumnEditDialog";
 
 type ColumnViewTableProps = {
@@ -47,6 +48,7 @@ const ColumnViewTable = ({
 
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
+    const isLocked = useEditLocked();
 
     const [selectedWrappedModel, setSelectedWrappedModel] = React.useState<ColumnWrapModel | null>(null);
     const [editMode, setEditMode] = React.useState<ColumnEditModeType>("");
@@ -155,13 +157,13 @@ const ColumnViewTable = ({
         const handleKeyDown = RowKeyNavigation.initHandleKeyDown({
             orientation: "vertical", index: targetIndex, lastIndex: columnWrapModels.length - 1,
             selectAt: selectRowAt, onSelect: handleRowClicked, onActivate: handleEditColumn,
-            onReorder: handleReorder, onRemove: handleRemove
+            onReorder: isLocked ? undefined : handleReorder, onRemove: isLocked ? undefined : handleRemove
         });
 
         return (
             <TableRow key={`column-view-${targetIndex}`}
                 sx={initRowStyle(targetIndex)} style={{ cursor: 'pointer' }}
-                draggable={columnWrapModels.length > 1}
+                draggable={(isLocked === false) && (columnWrapModels.length > 1)}
                 tabIndex={(targetIndex === focusableIndex) ? 0 : -1}
                 onDragStart={handleDragStart} {...dropHandlers} onDragEnd={handleDragEnd}
                 onClick={handleRowClicked} onDoubleClick={handleEditColumn} onKeyDown={handleKeyDown}>
@@ -314,17 +316,19 @@ const ColumnViewTable = ({
 
     const addButtonPanel = (
         <Stack direction="row" spacing={5} sx={{ justifyContent: "flex-start", alignItems: "center" }}>
-            <EdgedIconButton tooltip="Add column" withText onClick={handleAddColumn}>
+            <EdgedIconButton tooltip="Add column" withText disabled={isLocked} onClick={handleAddColumn}>
                 <AddIcon />
             </EdgedIconButton>
             {database.supportsStructType && (
-                <EdgedIconButton tooltip="Add struct column" withText disabled={structNestCount >= 10}
+                <EdgedIconButton tooltip="Add struct column" withText
+                    disabled={isLocked || (structNestCount >= 10)}
                     onClick={handleAddStructColumn}>
                     <DataObjectIcon />
                 </EdgedIconButton>
             )}
             {availableColumnGroup && (
-                <EdgedIconButton tooltip="Add group column" withText onClick={handleAddColumnGroup}>
+                <EdgedIconButton tooltip="Add group column" withText disabled={isLocked}
+                    onClick={handleAddColumnGroup}>
                     <PlaylistAddIcon />
                 </EdgedIconButton>
             )}
@@ -417,16 +421,17 @@ const ColumnViewTable = ({
                 onClick={handleEditColumn}>
                 <EditIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Move up" disabled={(selectedIndex < 0) || (selectedIndex === 0)}
+            <EdgedIconButton tooltip="Move up" disabled={isLocked || (selectedIndex <= 0)}
                 onClick={initHandleShiftColumn(-1)}>
                 <ArrowUpwardIcon fontSize="small" />
             </EdgedIconButton>
             <EdgedIconButton tooltip="Move down"
-                disabled={(selectedIndex < 0) || (selectedIndex === columnWrapModels.length - 1)}
+                disabled={isLocked || (selectedIndex < 0) || (selectedIndex === columnWrapModels.length - 1)}
                 onClick={initHandleShiftColumn(1)}>
                 <ArrowDownwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Remove column" disabled={(selectedIndex < 0) || isRemovalBlocked(selectedIndex)}
+            <EdgedIconButton tooltip="Remove column"
+                disabled={isLocked || (selectedIndex < 0) || isRemovalBlocked(selectedIndex)}
                 onClick={handleRemoveColumn}>
                 <DeleteIcon fontSize="small" />
             </EdgedIconButton>

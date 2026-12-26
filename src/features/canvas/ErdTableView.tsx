@@ -22,6 +22,8 @@ import { LocalSettingContext } from "~/context/LocalSettingContext";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 import EditAction from "~/features/canvas/EditAction";
 import TableTabNavigation from "~/features/canvas/TableTabNavigation";
@@ -46,6 +48,7 @@ import TableNotation from "~/features/canvas/TableNotation";
 import styleClasses from "./ErdCanvas.module.css";
 import SelectState from "~/models/SelectState";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 
 export const ERD_TABLE_VIEW_CLASS_NAME = "erd-table-view";
@@ -68,6 +71,7 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
     const { colorTheme } = React.useContext(ThemePreferenceContext);
 
     const [openDeletingDialog, setOpenDeleteDialog] = React.useState(false);
+    useTrackEditing(openDeletingDialog);
 
     const erdDocument = documentsHolder.current();
 
@@ -77,10 +81,11 @@ const ErdTableView = ({ tableView, visible = true, onEditAction, onDragAction }:
 
         const allColumns = (displayStyle.equals(DisplayColumnStyle.NONE))
             ? [] : erdDocument.toAllColumnsWithStruct(tableModel);
+        const markerStyle = erdDocument.getDisplayMarkerStyle();
         const columnRows = expandColumnRows(erdDocument, allColumns)
             .filter(row => isColumnRowVisible(erdDocument, tableModel, row));
         const tableRows = (columnRows.length > 0)
-            ? columnRows.map(row => initTableColumnRow(row, tableModel, erdDocument, selectState))
+            ? columnRows.map(row => initTableColumnRow(row, tableModel, erdDocument, markerStyle, selectState))
             : (<TableRow><TableCell></TableCell></TableRow>);
 
         return (<>
@@ -168,13 +173,14 @@ const BODY_STYLE = {
 };
 
 const initTableColumnRow = (
-    row: ColumnRowEntry, tableModel: TableModel, erdDocument: ErdDocument, selectState: SelectState = SelectState.NONE
+    row: ColumnRowEntry, tableModel: TableModel, erdDocument: ErdDocument,
+    markerStyle: DisplayMarkerStyle, selectState: SelectState = SelectState.NONE
 ): React.JSX.Element => {
     if (isSimpleColumnRow(row)) {
-        return initTableSingleColumn(row, tableModel, erdDocument, selectState);
+        return initTableSingleColumn(row, tableModel, erdDocument, markerStyle, selectState);
     }
 
-    return initTableStructColumnRow(row, tableModel, erdDocument);
+    return initTableStructColumnRow(row, tableModel, erdDocument, markerStyle);
 };
 
 const isSimpleColumnRow = (row: ColumnRowEntry): row is ColumnRowEntry & { columnModel: SimpleColumnModel } => {
@@ -183,7 +189,7 @@ const isSimpleColumnRow = (row: ColumnRowEntry): row is ColumnRowEntry & { colum
 
 const initTableSingleColumn = (
     row: ColumnRowEntry & { columnModel: SimpleColumnModel }, tableModel: TableModel,
-    erdDocument: ErdDocument, selectState: SelectState
+    erdDocument: ErdDocument, markerStyle: DisplayMarkerStyle, selectState: SelectState
 ) => {
     const columnModel = row.columnModel;
     const columnShare = erdDocument.findColumnShareModel(columnModel.columnShareModelId);
@@ -228,14 +234,15 @@ const initTableSingleColumn = (
                 <span style={indentStyle}>{displayColumnType}</span>
             </TableCell>
             <TableCell align="center" sx={styleAttributeCell}>{displayOption}</TableCell>
-            {initUniqueKeysMarkers(columnModel, uniqueKeysModels)}
-            {initTableIndexMarkers(columnModel, tableIndexModels)}
+            {initUniqueKeysMarkers(columnModel, uniqueKeysModels, markerStyle)}
+            {initTableIndexMarkers(columnModel, tableIndexModels, markerStyle)}
         </TableRow >
     );
 };
 
 const initTableStructColumnRow = (
-    row: ColumnRowEntry & { columnModel: StructColumnModel }, tableModel: TableModel, erdDocument: ErdDocument
+    row: ColumnRowEntry & { columnModel: StructColumnModel }, tableModel: TableModel,
+    erdDocument: ErdDocument, markerStyle: DisplayMarkerStyle
 ): React.JSX.Element => {
     const structColumn = row.columnModel;
     const structShare = erdDocument.findStructColumnShareModel(structColumn.structShareModelId);
@@ -266,8 +273,8 @@ const initTableStructColumnRow = (
                 <span style={indentStyle}>{displayColumnType}</span>
             </TableCell>
             <TableCell align="center" sx={ATTRIBUTE_CELL_STYLE}>{displayOption}</TableCell>
-            {initEmptyMarkerCell(tableModel.uniqueKeysModels)}
-            {initEmptyMarkerCell(tableModel.tableIndexModels)}
+            {initEmptyMarkerCell(tableModel.uniqueKeysModels, markerStyle)}
+            {initEmptyMarkerCell(tableModel.tableIndexModels, markerStyle)}
         </TableRow>
     );
 };
@@ -285,8 +292,10 @@ const toDescriptionAttribute = (description: string) => {
     return (description !== "") ? { [ERD_DESCRIPTION_ATTRIBUTE]: description } : {};
 };
 
-const initEmptyMarkerCell = (markerModels: readonly (TableUniqueKeysModel | TableIndexModel)[]) => {
-    if (markerModels.length === 0) {
+const initEmptyMarkerCell = (
+    markerModels: readonly (TableUniqueKeysModel | TableIndexModel)[], markerStyle: DisplayMarkerStyle
+) => {
+    if ((markerModels.length === 0) || markerStyle.equals(DisplayMarkerStyle.NONE)) {
         return (<></>);
     }
 
@@ -324,73 +333,83 @@ const isSelectedRelationColumn = (columnId: string, erdDocument: ErdDocument, se
     return false;
 }
 
+type MarkerSource = {
+    keyId: string,
+    keyName: string,
+    /** Column model ids in the order of the definition, including the columns hidden on the canvas. */
+    columnModelIds: readonly string[]
+};
+
 const initUniqueKeysMarkers = (
-    columnModel: ColumnModel, uniqueKeysModels: readonly TableUniqueKeysModel[]
+    columnModel: ColumnModel, uniqueKeysModels: readonly TableUniqueKeysModel[], markerStyle: DisplayMarkerStyle
 ) => {
-    if (uniqueKeysModels.length === 0) {
+    const sources = uniqueKeysModels.map((uniqueKeysModel): MarkerSource => {
+        return {
+            keyId: `table-unique_${uniqueKeysModel.tableUniqueKeysModelId}`,
+            keyName: uniqueKeysModel.physicalName,
+            columnModelIds: uniqueKeysModel.uniqueKeysColumnModels.map(keyColumn => keyColumn.columnModelId)
+        };
+    });
+
+    return initMarkersCell(columnModel, sources, "+", markerStyle);
+};
+
+const initTableIndexMarkers = (
+    columnModel: ColumnModel, tableIndexModels: readonly TableIndexModel[], markerStyle: DisplayMarkerStyle
+) => {
+    const sources = tableIndexModels.map((tableIndex): MarkerSource => {
+        return {
+            keyId: `table-index_${tableIndex.tableIndexModelId}`,
+            keyName: tableIndex.physicalName,
+            columnModelIds: tableIndex.indexColumnModels.map(indexColumn => indexColumn.columnModelId)
+        };
+    });
+
+    return initMarkersCell(columnModel, sources, "*", markerStyle);
+};
+
+const initMarkersCell = (
+    columnModel: ColumnModel, sources: readonly MarkerSource[], symbol: string, markerStyle: DisplayMarkerStyle
+) => {
+    if ((sources.length === 0) || markerStyle.equals(DisplayMarkerStyle.NONE)) {
         return (<></>);
     }
 
-    const doInitIndexMarker = (uniqueKeysModel: TableUniqueKeysModel) => {
-        const hasIndexed = uniqueKeysModel.uniqueKeysColumnModels.some(indexColumn =>
-            indexColumn.columnModelId === columnModel.columnModelId);
-
-        const marker = hasIndexed
-            ? (
-                <TopLeftTooltip title={uniqueKeysModel.physicalName}>
-                    <span {...toDescriptionAttribute(uniqueKeysModel.physicalName)}>+</span>
-                </TopLeftTooltip>
-            ) : (<span style={STYLE_MARKER_MARGIN}></span>);
-
-        return (
-            <Grid key={`table-unique_${uniqueKeysModel.tableUniqueKeysModelId}`}
-                sx={STYLE_MARKER_GRID}>
-                {marker}
-            </Grid>
-        );
-    };
-
     return (
         <TableCell sx={STYLE_MARKER_CELL}>
-            <Grid container columns={uniqueKeysModels.length} spacing="1" sx={{ flexWrap: 'nowrap' }}>
-                {uniqueKeysModels.map(uniqueKeysModel => doInitIndexMarker(uniqueKeysModel))}
+            <Grid container columns={sources.length} spacing="1" sx={{ flexWrap: 'nowrap' }}>
+                {sources.map(source => (
+                    <Grid key={source.keyId} sx={STYLE_MARKER_GRID}>
+                        {initMarker(columnModel, source, symbol, markerStyle)}
+                    </Grid>
+                ))}
             </Grid>
         </TableCell>
     );
 };
 
-const initTableIndexMarkers = (
-    columnModel: ColumnModel, tableIndexModels: readonly TableIndexModel[]
+const initMarker = (
+    columnModel: ColumnModel, source: MarkerSource, symbol: string, markerStyle: DisplayMarkerStyle
 ) => {
-    if (tableIndexModels.length === 0) {
-        return (<></>);
+    // 行ごとに独立した Grid のため、連番の有無や桁数で幅が変わると以降のマーカーの縦位置が行間でずれる。
+    const numberWidth = markerStyle.maxNumberLength(source.columnModelIds.length) * DisplayMarkerStyle.NUMBER_SCALE;
+    const numberedStyle = markerStyle.equals(DisplayMarkerStyle.NUMBERED)
+        ? {
+            display: "inline-block", textAlign: "center", width: `${1 + numberWidth}ch`
+        } as const : undefined;
+
+    const columnIndex = source.columnModelIds.indexOf(columnModel.columnModelId);
+    if (columnIndex < 0) {
+        return (<span style={numberedStyle ?? STYLE_MARKER_MARGIN}></span>);
     }
 
-    const doInitIndexMarker = (tableIndex: TableIndexModel) => {
-        const hasIndexed = tableIndex.indexColumnModels.some(indexColumn =>
-            indexColumn.columnModelId === columnModel.columnModelId);
-
-        const marker = hasIndexed
-            ? (
-                <TopLeftTooltip title={tableIndex.physicalName}>
-                    <span {...toDescriptionAttribute(tableIndex.physicalName)}>*</span>
-                </TopLeftTooltip>
-            ) : (<span style={STYLE_MARKER_MARGIN}></span>);
-
-        return (
-            <Grid key={`table-index_${tableIndex.tableIndexModelId}`}
-                sx={STYLE_MARKER_GRID}>
-                {marker}
-            </Grid>
-        );
-    };
-
+    const numberText = markerStyle.numberText(columnIndex + 1);
     return (
-        <TableCell sx={STYLE_MARKER_CELL}>
-            <Grid container columns={tableIndexModels.length} spacing="1" sx={{ flexWrap: 'nowrap' }}>
-                {tableIndexModels.map(tableIndex => doInitIndexMarker(tableIndex))}
-            </Grid>
-        </TableCell>
+        <TopLeftTooltip title={source.keyName}>
+            <span style={numberedStyle} {...toDescriptionAttribute(source.keyName)}>
+                {symbol}{(numberText !== "") && (<span style={STYLE_MARKER_NUMBER}>{numberText}</span>)}
+            </span>
+        </TopLeftTooltip>
     );
 };
 
@@ -411,6 +430,7 @@ const STYLE_MARKER_GRID = {
     whiteSpace: "nowrap", paddingLeft: "6px", paddingRight: "6px"
 };
 const STYLE_MARKER_MARGIN = { margin: "2.8px" };
+const STYLE_MARKER_NUMBER = { fontSize: `${DisplayMarkerStyle.NUMBER_SCALE}em` };
 
 // 自己関連を作成する制御にあたり、１つ目のテーブル選択時に自己関連を作成しないように制御するための状態
 type SelfSelectableMode = "none" | "start_selecting" | "self_selectable";
@@ -438,6 +458,7 @@ const InnerErdTableView = ({
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
+    const isLocked = useEditLocked();
 
     const containerRef = React.useRef<HTMLDivElement>(null);
     const tableElementRef = React.useRef<HTMLDivElement>(null);
@@ -459,7 +480,9 @@ const InnerErdTableView = ({
             event.stopPropagation();
 
             setSelfSelectableMode("none");
-            onDragAction({ type: "start_dragging", start: mousePosition });
+            if (isLocked === false) {
+                onDragAction({ type: "start_dragging", start: mousePosition });
+            }
 
             if (selectState.tableIds.has(tableView.tableId)) {
                 return;
@@ -682,7 +705,8 @@ const InnerErdTableView = ({
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseDeletingDialog}>Cancel</Button>
-                    <Button variant="contained" color="error" ref={focusRef} onClick={handleDeleteTable}>Delete</Button>
+                    <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
+                        onClick={handleDeleteTable}>Delete</Button>
                 </DialogActions>
             </Dialog>
         </Box>
@@ -734,7 +758,10 @@ const initColumnTooltip = (
         return "";
     }
 
-    const tableRows = columnRows.map(row => initTableColumnRow(row, tableView.tableModel, erdDocument));
+    // ツールチップは詳細を確認する場所なので、キャンバスの表示スタイルによらず順序まで示す。
+    const tableRows = columnRows.map(row => {
+        return initTableColumnRow(row, tableView.tableModel, erdDocument, DisplayMarkerStyle.NUMBERED);
+    });
 
     const tableNamePanel = withTableName && (
         <Box sx={{
@@ -782,6 +809,7 @@ const TableOperationPanel = ({
     const dragState = React.useContext(DragActionContext);
     const { dispatchLocalSetting } = React.useContext(LocalSettingContext);
     const { canvasElement, toolbarCanvasElement } = React.useContext(PortalCanvasContext);
+    const isLocked = useEditLocked();
 
     // oxlint-disable-next-line react/refs -- 選択中のテーブルにのみ描画するため、この時点でコンテナはマウント済み
     if ((containerRef.current == null) || (toolbarCanvasElement == null)) {
@@ -880,7 +908,7 @@ const TableOperationPanel = ({
             onMouseDown={handlePreventMouseEvent} onMouseUp={handlePreventMouseEvent}>
             <div style={OPERATION_PANEL_STYLE}>
                 <ColorSelector key={`table-color-selector_${tableView.tableId}`}
-                    color={tableView.headerColor.background}
+                    color={tableView.headerColor.background} disabled={isLocked}
                     callback={handleSetColor} />
                 {(perspectives.length > 0) && (
                     <Tooltip title="Perspective" placement="top-end">
@@ -895,14 +923,18 @@ const TableOperationPanel = ({
                     </IconButton>
                 </Tooltip>
                 <Tooltip title="Duplicate" placement="top-end">
-                    <IconButton onClick={handleDuplicate}>
-                        <ContentCopyIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Duplicate" disabled={isLocked} onClick={handleDuplicate}>
+                            <ContentCopyIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
                 <Tooltip title="Delete" placement="top-end">
-                    <IconButton onClick={() => onOpenDeleteDialog(true)}>
-                        <DeleteIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Delete" disabled={isLocked} onClick={() => onOpenDeleteDialog(true)}>
+                            <DeleteIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
             </div>
         </Stack>

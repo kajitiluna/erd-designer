@@ -5,6 +5,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckIcon from "@mui/icons-material/Check";
 
+import useEditLocked from "~/context/useEditLocked";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
 import { SELECTED_CELL_COLOR } from "~/features/editor/support";
 import ErdDocument from "~/models/ErdDocument";
@@ -31,6 +32,7 @@ type ItemListPanelProps<ITEM> = {
 const useItemListPanel = <ITEM,>({
     viewMode, isOpen, items, initialSelectedKey, create, toKey, toTitle, onConfirm = () => { }
 }: ItemListPanelProps<ITEM>) => {
+    const isLocked = useEditLocked();
     const [selectedItem, setSelectedItem] = React.useState<ITEM | null>(
         () => { return findItemByKey(items, toKey, initialSelectedKey); });
     const [focusedIndex, setFocusedIndex] = React.useState<number>(
@@ -127,7 +129,7 @@ const useItemListPanel = <ITEM,>({
         return (
             <Box sx={{ mt: 'auto' }} onClick={handlePreventMouseEvent}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "center" }}>
-                    <Button variant="outlined" startIcon={<AddIcon />} onClick={handleAddGroup}>
+                    <Button variant="outlined" startIcon={<AddIcon />} disabled={isLocked} onClick={handleAddGroup}>
                         Add
                     </Button>
                     <Button variant="outlined" startIcon={<EditIcon />}
@@ -135,7 +137,7 @@ const useItemListPanel = <ITEM,>({
                         Edit
                     </Button>
                     <Button variant="outlined" startIcon={<DeleteIcon />}
-                        color="error" disabled={selectedItem == null}
+                        color="error" disabled={isLocked || (selectedItem == null)}
                         onClick={handleConfirmDeletingGroup}>
                         Delete
                     </Button>

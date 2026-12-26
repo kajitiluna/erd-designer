@@ -25,6 +25,8 @@ import EditModeContext from "~/context/EditModeContext";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import { LocalSettingContext } from "~/context/LocalSettingContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import { handlePreventMouseEvent, withMultiSelectKey } from "~/features/canvas/support";
 import MemoViewModel, { AlignType } from "~/models/MemoViewModel";
@@ -56,12 +58,15 @@ const StickyMemoView = ({
     const dragState = React.useContext(DragActionContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
     const { dispatchLocalSetting } = React.useContext(LocalSettingContext);
+    const isLocked = useEditLocked();
 
     const [stickyMemoEl, stickyMemoRef] = useStateRef<HTMLDivElement>();
     const textAreaRef = React.useRef<HTMLTextAreaElement>(null);
     const [isTextEdit, setTextEdit] = React.useState<boolean>(false);
     const [mouseCursorStyle, setMouseCursorStyle] = React.useState<string>("pointer");
     const [resizingDirection, setResizingDirection] = React.useState<ResizingDirection>(ResizingDirection.NO_RESIZING);
+
+    useTrackEditing(isTextEdit);
 
     const selected = selectState.memoIds.has(memoViewModel.memoId);
 
@@ -72,6 +77,10 @@ const StickyMemoView = ({
         }
 
         event.stopPropagation();
+
+        if (isLocked) {
+            return;
+        }
 
         setTextEdit(true);
         // テキスト編集モードの場合は選択状態を解除する
@@ -97,7 +106,9 @@ const StickyMemoView = ({
         event.stopPropagation();
 
         const mousePosition = viewport.getLogicalPosition(event);
-        onDragAction({ type: "start_dragging", start: mousePosition });
+        if (isLocked === false) {
+            onDragAction({ type: "start_dragging", start: mousePosition });
+        }
 
         if (selected === false) {
             const withMultiSelection = withMultiSelectKey(event);
@@ -106,7 +117,7 @@ const StickyMemoView = ({
             });
         }
 
-        if (selectState.tableIds.size > 0) {
+        if (isLocked || (selectState.tableIds.size > 0)) {
             setMouseCursorStyle("pointer");
             return;
         }
@@ -118,6 +129,11 @@ const StickyMemoView = ({
 
     const handleMouseMove = (event: React.MouseEvent) => {
         if ((editMode !== EditModeType.SELECT) || (dragState.status === "on_dragging")) {
+            return;
+        }
+
+        if (isLocked) {
+            setMouseCursorStyle("pointer");
             return;
         }
 
@@ -133,6 +149,14 @@ const StickyMemoView = ({
             return;
         }
 
+        // ロック中はドラッグが始まらないため、ドラッグ状態を介さずに選択だけを確定する
+        if (isLocked) {
+            if ((editMode === EditModeType.SELECT) && (dragState.status !== "on_dragging") && selected) {
+                completeSelection(event);
+            }
+            return;
+        }
+
         if ((dragState.status !== "on_dragging") || (selected === false)) {
             return;
         }
@@ -143,17 +167,7 @@ const StickyMemoView = ({
                 return;
             }
 
-            if ((selectState.status === "on_selecting")
-                && (selectState.memoIds.has(memoViewModel.memoId))) {
-                dispatchSelectAction({ type: "completed" });
-                return;
-            }
-
-            const withMultiSelection = withMultiSelectKey(event);
-            dispatchSelectAction({
-                type: "memo", memoId: memoViewModel.memoId, withMultiSelection
-            });
-
+            completeSelection(event);
             return;
         }
 
@@ -178,6 +192,19 @@ const StickyMemoView = ({
         setMouseCursorStyle("pointer");
 
         onDragAction({ type: "clear" });
+    };
+
+    const completeSelection = (event: React.MouseEvent) => {
+        if ((selectState.status === "on_selecting")
+            && (selectState.memoIds.has(memoViewModel.memoId))) {
+            dispatchSelectAction({ type: "completed" });
+            return;
+        }
+
+        const withMultiSelection = withMultiSelectKey(event);
+        dispatchSelectAction({
+            type: "memo", memoId: memoViewModel.memoId, withMultiSelection
+        });
     };
 
     const handleClick = (event: React.MouseEvent) => {
@@ -440,10 +467,12 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
     const { toolbarCanvasElement } = React.useContext(PortalCanvasContext);
     const { dispatchLocalSetting } = React.useContext(LocalSettingContext);
     const { scaleState } = React.useContext(ViewportContext);
+    const isLocked = useEditLocked();
 
     const [showAlignPanel, setShowAlignPanel] = React.useState<boolean>(false);
     const [isOpenDeleteDialog, setOpenDeleteDialog] = React.useState<boolean>(false);
     const focusRef = useAutoFocus<HTMLButtonElement>(isOpenDeleteDialog);
+    useTrackEditing(isOpenDeleteDialog);
 
     const erdDocument = documentsHolder.current();
     const erdSetting = erdDocument.erdSettingModel;
@@ -549,13 +578,16 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
             <div style={controlStyle}>
                 <Stack direction="row">
                     <ButtonGroup variant="outlined">
-                        <IconButton color={colorForVerticalAlign("start")} onClick={initHandleVerticalAlign("start")}>
+                        <IconButton color={colorForVerticalAlign("start")} disabled={isLocked}
+                            onClick={initHandleVerticalAlign("start")}>
                             <VerticalAlignTopIcon />
                         </IconButton>
-                        <IconButton color={colorForVerticalAlign("center")} onClick={initHandleVerticalAlign("center")}>
+                        <IconButton color={colorForVerticalAlign("center")} disabled={isLocked}
+                            onClick={initHandleVerticalAlign("center")}>
                             <VerticalAlignCenterIcon />
                         </IconButton>
-                        <IconButton color={colorForVerticalAlign("end")} onClick={initHandleVerticalAlign("end")}>
+                        <IconButton color={colorForVerticalAlign("end")} disabled={isLocked}
+                            onClick={initHandleVerticalAlign("end")}>
                             <VerticalAlignBottomIcon />
                         </IconButton>
                     </ButtonGroup>
@@ -563,13 +595,16 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
                 <Divider />
                 <Stack direction="row">
                     <ButtonGroup variant="outlined">
-                        <IconButton color={colorForHorizontalAlign("start")} onClick={initHandleHorizontalAlign("start")}>
+                        <IconButton color={colorForHorizontalAlign("start")} disabled={isLocked}
+                            onClick={initHandleHorizontalAlign("start")}>
                             <FormatAlignLeftIcon />
                         </IconButton>
-                        <IconButton color={colorForHorizontalAlign("center")} onClick={initHandleHorizontalAlign("center")}>
+                        <IconButton color={colorForHorizontalAlign("center")} disabled={isLocked}
+                            onClick={initHandleHorizontalAlign("center")}>
                             <FormatAlignCenterIcon />
                         </IconButton>
-                        <IconButton color={colorForHorizontalAlign("end")} onClick={initHandleHorizontalAlign("end")}>
+                        <IconButton color={colorForHorizontalAlign("end")} disabled={isLocked}
+                            onClick={initHandleHorizontalAlign("end")}>
                             <FormatAlignRightIcon />
                         </IconButton>
                     </ButtonGroup>
@@ -599,7 +634,8 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseConfirmationDialog}>Cancel</Button>
-                    <Button variant="contained" color="error" ref={focusRef} onClick={handleDeleteMemo}>Delete</Button>
+                    <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
+                        onClick={handleDeleteMemo}>Delete</Button>
                 </DialogActions>
             </Dialog>
         </div>
@@ -625,9 +661,9 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
         <Stack direction="row" sx={menuStyle} onClick={handlePreventMouseEvent} onMouseDown={handlePreventMouseEvent}>
             <div style={controlStyle}>
                 <ColorSelector key={`memo-color-selector_${memoViewModel.memoId}`}
-                    color={memoViewModel.backgroundColor} callback={handleSetColor} />
+                    color={memoViewModel.backgroundColor} disabled={isLocked} callback={handleSetColor} />
                 <FormControl size="small">
-                    <Select value={memoViewModel.fontSize} defaultValue={9}
+                    <Select value={memoViewModel.fontSize} defaultValue={9} disabled={isLocked}
                         onChange={handleChangeFontSize}>
                         {FONT_SIZES.map(fontSize => <MenuItem
                             key={`select-fontsize_${memoViewModel.memoId}_${fontSize}`}
@@ -653,15 +689,25 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
                     </Tooltip>
                 )}
                 <Tooltip title="To back" placement="top-end">
-                    <IconButton onClick={handleBackPosition}><FlipToBackIcon /></IconButton>
+                    <span>
+                        <IconButton aria-label="To back" disabled={isLocked} onClick={handleBackPosition}>
+                            <FlipToBackIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
                 <Tooltip title="To front" placement="top-end">
-                    <IconButton onClick={handleFrontPosition}><FlipToFrontIcon /></IconButton>
+                    <span>
+                        <IconButton aria-label="To front" disabled={isLocked} onClick={handleFrontPosition}>
+                            <FlipToFrontIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
                 <Tooltip title="Delete" placement="top-end">
-                    <IconButton onClick={() => setOpenDeleteDialog(true)}>
-                        <DeleteIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Delete" disabled={isLocked} onClick={() => setOpenDeleteDialog(true)}>
+                            <DeleteIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
             </div>
         </Stack>

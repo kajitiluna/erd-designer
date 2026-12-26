@@ -17,7 +17,10 @@ import ErdDocument from "~/models/ErdDocument";
 import EdgedIconButton from "~/components/EdgedIconButton";
 import RowKeyNavigation from "~/components/keyboard/RowKeyNavigation";
 import useRowFocusRequest from "~/components/keyboard/useRowFocusRequest";
+import ResizableTextField from "~/components/ResizableTextField";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import EditLockNotice from "~/features/editor/EditLockNotice";
+import useEditLocked from "~/context/useEditLocked";
 import {
     initHandleChangePhysicalName, initHandleCloseDialog, SELECTED_CELL_COLOR
 } from "~/features/editor/support";
@@ -33,6 +36,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
     const erdDocument: ErdDocument = documentsHolder.current();
     const schemaConfig = erdDocument.schemaConfig;
 
+    const isLocked = useEditLocked();
     const [defaultSchemaId, setDefaultSchemaId] = React.useState(schemaConfig.defaultSchemaId);
     const [schemaModels, setSchemaModels] = React.useState(schemaConfig.getSchemas());
 
@@ -156,7 +160,8 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
 
         return RowKeyNavigation.initHandleKeyDown({
             orientation: "vertical", index: schemaIndex, lastIndex: schemaModels.length - 1,
-            selectAt: selectRowAt, onSelect: rowActions.select, onActivate: rowActions.edit, onReorder: handleReorder
+            selectAt: selectRowAt, onSelect: rowActions.select, onActivate: rowActions.edit,
+            onReorder: isLocked ? undefined : handleReorder
         });
     };
 
@@ -177,7 +182,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
         return (
             <TableRow key={`schema-table_${schema.schemaId}`}
                 sx={initRowStyle(index)} style={{ cursor: 'pointer' }}
-                draggable={schemaModels.length > 1}
+                draggable={(isLocked === false) && (schemaModels.length > 1)}
                 tabIndex={(index === focusableIndex) ? 0 : -1}
                 onKeyDown={initRowKeyDownHandler(schema, index)}
                 {...initDragEventHandler(index)}>
@@ -186,7 +191,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
                 <TableCell {...clickHandler}>{schema.description}</TableCell>
                 <TableCell {...clickHandler}>
                     <Checkbox size="small"
-                        checked={schema.schemaId === defaultSchemaId}
+                        checked={schema.schemaId === defaultSchemaId} disabled={isLocked}
                         onClick={handlePreventMouseEvent}
                         onDoubleClick={handlePreventMouseEvent}
                         onChange={initHandleChanged(schema)} />
@@ -264,7 +269,7 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
 
     const operationPanel = (
         <Stack direction="row" sx={{ justifyContent: "space-between", margin: 1, marginBottom: 0.5 }}>
-            <EdgedIconButton tooltip="Add schema" withText onClick={handleAddSchema}>
+            <EdgedIconButton tooltip="Add schema" withText disabled={isLocked} onClick={handleAddSchema}>
                 <AddIcon />
             </EdgedIconButton>
 
@@ -273,16 +278,16 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
                     onClick={() => setOpenEditDialog(true)}>
                     <EditIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move forward" disabled={selectedIndex <= 0}
+                <EdgedIconButton tooltip="Move forward" disabled={isLocked || (selectedIndex <= 0)}
                     onClick={initHandleShiftColumn(-1)}>
                     <ArrowUpwardIcon fontSize="small" />
                 </EdgedIconButton>
                 <EdgedIconButton tooltip="Move backward"
-                    disabled={(selectedIndex < 0) || (selectedIndex >= schemaModels.length - 1)}
+                    disabled={isLocked || (selectedIndex < 0) || (selectedIndex >= schemaModels.length - 1)}
                     onClick={initHandleShiftColumn(1)}>
                     <ArrowDownwardIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Remove schema" disabled={selectedIndex < 0}
+                <EdgedIconButton tooltip="Remove schema" disabled={isLocked || (selectedIndex < 0)}
                     onClick={handleRemoveIndex}>
                     <DeleteIcon fontSize="small" />
                 </EdgedIconButton>
@@ -303,18 +308,20 @@ const DbSchemaView = ({ isOpen, onClose }: DbSchemaViewProps) => {
 
     return (
         <DraggableDialog layoutName="db-schema-view" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Schema</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {settingTable}
                     {operationPanel}
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" onClick={handleCompleted} >OK</Button>
+                <Button variant="contained" disabled={isLocked} onClick={handleCompleted}>OK</Button>
             </DialogActions>
             {isOpenEditDialog && <DbSchemaEditDialog
                 isOpen={isOpenEditDialog}
@@ -345,6 +352,7 @@ const DbSchemaEditDialog = ({
     const [schemaName, setSchemaName] = React.useState(schemaModel?.schemaName || "");
     const [description, setDescription] = React.useState(schemaModel?.description || "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const editValueValidated = (schemaName.length > 0);
 
@@ -370,21 +378,23 @@ const DbSchemaEditDialog = ({
 
     return (
         <DraggableDialog layoutName="db-schema-edit" fullWidth maxWidth="sm" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Edit Schema</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     <TextField inputRef={autoFocusRef} required fullWidth variant="outlined"
-                        label="Schema Name" value={schemaName} onChange={initHandleChangePhysicalName(setSchemaName)} />
-                    <TextField variant="outlined" label="Description" multiline rows={3}
-                        slotProps={{ input: { style: { resize: 'vertical' } } }}
+                        label="Schema Name" value={schemaName} disabled={isLocked}
+                        onChange={initHandleChangePhysicalName(setSchemaName)} />
+                    <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
                         value={description} onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" disabled={!editValueValidated}
+                <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>

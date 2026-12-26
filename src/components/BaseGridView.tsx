@@ -17,12 +17,14 @@ type BaseGridViewProps<RECORD_ENTITY> = {
     attributeHeaders: AttributeHeader[];
     records: GridRecord[];
     operations: GridRecordOperations;
+    /** Disables adding, reordering and removing. Records can still be selected and opened. */
+    readOnly?: boolean;
     onUpdateRecords: (updateFunction: (previous: RECORD_ENTITY[]) => RECORD_ENTITY[]) => void;
 }
 
 const BaseGridView = <RECORD_ENTITY,>({
     modelName, headerTitle, attributeHeaders, records,
-    operations, onUpdateRecords
+    operations, readOnly = false, onUpdateRecords
 }: BaseGridViewProps<RECORD_ENTITY>) => {
 
     const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
@@ -90,7 +92,7 @@ const BaseGridView = <RECORD_ENTITY,>({
         </Stack>
     );
 
-    const isDraggable = (records.length > 1);
+    const isDraggable = (readOnly === false) && (records.length > 1);
 
     const initRecord = (record: GridRecord, recordIndex: number) => {
         const additionalStyle = initCurrentCellStyle(recordIndex);
@@ -129,7 +131,8 @@ const BaseGridView = <RECORD_ENTITY,>({
         const handleKeyDown = RowKeyNavigation.initHandleKeyDown({
             orientation: "horizontal", index: recordIndex, lastIndex: records.length - 1,
             selectAt: selectRecordAt, onSelect: handleSelect, onActivate: handleEditRecord,
-            onRemove: handleRemoveRecord, onReorder: handleReorder
+            onRemove: readOnly ? undefined : handleRemoveRecord,
+            onReorder: readOnly ? undefined : handleReorder
         });
 
         const cells = attributeHeaders.map(attributeHeader => {
@@ -206,7 +209,7 @@ const BaseGridView = <RECORD_ENTITY,>({
 
     const operationPanel = (
         <Stack direction="row" sx={{ justifyContent: "space-between", margin: 1, marginBottom: 0.5 }}>
-            <EdgedIconButton tooltip={`Add ${modelName}`} withText onClick={operations.onAdd}>
+            <EdgedIconButton tooltip={`Add ${modelName}`} withText disabled={readOnly} onClick={operations.onAdd}>
                 <AddIcon />
             </EdgedIconButton>
 
@@ -215,15 +218,17 @@ const BaseGridView = <RECORD_ENTITY,>({
                     onClick={handleEdit}>
                     <EditIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move forward" disabled={selectedIndex <= 0} onClick={handleShiftColumn(-1)}>
+                <EdgedIconButton tooltip="Move forward" disabled={readOnly || (selectedIndex <= 0)}
+                    onClick={handleShiftColumn(-1)}>
                     <ArrowBackIcon fontSize="small" />
                 </EdgedIconButton>
                 <EdgedIconButton tooltip="Move backward"
-                    disabled={(selectedIndex < 0) || (selectedIndex >= records.length - 1)}
+                    disabled={readOnly || (selectedIndex < 0) || (selectedIndex >= records.length - 1)}
                     onClick={handleShiftColumn(1)}>
                     <ArrowForwardIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip={`Remove ${modelName}`} disabled={selectedIndex < 0} onClick={handleRemove}>
+                <EdgedIconButton tooltip={`Remove ${modelName}`} disabled={readOnly || (selectedIndex < 0)}
+                    onClick={handleRemove}>
                     <DeleteIcon fontSize="small" />
                 </EdgedIconButton>
             </Stack>

@@ -8,7 +8,9 @@ import {
 import BaseGridView from '~/components/BaseGridView';
 import DraggableDialog from '~/components/DraggableDialog';
 import useAutoFocus from '~/components/keyboard/useAutoFocus';
+import ResizableTextField from "~/components/ResizableTextField";
 import { ColumnShareModelStorageContext } from '~/context/ColumnShareModelStorageContext';
+import useEditLocked from "~/context/useEditLocked";
 import ColumnModel from '~/models/database/ColumnModel';
 import ColumnShareModel from '~/models/database/ColumnShareModel';
 import SimpleColumnModel from '~/models/database/SimpleColumnModel';
@@ -17,6 +19,7 @@ import { SortOrderType } from '~/models/database/ValueType';
 import TableUniqueKeysModel, { UniqueKeysColumnModel } from '~/models/database/TableUniqueKeysModel';
 import ColumnTransferPanel from '~/features/editor/ColumnTransferPanel';
 import { initGridColumnHeaders } from '~/features/editor/view-support';
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { ColumnWrapModel, initHandleChangePhysicalName } from '~/features/editor/support';
 import { overrideColumnName } from '~/models/database/support';
 
@@ -36,6 +39,7 @@ const UniqueKeysGridView = ({
 }: UniqueKeysGridViewProps) => {
 
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
+    const isLocked = useEditLocked();
     const [onEditingModel, setEditingModel] = React.useState<TableUniqueKeysModel | null>(null);
 
     const columnModels: SimpleColumnModel[] = columnWrapModels.flatMap(model => {
@@ -115,6 +119,7 @@ const UniqueKeysGridView = ({
         <>
             <BaseGridView
                 modelName="unique constraint"
+                readOnly={isLocked}
                 headerTitle={headerTitle}
                 attributeHeaders={attributeHeaders}
                 records={records}
@@ -168,6 +173,7 @@ const UniqueKeysEditDialog = ({
     );
     const [description, setDescription] = React.useState<string>(tableUniqueKeysModel.description);
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const handleNewUniqueKeysColumn = (columnModelId: string): UniqueKeysModelAttribute => {
         return {
@@ -208,7 +214,7 @@ const UniqueKeysEditDialog = ({
             <TableCell>{columnShareModel.specifiedColumnType(inChildRelation)}</TableCell>
             {database.uniqueKeySupport.orderable && (
                 <TableCell>
-                    <FormControl fullWidth size="small">
+                    <FormControl fullWidth size="small" disabled={isLocked}>
                         <InputLabel id={`sort-order-${columnModelId}`}>Sort Order</InputLabel>
                         <Select label="Sort order" labelId={`sort-order-${columnModelId}`}
                             value={indexedColumn.sortOrderType} onChange={handleChangeSortOrder}>
@@ -270,24 +276,25 @@ const UniqueKeysEditDialog = ({
 
     return (
         <DraggableDialog layoutName="unique-keys-edit" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={onClose} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={onClose} onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Edit unique key constraint</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     <TextField id="physicalName" inputRef={autoFocusRef} variant="outlined" fullWidth sx={{ flex: 1 }}
-                        label="Physical Name" value={physicalName}
+                        label="Physical Name" value={physicalName} disabled={isLocked}
                         onChange={initHandleChangePhysicalName(setPhysicalName)} />
                     {transferPanel}
-                    <TextField id="description" variant="outlined" multiline rows={3}
-                        slotProps={{ input: { style: { resize: 'vertical' } } }}
+                    <ResizableTextField id="description" variant="outlined" rows={3} disabled={isLocked}
                         label="Description" value={description}
                         onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={() => onClose()}>Cancel</Button>
-                <Button variant="contained" disabled={!editValueValidated} onClick={handleCompleted}>OK</Button>
+                <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
+                    onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>
     );

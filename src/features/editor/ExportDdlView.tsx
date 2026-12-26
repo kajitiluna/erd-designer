@@ -12,6 +12,7 @@ import { createDdl } from "~/models/schema/create-ddl";
 import ErdSettingModel from "~/models/ErdSettingModel";
 import ExportDdlSettingModel, { DdlCommentStyle } from "~/models/ExportDdlSettingModel";
 import { ErdDocumentsHolder } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import { initHandleEnterKeyDown } from "~/features/editor/support";
 
 type ExportDdlViewProps = {
@@ -21,6 +22,7 @@ type ExportDdlViewProps = {
 };
 
 const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewProps) => {
+    const isLocked = useEditLocked();
     const erdDocument: ErdDocument = documentsHolder.current();
     const erdSetting: ErdSettingModel = erdDocument.erdSettingModel;
     const exportSetting: ExportDdlSettingModel = erdSetting.exportDdlSetting;
@@ -60,8 +62,8 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
             fileName, withTable, withIndex, withForeignKey, withSchema, withComment,
             withTableTemplate, commentStyle, commentSeparator
         });
-        // 設定が変更された場合のみ保存する
-        if (nextExportSetting.equals(exportSetting) === false) {
+        // 設定が変更された場合のみ保存する。ロック中も出力はできるが、erd は更新しない
+        if ((isLocked === false) && (nextExportSetting.equals(exportSetting) === false)) {
             const nextErSetting = erdSetting.update({ exportDdlSetting: nextExportSetting });
 
             const loggingMessage = "Update Export DDL Setting. " +

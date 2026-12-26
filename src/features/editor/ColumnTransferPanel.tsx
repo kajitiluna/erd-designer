@@ -8,6 +8,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
+import useEditLocked from "~/context/useEditLocked";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import ColumnShareModel from '~/models/database/ColumnShareModel';
 import { overrideColumnName } from '~/models/database/support';
@@ -40,6 +41,7 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
     onNewIndexedColumn, onRenderIndexedColumn, onUpdateIndexedColumns
 }: ColumnTransferPanelProps<INDEXED_ENTITY>) => {
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
+    const isLocked = useEditLocked();
 
     const [selectedFromId, setSelectedFromId] = React.useState<string | null>(null);
     const [selectedIndexedId, setSelectedIndexedId] = React.useState<string | null>(null);
@@ -126,14 +128,15 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
         const handleKeyDown = RowKeyNavigation.initHandleKeyDown({
             orientation: "vertical", index: rowIndex, lastIndex: fromEntries.length - 1,
             selectAt: selectRowAt, onSelect: handleSelect,
-            onCrossNext: handleMoveCursor, onTransferNext: handleMoveByKeyboard
+            onCrossNext: handleMoveCursor, onTransferNext: isLocked ? undefined : handleMoveByKeyboard
         });
 
         return (
             <TableRow key={`from-column-panel_index-${columnModelId}`} style={{ cursor: "pointer" }}
                 selected={columnModelId === selectedFromId}
                 tabIndex={(rowIndex === fromFocusableIndex) ? 0 : -1}
-                onClick={handleSelect} onDoubleClick={handleMove} onKeyDown={handleKeyDown}>
+                onClick={handleSelect} onDoubleClick={isLocked ? undefined : handleMove}
+                onKeyDown={handleKeyDown}>
                 <TableCell>{columnName.physicalName}</TableCell>
                 <TableCell>{columnShareModel.specifiedColumnType(inChildRelation)}</TableCell>
             </TableRow>
@@ -172,15 +175,17 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
 
         const handleKeyDown = RowKeyNavigation.initHandleKeyDown({
             orientation: "vertical", index: rowIndex, lastIndex: indexedEntries.length - 1,
-            selectAt: selectRowAt, onSelect: handleSelect, onReorder: handleReorder,
-            onCrossPrevious: handleMoveCursor, onTransferPrevious: handleMoveByKeyboard
+            selectAt: selectRowAt, onSelect: handleSelect,
+            onReorder: isLocked ? undefined : handleReorder,
+            onCrossPrevious: handleMoveCursor, onTransferPrevious: isLocked ? undefined : handleMoveByKeyboard
         });
 
         return (
             <TableRow key={`indexed-column-panel_index-${columnModelId}`} style={{ cursor: 'pointer' }}
                 selected={columnModelId === selectedIndexedId}
                 tabIndex={(rowIndex === indexedFocusableIndex) ? 0 : -1}
-                onClick={handleSelect} onDoubleClick={handleMove} onKeyDown={handleKeyDown}>
+                onClick={handleSelect} onDoubleClick={isLocked ? undefined : handleMove}
+                onKeyDown={handleKeyDown}>
                 {onRenderIndexedColumn(entry, rowIndex)}
             </TableRow>
         )
@@ -277,11 +282,12 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
     // 移動と並べ替えはキー操作 (Ctrl/Cmd + 矢印) でも行えるので、Tab ではリストの行だけに止める。
     const transferButtonPanel = (
         <Stack direction="column" spacing={3} sx={{ alignItems: "center", justifyContent: "center" }}>
-            <EdgedIconButton tooltip="Add to index" disabled={selectedFromId == null} tabIndex={-1}
+            <EdgedIconButton tooltip="Add to index" disabled={isLocked || (selectedFromId == null)} tabIndex={-1}
                 onClick={handleAddColumnToIndex}>
                 <ArrowForwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Remove from index" disabled={selectedIndexedId == null} tabIndex={-1}
+            <EdgedIconButton tooltip="Remove from index" disabled={isLocked || (selectedIndexedId == null)}
+                tabIndex={-1}
                 onClick={handleRemoveIndexedColumn}>
                 <ArrowBackIcon fontSize="small" />
             </EdgedIconButton>
@@ -322,9 +328,9 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
         }
     };
 
-    const disabledMoveUp = (selectedIndexedId == null) || (indexedColumns.length < 2)
+    const disabledMoveUp = isLocked || (selectedIndexedId == null) || (indexedColumns.length < 2)
         || (indexedColumns[0].columnModelId === selectedIndexedId);
-    const disabledMoveDown = (selectedIndexedId == null) || (indexedColumns.length < 2)
+    const disabledMoveDown = isLocked || (selectedIndexedId == null) || (indexedColumns.length < 2)
         || (indexedColumns[indexedColumns.length - 1].columnModelId === selectedIndexedId);
 
     const orderPanel = (

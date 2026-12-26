@@ -7,6 +7,8 @@ import ArrowRightIcon from '@mui/icons-material/ArrowRight';
 import SyncIcon from '@mui/icons-material/Sync';
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
+import useTrackEditing from "~/context/useTrackEditing";
 import { DatabaseType } from "~/models/database";
 import { REMOTE_SYNC_INTERVAL_MILLISECOND, REMOTE_SYNC_REQUESTED_EVENT } from "~/components/constant";
 import PostgreSQLIcon from "~/components/icons/PostgreSQLIcon";
@@ -21,8 +23,10 @@ import BigQueryIcon from "~/components/icons/BigQueryIcon";
 import DisplayNameStyle from "~/models/DisplayNameStyle";
 import PerspectiveView from "~/features/editor/PerspectiveView";
 import DbSchemaView from "~/features/editor/DbSchemaView";
+import EditLockSettingView from "~/features/editor/EditLockSettingView";
 import TableDdlTemplateView from "~/features/editor/TableDdlTemplateView";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 
 type TitlePanelProps = {
     remoteSync?: boolean
@@ -30,6 +34,7 @@ type TitlePanelProps = {
 
 const TitlePanel = ({ remoteSync = false }: TitlePanelProps) => {
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const isLocked = useEditLocked();
     const erdDocument = documentsHolder.current();
 
     // 入力中だけ編集値を持ち、それ以外はドキュメントの値をそのまま映す。
@@ -37,6 +42,7 @@ const TitlePanel = ({ remoteSync = false }: TitlePanelProps) => {
     // その状態で入力欄を離れるだけで古い名前を書き戻してしまう。
     const [editingTitle, setEditingTitle] = React.useState<string | null>(null);
     const displayTitle = (editingTitle != null) ? editingTitle : erdDocument.documentName;
+    useTrackEditing(editingTitle != null);
 
     const erdSetting = erdDocument.erdSettingModel;
     const database = erdDocument.getDatabase();
@@ -58,7 +64,7 @@ const TitlePanel = ({ remoteSync = false }: TitlePanelProps) => {
         <Stack direction="row" spacing={1} sx={TITLE_PANEL_STYLE}>
             {databaseIcon}
             <Box sx={TITLE_INPUT_AREA_STYLE}>
-                <InputBase value={displayTitle} sx={TITLE_INPUT_STYLE}
+                <InputBase value={displayTitle} disabled={isLocked} sx={TITLE_INPUT_STYLE}
                     onChange={event => setEditingTitle(event.target.value)} onBlur={handleOnSave} />
                 {(remoteSync && erdSetting.syncRemoteChanges) && (<RemoteSyncIndicator />)}
             </Box>
@@ -85,14 +91,19 @@ const TITLE_INPUT_STYLE = {
 
 type DisplayMenuState = { status: "closed" } | { status: "open" | "interacted", anchor: HTMLElement };
 
-type SettingMenuType = "perspective" | "column_group" | "db_schema" | "ddl_template" | "import_ddl" | "";
+type SettingMenuType = "perspective" | "column_group" | "db_schema" | "ddl_template" | "import_ddl"
+    | "edit_lock" | "";
 
 const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const isLocked = useEditLocked();
 
     const [preferenceElement, setPreferenceElement] = React.useState<HTMLElement | null>(null);
     const [displayMenuState, setDisplayMenuState] = React.useState<DisplayMenuState>({ status: "closed" });
     const [selectedMenu, setSelectedMenu] = React.useState<SettingMenuType>("");
+    // Edit Lock の設定ダイアログは開いた時点の選択値を保持するため、編集中に含めない。
+    // 含めると、外部で on にされた設定を OK で off に戻せてしまう。
+    useTrackEditing((selectedMenu !== "") && (selectedMenu !== "edit_lock"));
 
     const erdDocument = documentsHolder.current();
     const erdSetting = erdDocument.erdSettingModel;
@@ -133,7 +144,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
                 <MenuItem>
                     <FormControl>
                         <FormControlLabel label="Sync Google Drive" control={
-                            <Switch size="small" checked={erdSetting.syncRemoteChanges}
+                            <Switch size="small" checked={erdSetting.syncRemoteChanges} disabled={isLocked}
                                 onChange={handleChangeSyncRemote} />
                         } />
                     </FormControl>
@@ -148,6 +159,9 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             )}
             <MenuItem onClick={initHandleMenu("ddl_template")}>DDL Templates</MenuItem>
             <MenuItem onClick={initHandleMenu("import_ddl")}>Import from DDL</MenuItem>
+            <Divider />
+
+            <MenuItem onClick={initHandleMenu("edit_lock")}>Edit Lock</MenuItem>
         </Menu>
     );
 
@@ -189,7 +203,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         <Box sx={MENU_ITEM_ROW_STYLE}>
             <div>Name Style :</div>
             <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE}>
-                <Select size="small" fullWidth value={erdSetting.displayNameStyle.name}>
+                <Select size="small" fullWidth disabled={isLocked} value={erdSetting.displayNameStyle.name}>
                     {DisplayNameStyle.values().map(displayNameStyle => (
                         <MenuItem key={displayNameStyle.name} value={displayNameStyle.name}
                             selected={displayNameStyle.name === erdSetting.displayNameStyle.name}
@@ -222,12 +236,47 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         <Box sx={MENU_ITEM_ROW_STYLE}>
             <div>Show Columns :</div>
             <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE}>
-                <Select size="small" fullWidth value={erdSetting.displayColumnStyle.name}>
+                <Select size="small" fullWidth disabled={isLocked} value={erdSetting.displayColumnStyle.name}>
                     {DisplayColumnStyle.values().map(displayColumnStyle => (
                         <MenuItem key={displayColumnStyle.key} value={displayColumnStyle.name}
                             selected={displayColumnStyle.key === erdSetting.displayColumnStyle.key}
                             onClick={initHandleChangeDisplayColumnStyle(displayColumnStyle)}>
                             {displayColumnStyle.name}
+                        </MenuItem>
+                    ))}
+                </Select>
+            </FormControl>
+        </Box>
+    );
+
+    const initHandleChangeDisplayMarkerStyle = (displayMarkerStyle: DisplayMarkerStyle) => {
+        return () => {
+            markDisplayMenuInteracted();
+
+            if (displayMarkerStyle.key === erdSetting.displayMarkerStyle.key) {
+                return;
+            }
+
+            const nextErdSetting = erdSetting.update({ displayMarkerStyle });
+
+            const loggingMessage = "Update display marker style. " +
+                JSON.stringify({ before: erdSetting.displayMarkerStyle.key, after: displayMarkerStyle.key });
+            documentsHolder.updateErdSetting(nextErdSetting, loggingMessage);
+        };
+    };
+
+    // Select 側に disabled を渡すと false でも FormControl の指定を上書きするため、条件はここにまとめる。
+    const isMarkerStyleDisabled = isLocked || erdSetting.displayColumnStyle.equals(DisplayColumnStyle.NONE);
+    const markerStyleMenu = (
+        <Box sx={MENU_ITEM_ROW_STYLE}>
+            <div>UniqueKey / Index :</div>
+            <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE} disabled={isMarkerStyleDisabled}>
+                <Select size="small" fullWidth value={erdSetting.displayMarkerStyle.name}>
+                    {DisplayMarkerStyle.values().map(displayMarkerStyle => (
+                        <MenuItem key={displayMarkerStyle.key} value={displayMarkerStyle.name}
+                            selected={displayMarkerStyle.key === erdSetting.displayMarkerStyle.key}
+                            onClick={initHandleChangeDisplayMarkerStyle(displayMarkerStyle)}>
+                            <MarkerStyleLabel markerStyle={displayMarkerStyle} />
                         </MenuItem>
                     ))}
                 </Select>
@@ -252,10 +301,11 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             onClose={handleCloseDisplayStyle}>
             {displayNameStyleMenu}
             {showColumnStyleMenu}
+            {markerStyleMenu}
             <Box sx={MENU_ITEM_ROW_STYLE}>
                 <FormControl>
                     <FormControlLabel label="Show Relation Names" control={
-                        <Switch size="small" checked={erdSetting.showRelationNames}
+                        <Switch size="small" checked={erdSetting.showRelationNames} disabled={isLocked}
                             onChange={handleChangeShowRelationNames} />
                     } />
                 </FormControl>
@@ -292,8 +342,42 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         {(selectedMenu === "import_ddl") && (
             <ImportFromDdlView isOpen={selectedMenu === "import_ddl"} onClose={handleCloseMenu} />
         )}
+        {(selectedMenu === "edit_lock") && (
+            <EditLockSettingView isOpen={selectedMenu === "edit_lock"} onClose={handleCloseMenu} />
+        )}
     </>);
 };
+
+type MarkerStyleLabelProps = {
+    markerStyle: DisplayMarkerStyle
+};
+
+const MarkerStyleLabel = ({ markerStyle }: MarkerStyleLabelProps) => {
+    const symbols = markerStyle.equals(DisplayMarkerStyle.NONE) ? [] : ["+", "*"];
+    const samples = symbols.map(symbol => `${symbol}${markerStyle.numberText(1)}`);
+
+    return (
+        <span>
+            {markerStyle.name}
+            {samples.map(sample => (
+                <React.Fragment key={sample}>
+                    {" "}<Box component="code" sx={MARKER_SAMPLE_STYLE}>{sample}</Box>
+                </React.Fragment>
+            ))}
+        </span>
+    );
+};
+
+// 文字色は指定せず継承し、非活性の Select では名前と一緒に薄くなるようにする。
+const MARKER_SAMPLE_STYLE = {
+    display: "inline-block",
+    padding: "1px 5px",
+    borderRadius: "4px",
+    backgroundColor: "var(--mui-palette-action-selected)",
+    fontFamily: "monospace",
+    fontSize: "0.85em",
+    lineHeight: 1.3
+} as const;
 
 // ラベルの文字数が行ごとに違っても Select の右端が揃うよう、行をメニュー幅いっぱいに広げてラベルと入力を両端に寄せる。
 const MENU_ITEM_ROW_STYLE = {

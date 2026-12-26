@@ -1,5 +1,6 @@
 import { ColumnRowEntry, expandColumnRows, isColumnRowVisible } from "~/models/column-row-expansion";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 import ErdDocument from "~/models/ErdDocument";
 import TableViewModel from "~/models/TableViewModel";
 import ColumnModel from "~/models/database/ColumnModel";
@@ -87,8 +88,11 @@ const estimateBodyWidth = (
     const optionWidth = Math.max(0, ...optionWidths);
 
     const tableModel = tableView.tableModel;
-    const markerWidth = estimateMarkerColumnWidth(tableModel.uniqueKeysModels.length)
-        + estimateMarkerColumnWidth(tableModel.tableIndexModels.length);
+    const markerStyle = erdDocument.getDisplayMarkerStyle();
+    const uniqueKeyColumnCounts = tableModel.uniqueKeysModels.map(model => model.uniqueKeysColumnModels.length);
+    const indexColumnCounts = tableModel.tableIndexModels.map(model => model.indexColumnModels.length);
+    const markerWidth = estimateMarkerColumnWidth(uniqueKeyColumnCounts, markerStyle)
+        + estimateMarkerColumnWidth(indexColumnCounts, markerStyle);
 
     const textCellsWidth = nameWidth + typeWidth + optionWidth + (TEXT_CELL_COUNT * TEXT_CELL_HORIZONTAL_PADDING);
 
@@ -125,12 +129,18 @@ const estimateRowWidths = (erdDocument: ErdDocument, tableView: TableViewModel, 
 const STRUCT_INDENT_WIDTH = 10;
 
 // マーカー列(UK / インデックス)は 1 件以上あるときだけ描画され、右 padding 10px の 1 セルに 1 件 1 Grid が並ぶ。
-const estimateMarkerColumnWidth = (markerCount: number): number => {
-    if (markerCount === 0) {
+// 連番付きでは、キーごとに最長の番号の桁数だけ幅が確保される。
+const estimateMarkerColumnWidth = (
+    keyColumnCounts: readonly number[], markerStyle: DisplayMarkerStyle
+): number => {
+    if ((keyColumnCounts.length === 0) || markerStyle.equals(DisplayMarkerStyle.NONE)) {
         return 0;
     }
 
-    return MARKER_CELL_RIGHT_PADDING + (markerCount * MARKER_WIDTH);
+    return keyColumnCounts.reduce((width, columnCount) => {
+        const numberWidth = markerStyle.maxNumberLength(columnCount) * CHAR_WIDTH * DisplayMarkerStyle.NUMBER_SCALE;
+        return width + MARKER_WIDTH + numberWidth;
+    }, MARKER_CELL_RIGHT_PADDING);
 };
 
 const MARKER_CELL_RIGHT_PADDING = 10;

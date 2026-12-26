@@ -11,8 +11,11 @@ import DraggableDialog from "~/components/DraggableDialog";
 import RowKeyNavigation from "~/components/keyboard/RowKeyNavigation";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import useRowFocusRequest from "~/components/keyboard/useRowFocusRequest";
+import ResizableTextField from "~/components/ResizableTextField";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { initHandleCloseDialog, SELECTED_CELL_COLOR } from "~/features/editor/support";
 import TableDdlTemplateModel from "~/models/TableDdlTemplateModel";
 
@@ -34,6 +37,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
 
     // 更新のたびにモデルが作り直されるため、選択は templateId で保持する。
     const [selectedTemplateId, setSelectedTemplateId] = React.useState<string | null>(null);
+    const isLocked = useEditLocked();
     const [dialogMode, setDialogMode] = React.useState<TemplateDialogMode>("");
 
     const [draggingStartIndex, setDraggingStartIndex] = React.useState<number | null>(null);
@@ -153,7 +157,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
 
         return RowKeyNavigation.initHandleKeyDown({
             orientation: "vertical", index: templateIndex, lastIndex: templates.length - 1,
-            selectAt: selectRowAt, onSelect: rowActions.select, onActivate: rowActions.edit, onReorder: handleReorder
+            selectAt: selectRowAt, onSelect: rowActions.select, onActivate: rowActions.edit,
+            onReorder: isLocked ? undefined : handleReorder
         });
     };
 
@@ -185,7 +190,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
         return (
             <TableRow key={`ddl-template_${template.templateId}`}
                 sx={initRowStyle(index)} style={{ cursor: "pointer" }}
-                draggable={templates.length > 1}
+                draggable={(isLocked === false) && (templates.length > 1)}
                 tabIndex={(index === focusableIndex) ? 0 : -1}
                 onClick={rowActions.select} onDoubleClick={rowActions.edit}
                 onKeyDown={initRowKeyDownHandler(template, index)}
@@ -197,7 +202,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                     {(template.columnNamePattern === "") ? "(any)" : template.columnNamePattern}
                 </TableCell>
                 <TableCell>
-                    <Checkbox size="small" checked={template.enabled}
+                    <Checkbox size="small" checked={template.enabled} disabled={isLocked}
                         onClick={handlePreventMouseEvent}
                         onDoubleClick={handlePreventMouseEvent}
                         onChange={initHandleChangeEnabled(template)} />
@@ -236,7 +241,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
     const actionPanel = (
         <Box sx={{ mt: 1 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "center" }}>
-                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setDialogMode("add")}>
+                <Button variant="outlined" startIcon={<AddIcon />} disabled={isLocked}
+                    onClick={() => setDialogMode("add")}>
                     Add
                 </Button>
                 <Button variant="outlined" startIcon={<EditIcon />}
@@ -244,7 +250,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                     Edit
                 </Button>
                 <Button variant="outlined" startIcon={<DeleteIcon />} color="error"
-                    disabled={selectedTemplate == null} onClick={() => setDialogMode("delete")}>
+                    disabled={isLocked || (selectedTemplate == null)} onClick={() => setDialogMode("delete")}>
                     Delete
                 </Button>
             </Stack>
@@ -301,7 +307,8 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
             </DialogContent>
             <DialogActions>
                 <Button onClick={handleCloseSubDialog}>Cancel</Button>
-                <Button variant="contained" color="error" ref={deleteFocusRef} onClick={handleDeleteTemplate}>
+                <Button variant="contained" color="error" ref={deleteFocusRef} disabled={isLocked}
+                    onClick={handleDeleteTemplate}>
                     Delete
                 </Button>
             </DialogActions>
@@ -317,6 +324,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {mainPanel}
                 </Stack>
             </DialogContent>
@@ -363,10 +371,10 @@ const initTemplateDetailPanel = (template: TableDdlTemplateModel | null) => {
 
     return (
         <Stack direction="column" spacing={2}>
-            <TextField variant="outlined" label="Prologue (output once)" multiline rows={6}
+            <ResizableTextField variant="outlined" label="Prologue (output once)" rows={6}
                 slotProps={{ input: { readOnly: true, sx: MONOSPACE_INPUT_SX } }}
                 value={template.prologue} />
-            <TextField variant="outlined" label="Per-table query" multiline rows={6}
+            <ResizableTextField variant="outlined" label="Per-table query" rows={6}
                 slotProps={{ input: { readOnly: true, sx: MONOSPACE_INPUT_SX } }}
                 value={template.tableQuery} />
         </Stack>
@@ -388,6 +396,7 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
     const [prologue, setPrologue] = React.useState(template?.prologue ?? "");
     const [tableQuery, setTableQuery] = React.useState(template?.tableQuery ?? "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const trimmedName = name.trim();
     const patternMessage = findInvalidPatternMessage([tableNamePattern, columnNamePattern]);
@@ -407,18 +416,21 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
 
     return (
         <DraggableDialog layoutName="ddl-template-edit" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>{(template == null) ? "Add DDL Template" : "Edit DDL Template"}</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     <TextField inputRef={autoFocusRef} required fullWidth variant="outlined"
-                        label="Name" value={name} onChange={event => setName(event.target.value)} />
+                        label="Name" value={name} disabled={isLocked}
+                        onChange={event => setName(event.target.value)} />
                     <Stack direction="row" spacing={2}>
-                        <TextField fullWidth variant="outlined" label="Table name regex"
+                        <TextField fullWidth variant="outlined" label="Table name regex" disabled={isLocked}
                             helperText="Empty = all tables. The whole physical table name must match."
                             value={tableNamePattern} onChange={event => setTableNamePattern(event.target.value)} />
-                        <TextField fullWidth variant="outlined" label="Column name regex"
+                        <TextField fullWidth variant="outlined" label="Column name regex" disabled={isLocked}
                             helperText={"Empty = any. The table must have a column whose whole physical name matches."}
                             value={columnNamePattern} onChange={event => setColumnNamePattern(event.target.value)} />
                     </Stack>
@@ -427,11 +439,11 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
                         <Alert severity="warning">Invalid regular expression: {patternMessage}</Alert>
                     )}
 
-                    <TextField variant="outlined" multiline rows={4}
+                    <ResizableTextField variant="outlined" rows={4} disabled={isLocked}
                         label="Prologue (output once per template; placeholders are not replaced)"
                         slotProps={{ input: { sx: MONOSPACE_INPUT_SX } }}
                         value={prologue} onChange={event => setPrologue(event.target.value)} />
-                    <TextField variant="outlined" multiline rows={6} label="Per-table query"
+                    <ResizableTextField variant="outlined" rows={6} label="Per-table query" disabled={isLocked}
                         slotProps={{ input: { sx: MONOSPACE_INPUT_SX } }}
                         value={tableQuery} onChange={event => setTableQuery(event.target.value)} />
                     <PlaceholderGuide />
@@ -439,7 +451,7 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" disabled={editValueValidated === false}
+                <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>

@@ -11,10 +11,13 @@ import ColorSelectorStyle from "./ColorSelector.module.css";
 type ColorSelectorProps = {
     color?: ColorValue,
     shape?: "circle" | "rectangle",
+    disabled?: boolean,
     callback: (background: ColorValue, foreground: ColorValue) => void
 };
 
-const ColorSelector = ({ color = ColorValue.WHITE, shape = "circle", callback }: ColorSelectorProps) => {
+const ColorSelector = ({
+    color = ColorValue.WHITE, shape = "circle", disabled = false, callback
+}: ColorSelectorProps) => {
 
     const { colorTheme } = React.useContext(ThemePreferenceContext);
     const [anchorElement, setAnchorElement] = React.useState<HTMLButtonElement | HTMLDivElement | null>(null);
@@ -41,16 +44,18 @@ const ColorSelector = ({ color = ColorValue.WHITE, shape = "circle", callback }:
         setAnchorElement(event.currentTarget);
     };
 
+    const disabledStyle = disabled ? { opacity: 0.4 } : {};
     const selectorButton = (shape === "circle") ? (
-        <IconButton onClick={handleClick}>
+        <IconButton aria-label="Select color" disabled={disabled} onClick={handleClick} sx={disabledStyle}>
             <CircleIcon sx={{
                 color: displayColor.toRgba(),
                 stroke: displayColor.reverseGrayscale().toRgba(), strokeWidth: "1px"
             }} />
         </IconButton>
     ) : (
-        <Box role="button" tabIndex={0} aria-label="Select color"
-            onClick={handleClick} onKeyDown={handleKeyDown} sx={{
+        <Box role="button" tabIndex={disabled ? -1 : 0} aria-label="Select color" aria-disabled={disabled}
+            onClick={disabled ? undefined : handleClick} onKeyDown={disabled ? undefined : handleKeyDown} sx={{
+            ...disabledStyle,
             height: "30px",
             backgroundColor: displayColor.toRgba(),
             border: `1px solid ${displayColor.reverseGrayscale().toRgba()}`,

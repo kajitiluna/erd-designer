@@ -6,6 +6,8 @@ import {
 
 import DraggableDialog from "~/components/DraggableDialog";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import EditLockNotice from "~/features/editor/EditLockNotice";
+import useEditLocked from "~/context/useEditLocked";
 import { initHandleCloseDialog } from "~/features/editor/support";
 import ErdDocument from "~/models/ErdDocument";
 import PerspectiveModel from "~/models/PerspectiveModel";
@@ -21,6 +23,8 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
     const erdDocument: ErdDocument = documentsHolder.current();
     const erdSettingModel = erdDocument.erdSettingModel;
     const perspectives = erdSettingModel.getPerspectiveModels();
+
+    const isLocked = useEditLocked();
 
     const [selectedPerspectiveIds, setSelectedPerspectiveIds] = React.useState(
         new Set(perspectives
@@ -53,7 +57,7 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
                 <TableCell>{perspective.perspectiveName}</TableCell>
                 <TableCell>{perspective.description}</TableCell>
                 <TableCell align="center">
-                    <Checkbox checked={isChecked} onChange={handleChanged} />
+                    <Checkbox checked={isChecked} disabled={isLocked} onChange={handleChanged} />
                 </TableCell>
             </TableRow>
         );
@@ -76,7 +80,7 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
                         <TableCell>Name</TableCell>
                         <TableCell>Description</TableCell>
                         <TableCell align="center">
-                            <Checkbox onChange={handleChangedAll} /> Visible
+                            <Checkbox disabled={isLocked} onChange={handleChangedAll} /> Visible
                         </TableCell>
                     </TableRow>
                 </TableHead>
@@ -116,17 +120,19 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
 
     return (
         <DraggableDialog layoutName="perspective-setting" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Setting Perspective</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {perspectiveTable}
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>
-                <Button variant="contained" onClick={handleCompleted}>OK</Button>
+                <Button variant="contained" disabled={isLocked} onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>
     );
