@@ -6,7 +6,7 @@ DDL, from the command line or CI.
 
 ## What is ERD Designer?
 
-**ERD Designer** is a free, open-source tool for visually designing database schemas.
+**ERD Designer** is a free, source-available tool for visually designing database schemas.
 You lay out tables and relationships on a canvas and generate DDL for PostgreSQL, MySQL,
 MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake. It runs in three places, all
 reading and writing the same file format:
@@ -246,26 +246,9 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v6
+      - uses: kajitiluna/erd-designer@action-v1
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Diff against base branch
-        run: |
-          git show origin/${{ github.base_ref }}:docs/schema.erd > /tmp/base.erd
-          npx @kajitiluna/erd-cli erd-diff \
-            --file docs/schema.erd --from /tmp/base.erd --format markdown > /tmp/erd-diff.md
-      - name: Comment on PR
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const fs = require('node:fs');
-            const body = fs.readFileSync('/tmp/erd-diff.md', 'utf-8');
-            await github.rest.issues.createComment({
-              owner: context.repo.owner, repo: context.repo.repo,
-              issue_number: context.issue.number, body: body
-            });
+          file: docs/schema.erd
 
   db-diff:
     runs-on: ubuntu-latest
@@ -282,6 +265,20 @@ jobs:
           npx @kajitiluna/erd-cli db-diff \
             --file docs/schema.erd --ignore-table '^flyway_schema_history$'
 ```
+
+The `erd-diff` job uses the [schema diff action](https://github.com/kajitiluna/erd-designer/blob/main/action.yml) of this repository. It compares the `.erd` file
+with the base branch and posts the changes as a pull request comment, updating the same comment on every push.
+No comment is created while the schema is unchanged, for example when only the layout was edited.
+
+| Input | Default | Description |
+|---|---|---|
+| `file` | (required) | Path of the `.erd` file, relative to the repository root. Add one step per file. |
+| `cli-version` | `latest` | Version of `@kajitiluna/erd-cli` to run. Pin it for reproducible results. |
+| `github-token` | the job token | Token used to write the comment. |
+
+The `has-differences` output is `true` when the schema changed. The result is also written to the job summary;
+for pull requests from a fork, whose token cannot write comments, the summary is the only place it appears.
+The action needs Node.js 20 or later, which GitHub-hosted runners already have.
 
 The `db-diff` job is scheduled independently of PRs because drift from a manual `ALTER` has nothing
 to do with pull requests — only a recurring check catches it.

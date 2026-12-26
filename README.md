@@ -2,11 +2,14 @@
 
 # Entity Relationship Diagram Designer
 
-**ERD Designer** is a free, open-source tool for visually designing database schemas.
+English | [日本語](README.ja.md)
+
+**ERD Designer** is a free, source-available tool for visually designing database schemas.
 Design your tables and relationships in the browser, VSCode, or Google Drive
  — with AI integration via an agent plugin (CLI + skill) or MCP (Model Context Protocol).
 
 Inspired by [ERMaster](https://ermaster.sourceforge.net/index.html), built for the modern development workflow.
+Existing ERMaster `.erm` files open directly and are converted to `.erd`.
 
 ### ▶ [Try it now — kajitiluna.github.io/erd-designer](https://kajitiluna.github.io/erd-designer)
 
@@ -70,6 +73,7 @@ No installation, no account. Your diagrams stay in your browser.
 ### Import & Export
 - **DDL export** — Generate CREATE TABLE scripts for PostgreSQL, MySQL, MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake
 - **DDL import** — Import existing DDL scripts to auto-generate ER diagrams
+- **ERMaster import** — Open `.erm` files (MySQL, PostgreSQL, SQLite, SQL Server); the original file is never modified
 - **Specification documents** — Export table definitions as Excel files or Google Spreadsheets
 - **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching
 

@@ -20,7 +20,13 @@
     "mysql",
     "bigquery",
     "snowflake",
-    "sqlite"
+    "sqlite",
+    "mariadb",
+    "sql server",
+    "ermaster",
+    "excel",
+    "data dictionary",
+    "schema drift"
   ],
   "repository": {
     "type": "git",
@@ -46,6 +52,7 @@
     "dist/assets/*.js",
     "dist/assets/*.css",
     "images/icon.png",
+    "images/walkthrough/*.png",
     "LICENSE",
     "NOTICE",
     "CHANGELOG.md"
@@ -74,6 +81,52 @@
           }
         ],
         "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "erdDesigner.newDiagram",
+        "title": "New Diagram",
+        "category": "ERD Designer"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "gettingStarted",
+        "title": "Get Started with ERD Designer",
+        "description": "Design your database on a canvas, bring in an existing schema, and hand over the specification.",
+        "steps": [
+          {
+            "id": "newDiagram",
+            "title": "Create your first diagram",
+            "description": "Choose where to save the `.erd` file, then enter a diagram name and select your database.\n[New Diagram](command:erdDesigner.newDiagram)",
+            "media": {
+              "image": "images/walkthrough/01_new-diagram.png",
+              "altText": "Dialog for entering the diagram name and database type"
+            },
+            "completionEvents": [
+              "onCommand:erdDesigner.newDiagram"
+            ]
+          },
+          {
+            "id": "importSchema",
+            "title": "Bring in an existing schema",
+            "description": "Open **Preferences** (the gear icon) > **Import from DDL** and paste your `CREATE TABLE` statements.\nMoving from ERMaster? Open the `.erm` file in VS Code, and a converted `.erd` is created next to it. The original file is not modified.",
+            "media": {
+              "image": "images/walkthrough/02_import-ddl.png",
+              "altText": "Import from DDL dialog with CREATE TABLE statements"
+            }
+          },
+          {
+            "id": "exportSpecification",
+            "title": "Export the Excel specification",
+            "description": "Choose **Export** > **Export specification** on the control panel to get an Excel workbook with the diagram, the table and column lists, and a sheet for each table.",
+            "media": {
+              "image": "images/walkthrough/03_export-specification.png",
+              "altText": "Export menu with the Export specification item"
+            }
+          }
+        ]
       }
     ],
     "configuration": {

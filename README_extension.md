@@ -1,6 +1,6 @@
 # ERD Designer
 
-ERD Designer is a free, open-source tool for visually designing database schemas within VSCode. 
+ERD Designer is a free, source-available tool for visually designing database schemas within VSCode.
 Design your tables and relationships, generate DDL scripts, and export specification documents
 — all without leaving your editor.
 
@@ -13,6 +13,14 @@ The same file also opens in the [browser app](https://kajitiluna.github.io/erd-d
 and the [Google Drive app](https://workspace.google.com/marketplace/app/erd_designer/952307856491).
 
 Inspired by [ERMaster](https://ermaster.sourceforge.net/index.html), built for the modern development workflow.
+Existing ERMaster `.erm` files open directly and are converted to `.erd`.
+
+## A good fit when you
+
+- **Deliver table specifications** — export Excel definition documents from the same diagram you design in
+- **Need the design to match the real database** — detect drift from PostgreSQL, MySQL, or MariaDB in CI
+- **Model BigQuery** — `STRUCT` / `ARRAY<T>` columns and `NOT ENFORCED` keys
+- **Are moving from ERMaster** — keep your `.erm` diagrams, without Eclipse
 
 ## Screenshots
 
@@ -50,6 +58,7 @@ server enables AI assistants like Claude to read and modify your ER diagrams pro
 ### Import & Export
 - **DDL export** — Generate CREATE TABLE scripts for PostgreSQL, MySQL, MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake
 - **DDL import** — Import existing DDL scripts to auto-generate ER diagrams
+- **ERMaster import** — Open `.erm` files (MySQL, PostgreSQL, SQLite, SQL Server); the original file is never modified
 - **Specification documents** — Export table definitions as Excel files
 - **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching
 
@@ -84,9 +93,10 @@ using the corresponding dialect.
 
 ## Getting Started
 
-1. Create a new file with the `.erd` extension (e.g., `my-database.erd`)
-2. Open the file in VS Code
-3. The ERD Designer editor will automatically launch
+1. Run **ERD Designer: New Diagram** from the Command Palette and choose where to save the `.erd` file
+   (or create an empty file with the `.erd` extension yourself and open it)
+2. The ERD Designer editor will automatically launch
+3. Enter a diagram name and select your database
 4. Start designing your database schema!
 
 ## How to Use
@@ -174,7 +184,7 @@ Please report issues on [GitHub Issues](https://github.com/kajitiluna/erd-design
 
 Contributions are welcome!
 See [CONTRIBUTING.md](https://github.com/kajitiluna/erd-designer/blob/main/CONTRIBUTING.md) for how to set up the project,
-or start a [Discussion](https://github.com/kajitiluna/erd-designer/discussions) with questions and ideas.
+or open an [Issue](https://github.com/kajitiluna/erd-designer/issues/new/choose) with questions and ideas.
 
 If ERD Designer is useful to you,
 a [star on GitHub](https://github.com/kajitiluna/erd-designer) helps other developers find it.
