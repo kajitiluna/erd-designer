@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Tutorial for shared columns**:
+
+  The first time you open a column dialog in a diagram that already has columns to reuse, a short video explains
+  how shared columns work. The `?` button in the dialog shows it again, and a link opens the manual.
+  The tutorial is in Japanese when the browser or VSCode is set to Japanese, and in English otherwise.
+  The video is loaded from the public site only when the tutorial opens; without a connection the text is still shown.
+
+- **Confirmation when a new column matches an existing one**:
+
+  When a new column has the same physical name and type as an existing column definition, the editor asks whether to
+  use the shared definition or register the column separately.
+
+- **Usage of a shared column**:
+
+  The column dialog shows how many tables use the shared definition, because changes to its name, type or description
+  apply to all of them. Hover the count to see the table names.
+
+### Changed
+
+- **Clearer entry to column reuse**:
+
+  The search icon in the column and struct dialogs is now a labeled button: "Reuse existing column"
+  ("Reuse existing struct") for a new column, and "Change" for one that already uses a shared definition.
+
 ## [0.20261226] - 2026-12-26
 
 ### Added
