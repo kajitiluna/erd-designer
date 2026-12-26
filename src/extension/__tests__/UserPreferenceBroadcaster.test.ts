@@ -24,18 +24,19 @@ describe("UserPreferenceBroadcaster.currentValues", () => {
 
         const values = new UserPreferenceBroadcaster(memento).currentValues();
 
-        expect(values).toEqual({ themePreference: "light", panelLayout: "normal" });
+        expect(values).toEqual({ themePreference: "light", panelLayout: "normal", tutorialProgress: "" });
     });
 
     test("保存済みの値を返し、不正値は初期値へ正規化する", () => {
         const { memento } = createGlobalState({
             "erdDesigner.themePreference": "dark",
-            "erdDesigner.panelLayout": "wide"
+            "erdDesigner.panelLayout": "wide",
+            "erdDesigner.tutorialProgress": "shared-column,unknown"
         });
 
         const values = new UserPreferenceBroadcaster(memento).currentValues();
 
-        expect(values).toEqual({ themePreference: "dark", panelLayout: "normal" });
+        expect(values).toEqual({ themePreference: "dark", panelLayout: "normal", tutorialProgress: "shared-column" });
     });
 });
 
@@ -46,7 +47,7 @@ describe("UserPreferenceBroadcaster.sendCurrent", () => {
 
         new UserPreferenceBroadcaster(memento).sendCurrent(webview);
 
-        expect(postMessage).toHaveBeenCalledTimes(2);
+        expect(postMessage).toHaveBeenCalledTimes(3);
         expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ messageType: "userPreference", key: "themePreference", value: "light" }));
         expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ messageType: "userPreference", key: "panelLayout", value: "compact" }));
     });
