@@ -1,8 +1,10 @@
+import PortableDialog from "~/features/export/portable-dialog";
 import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 
 /**
  * Browser-side behaviour shared by the exported HTML and SVG files: the theme switch, selection of tables
- * and relations by click, the relation summary card, and the table tooltip.
+ * and relations by click, the relation summary card, the table tooltip, and the view-only dialogs opened by
+ * double-click.
  *
  * Both files host it the same way: embed `runtimeScript()` and `css()`, put `themeSelectHtml()` in the
  * toolbar, then call `erdInitTheme(root, select)` and `erdInitSelection(env)` from the file's own script.
@@ -14,6 +16,7 @@ import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
  * - `scale()`: current zoom ratio, 1 = 100%
  * - `toWorld(clientX, clientY)` / `toClient(point)`: conversion between client and diagram coordinates
  * - `isVisible(element)`: false for models hidden by the perspective
+ * - `dialogs`: what `erdInitDialogs` returned
  * - `topInset`: height in px of the toolbar the popups must not cover
  */
 type PortableViewer = {
@@ -26,8 +29,10 @@ type PortableViewer = {
 
 const initRuntimeScript = (): string => {
     return `
+// 制御文字は XML で表現できず、SVG 文書では断片の解析が例外になるため取り除く
 function erdEscape(text) {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(text).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function erdInitTheme(root, select) {
@@ -207,9 +212,16 @@ function erdInitSelection(env) {
         holder.innerHTML = next.html();
         popup = holder.firstChild;
         env.layer.appendChild(popup);
+        ignorePointerBriefly(popup);
       }
     }
     if (popup != null) { placePopup(); }
+  }
+
+  // カーソルの下に出たポップアップがダブルクリックの 2 回目を奪わないよう、出した直後は素通しにする
+  function ignorePointerBriefly(element) {
+    element.style.pointerEvents = 'none';
+    window.setTimeout(function() { element.style.pointerEvents = ''; }, 500);
   }
 
   function placePopup() {
@@ -235,28 +247,37 @@ function erdInitSelection(env) {
   }
 
   function handleClick(target, clientX, clientY) {
+    var found = findTarget(target);
+    if (found.kind === 'relation') {
+      select({ kind: 'relation', id: found.id, anchor: env.toWorld(clientX, clientY) });
+      return;
+    }
+    select(found);
+  }
+
+  function handleDoubleClick(target) {
+    var found = findTarget(target);
+    if (found.kind === 'relation') { env.dialogs.openRelation(found.id); }
+    if (found.kind === 'table') { env.dialogs.openTable(found.id); }
+  }
+
+  function findTarget(target) {
     var relationElement = (target.closest != null) ? target.closest('[data-erd-relation-id]') : null;
     if ((relationElement != null) && env.isVisible(relationElement)) {
       var relationId = relationElement.getAttribute('data-erd-relation-id');
-      if (relations[relationId] != null) {
-        select({ kind: 'relation', id: relationId, anchor: env.toWorld(clientX, clientY) });
-        return;
-      }
+      if (relations[relationId] != null) { return { kind: 'relation', id: relationId }; }
     }
     var modelElement = (target.closest != null) ? target.closest('[data-model-id]') : null;
     if ((modelElement != null) && env.isVisible(modelElement)) {
       var tableId = modelElement.getAttribute('data-model-id');
-      if (tables[tableId] != null) {
-        select({ kind: 'table', id: tableId });
-        return;
-      }
+      if (tables[tableId] != null) { return { kind: 'table', id: tableId }; }
     }
-    clear();
+    return { kind: 'none' };
   }
 
-  return { handleClick: handleClick, refresh: refresh, clear: clear };
+  return { handleClick: handleClick, handleDoubleClick: handleDoubleClick, refresh: refresh, clear: clear };
 }
-`;
+${PortableDialog.runtimeScript()}`;
 };
 
 // 山括弧を JSON のエスケープ表記にすると、"</script>" で HTML のスクリプトが閉じられず、
@@ -312,7 +333,7 @@ tr.erd-selected-row, tr.erd-selected-row > td { background-color: var(--mui-pale
 .erd-key-foreign { color: var(--mui-palette-erd-keyForeign); transform: scaleX(-1) rotate(45deg); }
 .erd-marker { display: inline-block; min-width: 2.5ch; padding: 0 2px; text-align: center; }
 .erd-marker-number { font-size: ${DisplayMarkerStyle.NUMBER_SCALE}em; }
-`;
+${PortableDialog.css()}`;
 };
 
 const initThemeSelectHtml = (): string => {

@@ -74,6 +74,9 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
         </span>
       </div>
     </foreignObject>
+    <foreignObject id="dialog-overlay" x="0" y="0" width="100%" height="100%">
+      <div xmlns="http://www.w3.org/1999/xhtml" id="dialog-layer"></div>
+    </foreignObject>
     <script type="text/ecmascript"><![CDATA[${PortableViewer.runtimeScript()}
 (${initPortableFunction(erdDocument, viewBox, portableDocument)})();]]></script>
   </svg>`;
@@ -102,8 +105,8 @@ svg { background: var(--erd-viewer-canvasBackground); }
 .erd-memo-text { fill: var(--erd-fg); }
 .erd-label-text { fill: var(--erd-fg); }
 .search-highlight > .erd-table-border { stroke: var(--erd-viewer-searchHighlight) !important; stroke-width: 3 !important; }
-#popup-overlay { pointer-events: none; overflow: visible; }
-#popup-layer { position: relative; pointer-events: none; }
+#popup-overlay, #dialog-overlay { pointer-events: none; overflow: visible; }
+#popup-layer, #dialog-layer { position: relative; pointer-events: none; }
 #toolbar {
   display: flex; align-items: center; gap: 12px; padding: 8px 16px; box-sizing: border-box; overflow: hidden;
   background: var(--erd-viewer-toolbarBackground); border-bottom: 1px solid var(--erd-viewer-toolbarBorder);
@@ -588,8 +591,8 @@ const initPortableFunction = (
     var svg = document.documentElement;
     var content = document.getElementById('erd-content');
     var overlay = document.getElementById('ui-overlay');
-    var popupOverlay = document.getElementById('popup-overlay');
     var popupLayer = document.getElementById('popup-layer');
+    var dialogLayer = document.getElementById('dialog-layer');
     var perspectiveSelect = document.getElementById('perspective-select');
     var zoomDisp = document.getElementById('zoom-display');
     var PERSPECTIVES = ${PortableViewer.scriptJson(serializedPerspectives)};
@@ -650,14 +653,17 @@ const initPortableFunction = (
         tb.style.transformOrigin = 'top left';
         tb.style.width = sw + 'px';
       }
-      popupOverlay.setAttribute('x', curVbX);
-      popupOverlay.setAttribute('y', curVbY);
-      popupOverlay.setAttribute('width', curVbW);
-      popupOverlay.setAttribute('height', curVbH);
-      popupLayer.style.transform = 'scale(' + s + ')';
-      popupLayer.style.transformOrigin = 'top left';
-      popupLayer.style.width = sw + 'px';
-      popupLayer.style.height = sh + 'px';
+      [popupLayer, dialogLayer].forEach(function(layer) {
+        var layerOverlay = layer.parentNode;
+        layerOverlay.setAttribute('x', curVbX);
+        layerOverlay.setAttribute('y', curVbY);
+        layerOverlay.setAttribute('width', curVbW);
+        layerOverlay.setAttribute('height', curVbH);
+        layer.style.transform = 'scale(' + s + ')';
+        layer.style.transformOrigin = 'top left';
+        layer.style.width = sw + 'px';
+        layer.style.height = sh + 'px';
+      });
     }
     window.addEventListener('resize', function() { matchAspect(); updateViewBox(); });
 
@@ -707,6 +713,8 @@ const initPortableFunction = (
       return { x: client.x, y: client.y };
     }
 
+    var dialogs = erdInitDialogs({ data: DOCUMENT, layer: dialogLayer });
+
     selection = erdInitSelection({
       data: DOCUMENT,
       root: content,
@@ -715,12 +723,14 @@ const initPortableFunction = (
       toWorld: toWorld,
       toClient: toClient,
       isVisible: function(element) { return element.getAttribute('visibility') !== 'hidden'; },
+      dialogs: dialogs,
       topInset: TOOLBAR_HEIGHT
     });
 
     var isPanning = false, panClientX, panClientY, panVbX, panVbY, downTarget = null;
 
     svg.addEventListener('mousedown', function(e) {
+      if (dialogs.isOpen()) return;
       if (e.target.closest('#ui-overlay') || e.target.closest('.erd-popup')) return;
       if (e.button !== 0) return;
       e.preventDefault();
@@ -749,7 +759,13 @@ const initPortableFunction = (
     });
     svg.addEventListener('mouseleave', function() { isPanning = false; downTarget = null; svg.style.cursor = 'default'; });
 
+    svg.addEventListener('dblclick', function(e) {
+      if (dialogs.isOpen() || e.target.closest('#ui-overlay')) return;
+      selection.handleDoubleClick(e.target);
+    });
+
     svg.addEventListener('wheel', function(e) {
+      if (dialogs.isOpen()) return;
       e.preventDefault();
       var svgPt = toWorld(e.clientX, e.clientY);
       var factor = e.deltaY > 0 ? 1.1 : 0.9;
@@ -825,6 +841,7 @@ const initPortableFunction = (
     });
 
     document.addEventListener('keydown', function(e) {
+      if (dialogs.isOpen()) { dialogs.handleKeydown(e); return; }
       var active = document.activeElement;
       var inControl = (active === perspectiveSelect) || (active === searchBox) || ((active != null) && (active.id === 'theme-select'));
       if (e.key === '0' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); fitAll(); }
@@ -847,6 +864,9 @@ const initPortableFunction = (
   }`;
 };
 
+// 制御文字は XML で表現できず、1 文字でも残るとファイル全体が開けなくなるため取り除く
 const escapeSvg = (text: string) => {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // oxlint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 };
