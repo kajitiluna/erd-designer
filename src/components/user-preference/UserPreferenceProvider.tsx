@@ -2,11 +2,14 @@ import React from "react";
 import { useColorScheme } from "@mui/material/styles";
 
 import PanelLayoutContext, { PanelLayoutHolder } from "~/context/PanelLayoutContext";
+import TutorialProgressContext, { TutorialProgressHolder } from "~/context/TutorialProgressContext";
 import ThemePreferenceContext, { ThemePreferenceHolder } from "~/context/ThemePreferenceContext";
 import type SystemThemeResolver from "~/components/theme/SystemThemeResolver";
 import ThemePreference from "~/components/theme/ThemePreference";
 import PanelLayout from "~/components/user-preference/PanelLayout";
 import type { PanelLayoutType } from "~/components/user-preference/PanelLayout";
+import TutorialProgress from "~/components/user-preference/TutorialProgress";
+import type { TutorialId } from "~/components/user-preference/TutorialProgress";
 import type UserPreferenceStore from "~/components/user-preference/UserPreferenceStore";
 import type { ColorTheme } from "~/models/ColorValue";
 
@@ -17,18 +20,21 @@ type UserPreferenceProviderProps = {
 };
 
 /**
- * Holds the stored theme preference and panel layout, and applies the resolved theme mode to MUI.
+ * Holds the stored theme preference, panel layout and tutorial progress, and applies the resolved theme mode to MUI.
  * Must be rendered inside MUI's ThemeProvider because `useColorScheme` requires it.
  */
 const UserPreferenceProvider = ({ store, resolver, children }: UserPreferenceProviderProps) => {
     const themePreferenceHolder = useThemePreference(store, resolver);
     const panelLayoutHolder = usePanelLayout(store);
+    const tutorialProgressHolder = useTutorialProgress(store);
 
     return (
         <ThemePreferenceContext.Provider value={themePreferenceHolder}>
             <PanelLayoutContext.Provider value={panelLayoutHolder}>
-                <ThemeModeBridge colorTheme={themePreferenceHolder.colorTheme} />
-                {children}
+                <TutorialProgressContext.Provider value={tutorialProgressHolder}>
+                    <ThemeModeBridge colorTheme={themePreferenceHolder.colorTheme} />
+                    {children}
+                </TutorialProgressContext.Provider>
             </PanelLayoutContext.Provider>
         </ThemePreferenceContext.Provider>
     );
@@ -126,6 +132,36 @@ const usePanelLayout = (store: UserPreferenceStore): PanelLayoutHolder => {
     }, [panelLayout, updatePanelLayout]);
 
     return panelLayoutHolder;
+};
+
+const useTutorialProgress = (store: UserPreferenceStore): TutorialProgressHolder => {
+    const [seenTutorialIds, setSeenTutorialIds] = React.useState<readonly TutorialId[]>(() => {
+        return TutorialProgress.toObject(store.readInitial("tutorialProgress"));
+    });
+
+    const markSeen = React.useCallback((tutorialId: TutorialId) => {
+        if (seenTutorialIds.includes(tutorialId)) {
+            return;
+        }
+
+        const nextTutorialIds = [...seenTutorialIds, tutorialId];
+        setSeenTutorialIds(nextTutorialIds);
+        store.save("tutorialProgress", TutorialProgress.serialize(nextTutorialIds));
+    }, [store, seenTutorialIds]);
+
+    // 他のタブやパネルで見終えたものを、こちらでもう一度自動表示しない
+    React.useEffect(() => {
+        return store.subscribe("tutorialProgress", value => {
+            const nextTutorialIds = TutorialProgress.toObject(value);
+            setSeenTutorialIds(nextTutorialIds);
+        });
+    }, [store]);
+
+    const tutorialProgressHolder: TutorialProgressHolder = React.useMemo(() => {
+        return { isSeen: tutorialId => seenTutorialIds.includes(tutorialId), markSeen };
+    }, [seenTutorialIds, markSeen]);
+
+    return tutorialProgressHolder;
 };
 
 type ThemeModeBridgeProps = {
