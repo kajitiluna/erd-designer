@@ -1,19 +1,22 @@
 import React from "react";
 import {
     Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
-    Grid, Paper, Stack, Table, TableBody, TableContainer, TextField, Typography
+    Grid, Paper, Stack, Table, TableBody, TableContainer, Typography
 } from "@mui/material";
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import ErdDocument from "~/models/ErdDocument";
 import ColumnGroupModel from "~/models/database/ColumnGroupModel";
 import ColumnModel from "~/models/database/ColumnModel";
 import ColumnGroupEditDialog from "~/features/editor/ColumnGroupEditDialog";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import { ColumnWrapModel, initHandleCloseDialog } from "~/features/editor/support";
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import useItemListPanel, { initColumnTableHelper as initColumnTableHelper } from "~/features/editor/useItemListPanel";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import DialogSubmitKey from "~/components/keyboard/DialogSubmitKey";
+import ResizableTextField from "~/components/ResizableTextField";
 
 type ColumnGroupViewProps = {
     isOpen: boolean,
@@ -27,11 +30,16 @@ const ColumnGroupView = ({
     isOpen, viewMode, initialColumnGroupId, onSelect = () => { }, onClose
 }: ColumnGroupViewProps) => {
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const isLocked = useEditLocked();
     const erdDocument = documentsHolder.current();
 
     const withLogicalName = erdDocument.getDisplayNameStyle().withLogicalName();
 
     const confirmColumnGroup = (target: ColumnGroupModel) => {
+        if (isLocked) {
+            return;
+        }
+
         if (target.columnGroupId === initialColumnGroupId) {
             onClose();
             return;
@@ -95,7 +103,7 @@ const ColumnGroupView = ({
 
         return (<>
             <Button onClick={onClose}>Cancel</Button>
-            <Button variant="contained" disabled={unchanged} onClick={confirmSelectedGroup}>OK</Button>
+            <Button variant="contained" disabled={isLocked || unchanged} onClick={confirmSelectedGroup}>OK</Button>
         </>);
     };
 
@@ -129,7 +137,8 @@ const ColumnGroupView = ({
             </DialogContent>
             <DialogActions>
                 <Button onClick={handleCloseDialog}>Cancel</Button>
-                <Button variant="contained" color="error" ref={focusRef} onClick={handleDeleteGroup}>Delete</Button>
+                <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
+                    onClick={handleDeleteGroup}>Delete</Button>
             </DialogActions>
         </Dialog>
     );
@@ -141,6 +150,7 @@ const ColumnGroupView = ({
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {mainPanel}
                 </Stack>
             </DialogContent>
@@ -181,8 +191,8 @@ const initColumnDetailPanel = (erdDocument: ErdDocument, columnGroup: ColumnGrou
                     </TableBody>
                 </Table>
             </TableContainer>
-            <TextField variant="outlined" aria-readonly label="Description" multiline rows={3}
-                sx={{ '& .MuiInputBase-root': { resize: 'none', overflow: 'auto', pointerEvents: 'none' } }}
+            <ResizableTextField variant="outlined" label="Description" rows={3}
+                slotProps={{ input: { readOnly: true } }}
                 value={columnGroup.description} />
         </Stack>
     );

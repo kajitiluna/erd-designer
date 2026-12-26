@@ -8,4 +8,15 @@ export const EditModeType = {
 
 type EditMode = typeof EditModeType[keyof typeof EditModeType];
 
+type EditModeOperations = {
+    /** Returns `true` for the modes whose canvas operation adds something to the document. */
+    isCreation: (editMode: EditMode) => boolean
+};
+
+const isCreation = (editMode: EditMode): boolean => {
+    return (editMode !== EditModeType.SELECT) && (editMode !== EditModeType.GRAB);
+};
+
+const EditMode: EditModeOperations = { isCreation } as const;
+
 export default EditMode;

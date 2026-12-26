@@ -22,6 +22,7 @@ import { LocalSettingContext } from "~/context/LocalSettingContext";
 import { RELEASE_ACTION, SelectEntityContext } from "~/context/SelectEntityContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 import EditAction from "~/features/canvas/EditAction";
 import TableTabNavigation from "~/features/canvas/TableTabNavigation";
@@ -438,6 +439,7 @@ const InnerErdTableView = ({
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
+    const isLocked = useEditLocked();
 
     const containerRef = React.useRef<HTMLDivElement>(null);
     const tableElementRef = React.useRef<HTMLDivElement>(null);
@@ -459,7 +461,9 @@ const InnerErdTableView = ({
             event.stopPropagation();
 
             setSelfSelectableMode("none");
-            onDragAction({ type: "start_dragging", start: mousePosition });
+            if (isLocked === false) {
+                onDragAction({ type: "start_dragging", start: mousePosition });
+            }
 
             if (selectState.tableIds.has(tableView.tableId)) {
                 return;
@@ -682,7 +686,8 @@ const InnerErdTableView = ({
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseDeletingDialog}>Cancel</Button>
-                    <Button variant="contained" color="error" ref={focusRef} onClick={handleDeleteTable}>Delete</Button>
+                    <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
+                        onClick={handleDeleteTable}>Delete</Button>
                 </DialogActions>
             </Dialog>
         </Box>
@@ -782,6 +787,7 @@ const TableOperationPanel = ({
     const dragState = React.useContext(DragActionContext);
     const { dispatchLocalSetting } = React.useContext(LocalSettingContext);
     const { canvasElement, toolbarCanvasElement } = React.useContext(PortalCanvasContext);
+    const isLocked = useEditLocked();
 
     // oxlint-disable-next-line react/refs -- 選択中のテーブルにのみ描画するため、この時点でコンテナはマウント済み
     if ((containerRef.current == null) || (toolbarCanvasElement == null)) {
@@ -880,7 +886,7 @@ const TableOperationPanel = ({
             onMouseDown={handlePreventMouseEvent} onMouseUp={handlePreventMouseEvent}>
             <div style={OPERATION_PANEL_STYLE}>
                 <ColorSelector key={`table-color-selector_${tableView.tableId}`}
-                    color={tableView.headerColor.background}
+                    color={tableView.headerColor.background} disabled={isLocked}
                     callback={handleSetColor} />
                 {(perspectives.length > 0) && (
                     <Tooltip title="Perspective" placement="top-end">
@@ -895,14 +901,18 @@ const TableOperationPanel = ({
                     </IconButton>
                 </Tooltip>
                 <Tooltip title="Duplicate" placement="top-end">
-                    <IconButton onClick={handleDuplicate}>
-                        <ContentCopyIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Duplicate" disabled={isLocked} onClick={handleDuplicate}>
+                            <ContentCopyIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
                 <Tooltip title="Delete" placement="top-end">
-                    <IconButton onClick={() => onOpenDeleteDialog(true)}>
-                        <DeleteIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Delete" disabled={isLocked} onClick={() => onOpenDeleteDialog(true)}>
+                            <DeleteIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
             </div>
         </Stack>

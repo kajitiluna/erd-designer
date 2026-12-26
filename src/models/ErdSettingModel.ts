@@ -13,7 +13,8 @@ type ErdSettingModelOptions = {
     perspectiveModelStorage: PerspectiveModelStorage,
     tableDdlTemplates?: TableDdlTemplateModel[],
     showRelationNames?: boolean,
-    syncRemoteChanges?: boolean
+    syncRemoteChanges?: boolean,
+    editLockEnabled?: boolean
 };
 
 type UpdatingArgs = {
@@ -23,7 +24,8 @@ type UpdatingArgs = {
     perspectiveModels?: PerspectiveModel[] | null,
     tableDdlTemplates?: TableDdlTemplateModel[] | null,
     showRelationNames?: boolean | null,
-    syncRemoteChanges?: boolean | null
+    syncRemoteChanges?: boolean | null,
+    editLockEnabled?: boolean | null
 };
 
 export default class ErdSettingModel {
@@ -35,11 +37,13 @@ export default class ErdSettingModel {
     public readonly tableDdlTemplates: TableDdlTemplateModel[];
     public readonly showRelationNames: boolean;
     public readonly syncRemoteChanges: boolean;
+    /** Whether the canvas opens locked against edits. Whether it is unlocked right now is not saved. */
+    public readonly editLockEnabled: boolean;
 
     private constructor({
         displayNameStyle = DisplayNameStyle.BOTH, displayColumnStyle = DisplayColumnStyle.ALL,
         exportDdlSetting, perspectiveModelStorage, tableDdlTemplates = [],
-        showRelationNames = false, syncRemoteChanges = false
+        showRelationNames = false, syncRemoteChanges = false, editLockEnabled = false
     }: ErdSettingModelOptions) {
         this.displayNameStyle = displayNameStyle;
         this.displayColumnStyle = displayColumnStyle;
@@ -48,6 +52,7 @@ export default class ErdSettingModel {
         this.tableDdlTemplates = tableDdlTemplates;
         this.showRelationNames = showRelationNames;
         this.syncRemoteChanges = syncRemoteChanges;
+        this.editLockEnabled = editLockEnabled;
     }
 
     public static create(documentName: string): ErdSettingModel {
@@ -67,12 +72,14 @@ export default class ErdSettingModel {
 
     public update({
         displayNameStyle = null, displayColumnStyle = null, exportDdlSetting = null, perspectiveModels = null,
-        tableDdlTemplates = null, showRelationNames = null, syncRemoteChanges = null
+        tableDdlTemplates = null, showRelationNames = null, syncRemoteChanges = null,
+        editLockEnabled = null
     }: UpdatingArgs): ErdSettingModel {
 
         if ((displayNameStyle == null) && (displayColumnStyle == null)
             && (exportDdlSetting == null) && (perspectiveModels == null) && (tableDdlTemplates == null)
-            && (showRelationNames == null) && (syncRemoteChanges == null)) {
+            && (showRelationNames == null) && (syncRemoteChanges == null)
+            && (editLockEnabled == null)) {
             return this;
         }
 
@@ -84,7 +91,8 @@ export default class ErdSettingModel {
                 ? new PerspectiveModelStorage(perspectiveModels) : this.perspectiveModelStorage),
             tableDdlTemplates: ((tableDdlTemplates != null) ? tableDdlTemplates : this.tableDdlTemplates),
             showRelationNames: ((showRelationNames != null) ? showRelationNames : this.showRelationNames),
-            syncRemoteChanges: ((syncRemoteChanges != null) ? syncRemoteChanges : this.syncRemoteChanges)
+            syncRemoteChanges: ((syncRemoteChanges != null) ? syncRemoteChanges : this.syncRemoteChanges),
+            editLockEnabled: ((editLockEnabled != null) ? editLockEnabled : this.editLockEnabled)
         });
     }
 
@@ -101,7 +109,8 @@ export default class ErdSettingModel {
             perspectiveModelStorage: nextPerspectiveStorage,
             tableDdlTemplates: this.tableDdlTemplates,
             showRelationNames: this.showRelationNames,
-            syncRemoteChanges: this.syncRemoteChanges
+            syncRemoteChanges: this.syncRemoteChanges,
+            editLockEnabled: this.editLockEnabled
         });
     }
 
@@ -118,7 +127,8 @@ export default class ErdSettingModel {
             ...((perspectiveModels.length > 0) && { perspectiveModels: perspectiveModels }),
             ...((tableDdlTemplates.length > 0) && { tableDdlTemplates: tableDdlTemplates }),
             ...(this.showRelationNames && { showRelationNames: true }),
-            ...(this.syncRemoteChanges && { syncRemoteChanges: true })
+            ...(this.syncRemoteChanges && { syncRemoteChanges: true }),
+            ...(this.editLockEnabled && { editLockEnabled: true })
         };
     }
 
@@ -137,6 +147,7 @@ export default class ErdSettingModel {
 
         const showRelationNames = ("showRelationNames" in obj) ? obj.showRelationNames as boolean : false;
         const syncRemoteChanges = ("syncRemoteChanges" in obj) ? obj.syncRemoteChanges as boolean : false;
+        const editLockEnabled = ("editLockEnabled" in obj) ? obj.editLockEnabled as boolean : false;
 
         return new ErdSettingModel({
             displayNameStyle,
@@ -145,7 +156,8 @@ export default class ErdSettingModel {
             perspectiveModelStorage: new PerspectiveModelStorage(perspectiveModels),
             tableDdlTemplates,
             showRelationNames,
-            syncRemoteChanges
+            syncRemoteChanges,
+            editLockEnabled
         });
     }
 
@@ -169,6 +181,9 @@ export default class ErdSettingModel {
             return false;
         }
         if (this.syncRemoteChanges !== other.syncRemoteChanges) {
+            return false;
+        }
+        if (this.editLockEnabled !== other.editLockEnabled) {
             return false;
         }
 

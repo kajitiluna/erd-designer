@@ -11,6 +11,7 @@ import ColumnModel from "~/models/database/ColumnModel";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import TableIndexModel, { IndexColumnModel } from "~/models/database/TableIndexModel";
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
+import useEditLocked from "~/context/useEditLocked";
 import TableIndexSupport, { TableIndexOption, TableIndexType } from "~/models/database/TableIndexSupport";
 import {
     ColumnWrapModel, initHandleChangePhysicalName, initHandleCloseDialog
@@ -20,7 +21,9 @@ import { overrideColumnName } from '~/models/database/support';
 import { Database } from '~/models/database';
 import { NullsOrderType, SortOrderType } from '~/models/database/ValueType';
 import BaseGridView from '~/components/BaseGridView';
+import ResizableTextField from "~/components/ResizableTextField";
 import ColumnTransferPanel from '~/features/editor/ColumnTransferPanel';
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { initGridColumnHeaders } from '~/features/editor/view-support';
 
 type IndexGridViewProps = {
@@ -36,6 +39,7 @@ const IndexGridView = ({
 }: IndexGridViewProps) => {
 
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
+    const isLocked = useEditLocked();
     const [onEditingModel, setEditingModel] = React.useState<TableIndexModel | null>(null);
 
     const columnModels: SimpleColumnModel[] = columnWrapModels.flatMap(model => {
@@ -116,6 +120,7 @@ const IndexGridView = ({
         <>
             <BaseGridView
                 modelName="index"
+                readOnly={isLocked}
                 headerTitle={headerTitle}
                 attributeHeaders={attributeHeaders}
                 records={records}
@@ -168,6 +173,7 @@ const IndexEditDialog = ({
     );
     const [description, setDescription] = React.useState<string>(tableIndexModel.description);
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const tableIndexSupport: TableIndexSupport = database.tableIndexSupport;
 
@@ -175,13 +181,13 @@ const IndexEditDialog = ({
         <Stack direction="row" spacing={2}>
             {tableIndexSupport.indexOptions.map(targetOption => (
                 <FormControlLabel key={`index_option_${targetOption}`} label={targetOption} control={
-                    <Checkbox checked={targetOption === indexOption}
+                    <Checkbox checked={targetOption === indexOption} disabled={isLocked}
                         onChange={event => setIndexOption((event.target.checked ? targetOption : ""))} />
                 } />
             ))}
             {tableIndexSupport.supportsClustered && (
                 <FormControlLabel label="CLUSTERED" control={
-                    <Checkbox checked={clustered}
+                    <Checkbox checked={clustered} disabled={isLocked}
                         onChange={event => setClustered(event.target.checked)} />
                 } />
             )}
@@ -193,7 +199,7 @@ const IndexEditDialog = ({
         setIndexType(nextIndexType);
     }
     const tableIndexForm = (tableIndexSupport.indexTypes.length > 0) ? (
-        <FormControl fullWidth sx={{ flex: 1 }}>
+        <FormControl fullWidth sx={{ flex: 1 }} disabled={isLocked}>
             <InputLabel id="index-type">Index Type</InputLabel>
             <Select label="Index Type" labelId="index-type"
                 value={indexType} onChange={handleChangeIndexType}>
@@ -259,7 +265,7 @@ const IndexEditDialog = ({
                 <TableCell>{columnName.physicalName}</TableCell>
                 <TableCell>{columnShareModel.specifiedColumnType(inChildRelation)}</TableCell>
                 <TableCell>
-                    <FormControl fullWidth size="small">
+                    <FormControl fullWidth size="small" disabled={isLocked}>
                         <InputLabel id={`sort-order-${columnModelId}`}>Sort Order</InputLabel>
                         <Select label="Sort order" labelId={`sort-order-${columnModelId}`}
                             value={indexedColumn.sortOrderType} onChange={handleChangeSortOrder}>
@@ -270,7 +276,7 @@ const IndexEditDialog = ({
                     </FormControl>
                 </TableCell>
                 {database.tableIndexSupport.nullsOrder && <TableCell>
-                    <FormControl fullWidth size="small">
+                    <FormControl fullWidth size="small" disabled={isLocked}>
                         <InputLabel id={`nulls-order-${columnModelId}`}>Nulls Order</InputLabel>
                         <Select label="Null order" labelId={`nulls-order-${columnModelId}`}
                             value={indexedColumn.nullsOrderType} onChange={handleChangeNullsOrder}>
@@ -329,28 +335,31 @@ const IndexEditDialog = ({
 
     return (
         <DraggableDialog layoutName="index-edit" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
-            open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+            open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>Edit table index</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {indexOptionPanel}
                     <Stack direction="row" spacing={2} sx={{ justifyContent: "center", alignItems: "center" }}>
                         <TextField id="physicalName" inputRef={autoFocusRef}
                             required fullWidth variant="outlined" sx={{ flex: 1 }}
-                            label="Physical Name" value={physicalName}
+                            label="Physical Name" value={physicalName} disabled={isLocked}
                             onChange={initHandleChangePhysicalName(setPhysicalName)} />
                         {tableIndexForm}
                     </Stack>
                     {transferPanel}
-                    <TextField id="description" variant="outlined" label="Description"
-                        multiline rows={3} slotProps={{ input: { style: { resize: 'vertical' } } }}
+                    <ResizableTextField id="description" variant="outlined" label="Description"
+                        rows={3} disabled={isLocked}
                         value={description} onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={() => onClose()}>Cancel</Button>
-                <Button variant="contained" disabled={!editValueValidated} onClick={handleCompleted}>OK</Button>
+                <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
+                    onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>
     );

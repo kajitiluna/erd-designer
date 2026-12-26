@@ -3,12 +3,15 @@ import { Button, DialogActions, DialogContent, DialogTitle, Divider, Stack, Text
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
+import ResizableTextField from "~/components/ResizableTextField";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import ColumnGroupModel from "~/models/database/ColumnGroupModel";
 import ColumnModel from "~/models/database/ColumnModel";
 import ErdDocument from "~/models/ErdDocument";
 import { ColumnWrapModel, initHandleCloseDialog } from "~/features/editor/support";
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
+import EditLockNotice from "~/features/editor/EditLockNotice";
+import useEditLocked from "~/context/useEditLocked";
 import ColumnViewTable from "~/features/editor/ColumnViewTable";
 import ColumnModelStorage from "~/models/ColumnModelStorage";
 
@@ -31,6 +34,7 @@ const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEdit
     );
     const [description, setDescription] = React.useState<string>(columnGroup.description);
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const withLogicalName = erdDocument.getDisplayNameStyle().withLogicalName();
 
@@ -75,13 +79,16 @@ const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEdit
         }}>
             <DraggableDialog layoutName="column-group-edit"
                 fullWidth maxWidth={withLogicalName ? "lg" : "md"} sx={{ userSelect: "none" }}
-                open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+                open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                    onSubmitRequest={isLocked ? undefined : handleCompleted}>
                 <DialogTitle>Edit Column Group</DialogTitle>
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
+                        <EditLockNotice />
                         <TextField inputRef={autoFocusRef} fullWidth required variant="outlined"
-                            label="GroupName" value={groupName} onChange={event => setGroupName(event.target.value)} />
+                            label="GroupName" value={groupName} disabled={isLocked}
+                            onChange={event => setGroupName(event.target.value)} />
                         <ColumnViewTable
                             columnWrapModels={columnWrapModels}
                             availableColumnGroup={false}
@@ -89,14 +96,15 @@ const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEdit
                             isEditableColumnType={() => true}
                             onUpdateColumnWrapModels={setColumnWrapModels}
                             onUpdateCheckExpression={() => { }} />
-                        <TextField variant="outlined" id="description" label="Description" multiline rows={3}
-                            sx={{ '& .MuiInputBase-root': { resize: 'vertical', overflow: 'auto' } }}
+                        <ResizableTextField variant="outlined" id="description" label="Description" rows={3}
+                            disabled={isLocked}
                             value={description} onChange={(event) => setDescription(event.target.value)} />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="contained" disabled={!editValueValidated} onClick={handleCompleted}>OK</Button>
+                    <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
+                        onClick={handleCompleted}>OK</Button>
                 </DialogActions>
             </DraggableDialog>
         </ColumnShareModelStorageContext.Provider>

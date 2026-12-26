@@ -10,6 +10,7 @@ import { GRID_CELL_STYLE } from "~/components/constant";
 import ForeignKeyIcon from "~/components/icons/ForeignKeyIcon";
 import PrimaryKeyIcon from "~/components/icons/PrimaryKeyIcon";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import { initHandleChangePattern, initHandleChangePhysicalName } from "~/features/editor/support";
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";
 import { Database } from "~/models/database";
@@ -94,6 +95,7 @@ type OverrideNamePanelProps = {
 
 export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideNamePanelProps) => {
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const isLocked = useEditLocked();
     const [overriddenPhysicalName, setOverriddenPhysicalName] = React.useState<string>(physicalName);
     const [overriddenLogicalName, setOverriddenLogicalName] = React.useState<string>(logicalName);
 
@@ -102,7 +104,7 @@ export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideName
     const initClearButton = (value: string, setValue: (value: string) => void) => {
         return value == "" ? {} : {
             input: {
-                endAdornment: <IconButton size="small" onClick={() => setValue("")}>
+                endAdornment: <IconButton size="small" disabled={isLocked} onClick={() => setValue("")}>
                     <ClearIcon />
                 </IconButton>
             }
@@ -131,12 +133,12 @@ export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideName
             </AccordionSummary>
             <AccordionDetails>
                 <Stack direction="row" spacing={1}>
-                    <TextField label="Physical Name" fullWidth variant="outlined" size="small"
+                    <TextField label="Physical Name" fullWidth variant="outlined" size="small" disabled={isLocked}
                         slotProps={initClearButton(overriddenPhysicalName, setOverriddenPhysicalName)}
                         value={overriddenPhysicalName}
                         onChange={initHandleChangePhysicalName(setOverriddenPhysicalName)} />
                     {withLogicalName && (
-                        <TextField label="Logical Name" fullWidth variant="outlined" size="small"
+                        <TextField label="Logical Name" fullWidth variant="outlined" size="small" disabled={isLocked}
                             slotProps={initClearButton(overriddenLogicalName, setOverriddenLogicalName)}
                             value={overriddenLogicalName}
                             onChange={event => setOverriddenLogicalName(event.target.value)} />
@@ -173,6 +175,7 @@ export type ExtraOption = {
 type ExtraOptionPanelProps<EXTRA_OPTION extends ExtraOption> = {
     optionType: "table",
     extraOption: EXTRA_OPTION,
+    disabled: boolean,
     database: Database,
     onUpdateExtraOption: (updateFunction: (prevOptions: EXTRA_OPTION) => EXTRA_OPTION) => void
 } | {
@@ -187,7 +190,7 @@ type ExtraOptionPanelProps<EXTRA_OPTION extends ExtraOption> = {
 export const initOptionCollatePanel = <EXTRA_OPTION extends ExtraOption>(
     props: ExtraOptionPanelProps<EXTRA_OPTION>
 ) => {
-    const { optionType, extraOption, database, onUpdateExtraOption } = props;
+    const { optionType, extraOption, disabled, database, onUpdateExtraOption } = props;
     // charset, collate を指定できるのは以下のパターン
     // - 対象がテーブルの場合 : supportsTableCollate が true のとき
     // - 対象がカラムの場合 : editableCharSet が true のとき
@@ -216,8 +219,6 @@ export const initOptionCollatePanel = <EXTRA_OPTION extends ExtraOption>(
             return { ...previous, collate: updating };
         });
     }, database.collatePattern);
-
-    const disabled = (optionType === "column") && props.disabled;
 
     return (
         <Stack direction="row" spacing={1}>

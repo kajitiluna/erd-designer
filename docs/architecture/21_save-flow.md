@@ -8,6 +8,8 @@
   `onSave`. There is no save button.
 - **External changes take the same path.** A change made somewhere else is injected with
   `ExternalDocumentChangeDispatcher` and applied with `holder.update()`, so it also lands in the undo history.
+- **The edit lock guards only the canvas.** While the canvas is locked, `ErdDocumentsHolder` ignores every edit, undo and
+  redo, so nothing is saved. `holder.update()` is exempt: external changes are always applied.
 - **Echoes are suppressed in one shared place.** Applying an external change calls `onSave` again with the same
   instance. `isEcho()` detects this by reference identity so the change is not written back.
 - **Concurrency follows one pattern:** an optimistic version check, a notification to other windows, and a reload.

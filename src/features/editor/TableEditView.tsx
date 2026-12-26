@@ -6,6 +6,7 @@ import {
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
+import ResizableTextField from "~/components/ResizableTextField";
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";
 import ColumnEntry from "~/models/database/ColumnEntry";
 import ColumnModel from "~/models/database/ColumnModel";
@@ -20,6 +21,7 @@ import TableUniqueKeysModel from "~/models/database/TableUniqueKeysModel";
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
 import EditModeContext from "~/context/EditModeContext";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import ColumnViewTable from "~/features/editor/ColumnViewTable";
 import IndexGridView from "~/features/editor/IndexGridView";
 import {
@@ -27,6 +29,7 @@ import {
     validateNameColumnWraps, initializeValidateNonRecursive
 } from "~/features/editor/support";
 import UniqueKeysGridView from "~/features/editor/UniqueKeysGridView";
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { ExtraOption, initOptionCollatePanel } from "~/features/editor/view-support";
 import ColumnModelStorage from "~/models/ColumnModelStorage";
 
@@ -50,6 +53,7 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
     const [logicalTableName, setLogicalTableName] = React.useState<string>(tableModel.logicalName);
     const [description, setDescription] = React.useState<string>(tableModel.description);
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const withLogicalName = erdDocument.getDisplayNameStyle().withLogicalName();
 
@@ -126,7 +130,7 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
     const tableNamePanel = (
         <Stack direction="row" spacing={2}>
             {(database.supportsSchema && schemaConfig.hasSchemas()) && (
-                <FormControl fullWidth sx={{ flex: 2 }}>
+                <FormControl fullWidth sx={{ flex: 2 }} disabled={isLocked}>
                     <InputLabel id="label-db-schema">Schema</InputLabel>
                     <Select labelId="label-db-schema" label="Schema"
                         value={schemaId} onChange={handleChangeSchema}>
@@ -139,10 +143,10 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
                     </Select>
                 </FormControl>
             )}
-            <TableNamePanel inputRef={autoFocusRef} label="PhysicalName" value={physicalTableName}
+            <TableNamePanel inputRef={autoFocusRef} label="PhysicalName" value={physicalTableName} disabled={isLocked}
                 setValue={handleChangePhysicalName} />
             {withLogicalName && (
-                <TableNamePanel label="LogicalName" value={logicalTableName}
+                <TableNamePanel label="LogicalName" value={logicalTableName} disabled={isLocked}
                     setValue={event => setLogicalTableName(event.target.value)} />
             )}
         </Stack>
@@ -155,21 +159,23 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
         }}>
             <DraggableDialog layoutName="table-edit"
                 fullWidth maxWidth={withLogicalName ? "lg" : "md"} sx={{ userSelect: "none" }}
-                open={isOpen} onClose={initHandleCloseDialog(onClose)} onSubmitRequest={handleCompleted}>
+                open={isOpen} onClose={initHandleCloseDialog(onClose)}
+                    onSubmitRequest={isLocked ? undefined : handleCompleted}>
                 <DialogTitle>Edit Table</DialogTitle>
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
+                        <EditLockNotice />
                         {tableNamePanel}
                         {tabPanel}
-                        <TextField variant="outlined" label="Description" multiline rows={3}
-                            sx={{ '& .MuiInputBase-root': { resize: 'vertical', overflow: 'auto' } }}
+                        <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
                             value={description} onChange={(event) => setDescription(event.target.value)} />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={onClose}>Cancel</Button>
-                    <Button variant="contained" disabled={!editValueValidated} onClick={handleCompleted}>OK</Button>
+                    <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
+                        onClick={handleCompleted}>OK</Button>
                 </DialogActions>
             </DraggableDialog>
         </ColumnShareModelStorageContext.Provider>
@@ -196,6 +202,7 @@ const useColumnTab = (
         optionExpression: tableModel.optionExpression
     });
     const [tabIndex, setTabIndex] = React.useState<number>(0);
+    const isLocked = useEditLocked();
 
     const isChildRelation = React.useCallback((columnModelId: string) => {
         return erdDocument.inChildRelation(tableModel.tableModelId, columnModelId)
@@ -245,8 +252,10 @@ const useColumnTab = (
         key: "table-check",
         tab: <Tab key="table-check" label={`Check${checkExpression ? " (+)" : ""}`} />,
         panel: <Stack direction="column" spacing={2}>
-            <TextField label="Check Expression" size="small" fullWidth variant="outlined" multiline minRows={4}
-                value={checkExpression} onChange={event => setCheckExpression(event.target.value)} />
+            <ResizableTextField label="Check Expression" size="small" fullWidth variant="outlined" minRows={4}
+               
+                    disabled={isLocked} value={checkExpression}
+                onChange={event => setCheckExpression(event.target.value)} />
             <Alert severity="info" variant="outlined">
                 <Typography variant="body2" gutterBottom>{explanationForExpression}</Typography>
             </Alert>
@@ -256,7 +265,7 @@ const useColumnTab = (
         key: "table-other-option",
         tab: <Tab key="table-other-option" label={`Other Option${hasOtherOption ? " (+)" : ""}`} />,
         panel: initExtraOptionPanel({
-            extraOption: tableOption, database, onUpdateExtraOption: setTableOption
+            extraOption: tableOption, disabled: isLocked, database, onUpdateExtraOption: setTableOption
         })
     };
 
@@ -340,14 +349,15 @@ const explanationForExpression = (<>
 type TableNamePanelProps = {
     label: string
     value: string,
+    disabled: boolean,
     inputRef?: React.RefObject<HTMLInputElement | null>,
     setValue: (event: React.ChangeEvent<HTMLInputElement>) => void
 }
 
-const TableNamePanel = ({ label, value, inputRef, setValue }: TableNamePanelProps) => {
+const TableNamePanel = ({ label, value, disabled, inputRef, setValue }: TableNamePanelProps) => {
     return (
         <TextField inputRef={inputRef} fullWidth required variant="outlined" sx={{ flex: 5 }}
-            label={label} value={value} onChange={setValue} />
+            label={label} value={value} disabled={disabled} onChange={setValue} />
     );
 };
 
@@ -355,11 +365,14 @@ type TableExtraOption = ExtraOption & { definitionExpression: string }
 
 type TableExtraOptionPanelProps = {
     extraOption: TableExtraOption,
+    disabled: boolean,
     database: Database,
     onUpdateExtraOption: (updateFunction: (prevOptions: TableExtraOption) => TableExtraOption) => void
 };
 
-const initExtraOptionPanel = ({ extraOption, database, onUpdateExtraOption }: TableExtraOptionPanelProps) => {
+const initExtraOptionPanel = ({
+    extraOption, disabled, database, onUpdateExtraOption
+}: TableExtraOptionPanelProps) => {
     const handleChangeDefinitionExpression = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
         onUpdateExtraOption(previous => {
@@ -394,7 +407,7 @@ const initExtraOptionPanel = ({ extraOption, database, onUpdateExtraOption }: Ta
                         {'`CREATE TABLE ( ... <expression>) ...`'}
                     </Typography>
                 </Stack>
-                <TextField size="small" fullWidth variant="outlined" multiline minRows={2}
+                <ResizableTextField size="small" fullWidth variant="outlined" minRows={2} disabled={disabled}
                     value={extraOption.definitionExpression} onChange={handleChangeDefinitionExpression} />
             </Stack>
 
@@ -408,7 +421,7 @@ const initExtraOptionPanel = ({ extraOption, database, onUpdateExtraOption }: Ta
                         {'`CREATE TABLE ( ... ) ... <expression>`'}
                     </Typography>
                 </Stack>
-                <TextField size="small" fullWidth variant="outlined" multiline minRows={2}
+                <ResizableTextField size="small" fullWidth variant="outlined" minRows={2} disabled={disabled}
                     value={extraOption.optionExpression} onChange={handleChangeOptionExpression} />
             </Stack>
         </Stack>
@@ -416,7 +429,7 @@ const initExtraOptionPanel = ({ extraOption, database, onUpdateExtraOption }: Ta
 
     return (
         <Stack direction="column" spacing={2} sx={{ paddingLeft: 2, paddingRight: 2 }}>
-            {initOptionCollatePanel({ optionType: "table", extraOption, database, onUpdateExtraOption })}
+            {initOptionCollatePanel({ optionType: "table", extraOption, disabled, database, onUpdateExtraOption })}
 
             <Alert variant="outlined" severity="warning">
                 <Typography variant="body2" sx={{ paddingBottom: 2 }}>

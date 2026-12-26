@@ -15,6 +15,7 @@ import { DragAction, DragActionContext } from "~/context/DragActionContext";
 import ViewportContext from "~/context/ViewportContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
 import RelationModel from "~/models/database/RelationModel";
 import RectangleViewModel from "~/models/RectangleViewModel";
 import RelationViewModel from "~/models/RelationViewModel";
@@ -60,6 +61,7 @@ const ErdRelationPathView = ({
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode } = React.useContext(EditModeContext);
     const { dispatchSelectAction } = React.useContext(SelectEntityContext);
+    const isLocked = useEditLocked();
 
     const [clickedPosition, setClickedPosition] = React.useState<{ x: number, y: number }>({ x: 0, y: 0 });
     const [deletingRelation, setDeletingRelation] = React.useState<RelationViewModel | null>(null);
@@ -136,7 +138,7 @@ const ErdRelationPathView = ({
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
-                    <Button variant="contained" color="error" ref={deleteButtonRef}
+                    <Button variant="contained" color="error" ref={deleteButtonRef} disabled={isLocked}
                         onClick={event => handleDeleteRelation(event, deletingRelation)}>Delete</Button>
                 </DialogActions>
             </Dialog>
@@ -155,6 +157,7 @@ const useRelationOperationPanel = (
     const dragState = React.useContext(DragActionContext);
     const { scaleState } = React.useContext(ViewportContext);
     const { toolbarCanvasElement } = React.useContext(PortalCanvasContext);
+    const isLocked = useEditLocked();
 
     const [lineEditElement, setLineEditElement] = React.useState<HTMLElement | null>(null);
     const [resetLabelElement, setResetLabelElement] = React.useState<HTMLElement | null>(null);
@@ -247,7 +250,7 @@ const useRelationOperationPanel = (
             return (
                 <IconButton key={`relation-line-width_${index}`}
                     color={(lineView.strokeWidth === width) ? "primary" : "default"}
-                    onClick={handleClick}>
+                    disabled={isLocked} onClick={handleClick}>
                     <LineWidthIcon width={width * 1.5} />
                 </IconButton>
             );
@@ -289,12 +292,13 @@ const useRelationOperationPanel = (
                     <Stack direction="row" sx={{ alignItems: "center" }}>{widthButtons}</Stack>
                     <Stack direction="row" sx={{ alignItems: "center" }}>
                         <IconButton color={(lineView.lineType === "straight") ? "primary" : "default"}
-                            disabled={relationModel.parentTableModelId === relationModel.childTableModelId}
+                            disabled={isLocked
+                                || (relationModel.parentTableModelId === relationModel.childTableModelId)}
                             onClick={handleLineStraight}>
                             <LineStraightIcon />
                         </IconButton>
                         <IconButton color={(lineView.lineType === "orthogonal") ? "primary" : "default"}
-                            onClick={handleLineOrthogonal}>
+                            disabled={isLocked} onClick={handleLineOrthogonal}>
                             <LineOrthogonalIcon />
                         </IconButton>
                     </Stack>
@@ -332,7 +336,8 @@ const useRelationOperationPanel = (
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'left' }}
                 onClose={handleClose}>
-                <Button variant="text" sx={{ padding: "8px" }} onClick={handleResetLabel}>Reset label</Button>
+                <Button variant="text" sx={{ padding: "8px" }} disabled={isLocked}
+                    onClick={handleResetLabel}>Reset label</Button>
             </Popover>
         );
     };
@@ -344,7 +349,7 @@ const useRelationOperationPanel = (
         <ButtonGroup variant="contained" size="small"
             sx={{ backgroundColor: "var(--mui-palette-erd-panelBackground)" }}>
             <ColorSelector key={`relation-color-selector_${relationView.relationId}`}
-                color={relationView.lineViewModel.color} callback={handleSetColor} />
+                color={relationView.lineViewModel.color} disabled={isLocked} callback={handleSetColor} />
             <Tooltip title="Edit style" placement="top-end">
                 <IconButton onClick={event => setLineEditElement(event.currentTarget)}>
                     <LineSelectorIcon />
@@ -357,15 +362,21 @@ const useRelationOperationPanel = (
             </Tooltip>
             {erdSetting.showRelationNames && (
                 <Tooltip title="Reset label" placement="top-end">
-                    <IconButton onClick={event => setResetLabelElement(event.currentTarget)}>
-                        <TextFormatIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton aria-label="Reset label" disabled={isLocked}
+                            onClick={event => setResetLabelElement(event.currentTarget)}>
+                            <TextFormatIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
             )}
             <Tooltip title="Delete relation" placement="top-end">
-                <IconButton onClick={() => setDeletingRelation(relationView)}>
-                    <DeleteIcon />
-                </IconButton>
+                <span>
+                    <IconButton aria-label="Delete relation" disabled={isLocked}
+                        onClick={() => setDeletingRelation(relationView)}>
+                        <DeleteIcon />
+                    </IconButton>
+                </span>
             </Tooltip>
             {initLinePopover(lineEditElement)}
             {initLabelPopover(resetLabelElement)}
@@ -412,6 +423,7 @@ const useStraightLineView = (
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
+    const isLocked = useEditLocked();
 
     const [lineDragging, setLineDragging] = React.useState<LineDragging>({ on_dragging: false });
     const pendingDragEndHandlerRef = React.useRef<((event: MouseEvent) => void) | null>(null);
@@ -569,7 +581,9 @@ const useStraightLineView = (
                 lineType: "virtual",
                 edgeId: index
             });
-            onDragAction({ type: "start_dragging", start: mousePosition });
+            if (isLocked === false) {
+                onDragAction({ type: "start_dragging", start: mousePosition });
+            }
 
             const handleDragEndOverLine = (event: MouseEvent) => {
                 window.removeEventListener("mouseup", handleDragEndOverLine);
@@ -686,7 +700,9 @@ const useStraightLineView = (
                 lineType: "real",
                 edgeId: index
             });
-            onDragAction({ type: "start_dragging", start: mousePosition });
+            if (isLocked === false) {
+                onDragAction({ type: "start_dragging", start: mousePosition });
+            }
         };
     };
 
@@ -931,6 +947,7 @@ const useOrthogonalLine = (
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
+    const isLocked = useEditLocked();
 
     const pendingDragEndHandlerRef = React.useRef<((event: MouseEvent) => void) | null>(null);
 
@@ -1007,7 +1024,9 @@ const useOrthogonalLine = (
                     lineType: "real",
                     edgeId: index
                 });
-                onDragAction({ type: "start_dragging", start: mousePosition });
+                if (isLocked === false) {
+                    onDragAction({ type: "start_dragging", start: mousePosition });
+                }
 
                 const handleDragEndOverLine = (event: MouseEvent) => {
                     window.removeEventListener("mouseup", handleDragEndOverLine);

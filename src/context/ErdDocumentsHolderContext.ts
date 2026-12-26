@@ -24,13 +24,21 @@ export class ErdDocumentsHolder {
 
     private readonly updateDocument: (documents: ErdDocument[], cursor: number, loggingMessage: string) => void;
 
+    private readonly editable: boolean;
+
+    /**
+     * @param editable `false` while the canvas is locked: every edit, undo and redo is then ignored,
+     *      and only {@link update} is still applied.
+     */
     constructor(
         erdDocuments: ErdDocument[], cursor: number,
-        updateDocument: (documents: ErdDocument[], cursor: number, loggingMessage: string) => void
+        updateDocument: (documents: ErdDocument[], cursor: number, loggingMessage: string) => void,
+        editable: boolean = true
     ) {
         this.erdDocuments = erdDocuments;
         this.cursor = cursor;
         this.updateDocument = updateDocument;
+        this.editable = editable;
     }
 
     public current(): ErdDocument {
@@ -38,7 +46,7 @@ export class ErdDocumentsHolder {
     }
 
     public canUndo(): boolean {
-        return this.cursor < this.erdDocuments.length - 1;
+        return this.editable && (this.cursor < this.erdDocuments.length - 1);
     }
 
     public undo() {
@@ -50,7 +58,7 @@ export class ErdDocumentsHolder {
     }
 
     public canRedo(): boolean {
-        return this.cursor > 0;
+        return this.editable && (this.cursor > 0);
     }
 
     public redo() {
@@ -61,22 +69,36 @@ export class ErdDocumentsHolder {
         this.updateDocument(this.erdDocuments, this.cursor - 1, `Redo to cursor : ${this.cursor - 1}`);
     }
 
+    /**
+     * Applies a document changed outside this canvas (CLI, another window, remote sync).
+     * It is applied even while the canvas is locked: the lock only guards against edits made on this canvas,
+     * and ignoring the change would leave the canvas showing outdated content.
+     */
     public update(updating: ErdDocument, loggingMessage: string) {
         const previous: ErdDocument = this.current();
         if (previous.equals(updating)) {
             return;
         }
 
-        this.doUpdate(() => updating, loggingMessage);
+        this.pushHistory(updating, loggingMessage);
     }
 
+    // canvas からの編集はすべてここを通るため、ロック中の拒否もここで一括して行う。
     private doUpdate(updateFunction: (erdDocument: ErdDocument) => ErdDocument, loggingMessage: string) {
+        if (this.editable === false) {
+            return;
+        }
+
         const previous: ErdDocument = this.current();
         const next = updateFunction(previous);
         if (previous === next) {
             return;
         }
 
+        this.pushHistory(next, loggingMessage);
+    }
+
+    private pushHistory(next: ErdDocument, loggingMessage: string) {
         const lastIndex = Math.min(this.erdDocuments.length, ErdDocumentsHolder.MAX_HISTORY - 1 + this.cursor);
         const nextHistory = this.erdDocuments.slice(this.cursor, lastIndex);
         nextHistory.unshift(next);
@@ -140,9 +162,13 @@ export class ErdDocumentsHolder {
      * Duplicates the given tables as a single history entry.
      *
      * @param tableIds tables to duplicate, see {@link ErdDocument.duplicateTables}
-     * @returns the ids of the duplicated tables, so that the caller can select them
+     * @returns the ids of the duplicated tables, so that the caller can select them. Empty while the canvas is locked.
      */
     public duplicateTables(tableIds: readonly string[]): string[] {
+        if (this.editable === false) {
+            return [];
+        }
+
         const { erdDocument, duplicatedTables } = this.current().duplicateTables(tableIds);
         const pairsMessage = duplicatedTables
             .map(table => `(original: ${table.originalTableId}, duplicated: ${table.duplicatedTableId})`)

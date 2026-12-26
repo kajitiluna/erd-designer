@@ -1,7 +1,8 @@
 import React from "react";
-import { Box } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 
 import { DragActionContext, reduceDragAction, NO_DRAGGING } from "~/context/DragActionContext";
+import EditLockContext from "~/context/EditLockContext";
 import EditModeContext from "~/context/EditModeContext";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import {
@@ -10,8 +11,10 @@ import {
 import CanvasSearchPanel from "~/features/canvas/CanvasSearchPanel";
 import ControlPanel from "~/features/canvas/ControlPanel";
 import DisplayScalePanel from "~/features/canvas/DisplayScalePanel";
+import EditLockSwitch from "~/features/canvas/EditLockSwitch";
 import ErdCanvas from "~/features/canvas/ErdCanvas";
 import ThemeSwitchButton from "~/features/canvas/ThemeSwitchButton";
+import EditLockStatus from "~/models/EditLockStatus";
 import EditMode, { EditModeType } from "~/models/EditMode";
 import ErdDocument from "~/models/ErdDocument";
 import SelectState from "~/models/SelectState";
@@ -34,7 +37,7 @@ type ErdDocumentsHolderOptions = {
 
 const MainView = ({ erdDocument, onSave, erdExportable = true, remoteSync = false }: MainViewProps) => {
 
-    const { documentsHolder, editModeHolder, selectEntityHolder, localSettingHolder } =
+    const { documentsHolder, editLockHolder, editModeHolder, selectEntityHolder, localSettingHolder } =
         useMainHolder({ erdDocument, onSave });
     const [dragState, dispatchDragAction] = React.useReducer(reduceDragAction, NO_DRAGGING);
 
@@ -52,9 +55,11 @@ const MainView = ({ erdDocument, onSave, erdExportable = true, remoteSync = fals
 
     const erdCanvas = (
         <ErdCanvas onDragAction={dispatchDragAction}>
-            <Box sx={{ position: "fixed", top: "30px", left: "30px" }}>
+            <Stack direction="row" spacing={1}
+                sx={{ position: "fixed", top: "30px", left: "30px", alignItems: "center" }}>
                 <TitlePanel remoteSync={remoteSync} />
-            </Box>
+                <EditLockSwitch />
+            </Stack>
             <Box sx={{ position: "fixed", bottom: "30px", right: "30px" }}>
                 <DisplayScalePanel />
             </Box>
@@ -68,15 +73,17 @@ const MainView = ({ erdDocument, onSave, erdExportable = true, remoteSync = fals
 
     return (
         <ErdDocumentsHolderContext.Provider value={documentsHolder}>
-            <EditModeContext.Provider value={editModeHolder}>
-                <SelectEntityContext.Provider value={selectEntityHolder}>
-                    <LocalSettingContext.Provider value={localSettingHolder}>
-                        <DragActionContext.Provider value={dragState}>
-                            {erdCanvas}
-                        </DragActionContext.Provider>
-                    </LocalSettingContext.Provider>
-                </SelectEntityContext.Provider>
-            </EditModeContext.Provider>
+            <EditLockContext.Provider value={editLockHolder}>
+                <EditModeContext.Provider value={editModeHolder}>
+                    <SelectEntityContext.Provider value={selectEntityHolder}>
+                        <LocalSettingContext.Provider value={localSettingHolder}>
+                            <DragActionContext.Provider value={dragState}>
+                                {erdCanvas}
+                            </DragActionContext.Provider>
+                        </LocalSettingContext.Provider>
+                    </SelectEntityContext.Provider>
+                </EditModeContext.Provider>
+            </EditLockContext.Provider>
         </ErdDocumentsHolderContext.Provider>
     );
 };
@@ -88,17 +95,30 @@ const useMainHolder = ({ erdDocument, onSave }: MainViewProps) => {
     const [editMode, dispatchEditMode] = React.useReducer(initReduceEditMode(dispatchSelectAction), EditModeType.SELECT);
     const [localSetting, dispatchLocalSetting] = React.useReducer(reduceLocalSetting, DEFAULT_LOCAL_SETTING);
 
+    const editLockHolder = useEditLockHolder(holderProps.erdDocuments[holderProps.cursor]);
+    const isLocked = (editLockHolder.editLockStatus === "locked");
+
     // documentsHolder は onSave の参照が変わるたびに作り直され、Context コンシューマ全数が再レンダーされる。
     // ref によるここでの吸収は lint ルール react/refs (ref を閉じたクロージャを他の関数へ渡す形を許さない) に抵触するため採らない。
     // 呼び出し元 (GoogleDriveFile 等) が useCallback で onSave 自体の参照を安定させる契約とする。
     const documentsHolder = React.useMemo(
-        () => initDocumentsHolder(holderProps, onSave, setHolderProps),
-        [holderProps, onSave]
+        () => initDocumentsHolder(holderProps, onSave, setHolderProps, (isLocked === false)),
+        [holderProps, onSave, isLocked]
     );
 
+    // 作成モードのままロックされた場合は、解除後に作成モードが復活しないよう SELECT へ戻す。
+    // 戻す前の描画でも作成操作を受け付けないよう、公開する値はロック状態から直接決める。
+    const isCreationLocked = isLocked && EditMode.isCreation(editMode);
+    React.useEffect(() => {
+        if (isCreationLocked) {
+            dispatchEditMode(EditModeType.SELECT);
+        }
+    }, [isCreationLocked]);
+
+    const availableEditMode = isCreationLocked ? EditModeType.SELECT : editMode;
     const editModeHolder = React.useMemo(() => {
-        return { editMode, dispatchEditMode };
-    }, [editMode]);
+        return { editMode: availableEditMode, dispatchEditMode };
+    }, [availableEditMode]);
 
     const selectEntityHolder = React.useMemo(() => {
         return { selectState, dispatchSelectAction };
@@ -108,13 +128,28 @@ const useMainHolder = ({ erdDocument, onSave }: MainViewProps) => {
         return { localSetting, dispatchLocalSetting };
     }, [localSetting]);
 
-    return { documentsHolder, editModeHolder, selectEntityHolder, localSettingHolder };
+    return { documentsHolder, editLockHolder, editModeHolder, selectEntityHolder, localSettingHolder };
+};
+
+const useEditLockHolder = (erdDocument: ErdDocument) => {
+    const [storedStatus, setStoredStatus] = React.useState<EditLockStatus>("off");
+
+    // effect で追従すると、開いた直後や外部から on にされた直後に編集できる描画が挟まるため、描画中に確定させる。
+    const editLockStatus = EditLockStatus.reconcile(storedStatus, erdDocument.erdSettingModel.editLockEnabled);
+    if (editLockStatus !== storedStatus) {
+        setStoredStatus(editLockStatus);
+    }
+
+    return React.useMemo(() => {
+        return { editLockStatus, updateEditLock: setStoredStatus };
+    }, [editLockStatus]);
 };
 
 const initDocumentsHolder = (
     holderProps: ErdDocumentsHolderOptions,
     onSave: (updating: ErdDocument, loggingMessage: string) => void,
-    setHolderProps: (holderProps: ErdDocumentsHolderOptions) => void
+    setHolderProps: (holderProps: ErdDocumentsHolderOptions) => void,
+    editable: boolean
 ): ErdDocumentsHolder => {
     const handleOnSave = (documents: ErdDocument[], cursor: number, loggingMessage: string) => {
         if ((cursor < 0) || (cursor >= documents.length)) {
@@ -126,7 +161,7 @@ const initDocumentsHolder = (
         setHolderProps({ erdDocuments: documents, cursor });
     };
 
-    return new ErdDocumentsHolder(holderProps.erdDocuments, holderProps.cursor, handleOnSave);
+    return new ErdDocumentsHolder(holderProps.erdDocuments, holderProps.cursor, handleOnSave, editable);
 };
 
 const initReduceEditMode = (dispatchSelectAction: (action: SelectAction) => void) => {

@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Edit Lock**:
+
+  Preferences > Edit Lock protects a diagram from accidental changes. The setting is saved in the `.erd` file and is off
+  by default. When it is on, the diagram opens locked, and a switch next to the title shows the state and unlocks it.
+  Unlocking is temporary: reopening the diagram locks it again. While locked, tables, memos, relations and settings
+  cannot be changed and dialogs are view-only, but selecting, searching and every export still work
+  (the Export DDL options are not saved). Changes made by the CLI, AI agents or another window are applied regardless.
+
+### Fixed
+
+- **Resizing multi-line text fields**:
+
+  Multi-line fields such as Description, Check Expression and the DDL inputs can be resized vertically again,
+  and the text area now grows with them.
+
+- **Canvas shortcuts after using a switch**:
+
+  Canvas shortcuts such as Undo no longer stop working while a switch or checkbox on the canvas has the focus.
+
 ## [0.20261220] - 2026-12-20
 
 ### Added

@@ -195,6 +195,33 @@ describe('ErdSettingModel', () => {
         });
     });
 
+    describe('editLockEnabled', () => {
+        test('should be off and omitted from JSON when the file does not have it', () => {
+            const { editLockEnabled: _, ...savedJson } = ErdSettingModel.create('test').toJSON() as Record<string, unknown>;
+            const model = ErdSettingModel.toObject(savedJson);
+
+            expect(model.editLockEnabled).toBe(false);
+            expect(model.toJSON()).not.toHaveProperty('editLockEnabled');
+        });
+
+        test('should round-trip when on, and be omitted again after turned off', () => {
+            const enabled = ErdSettingModel.create('test').update({ editLockEnabled: true });
+            const restored = ErdSettingModel.toObject(JSON.parse(JSON.stringify(enabled.toJSON())));
+
+            expect(restored.editLockEnabled).toBe(true);
+            expect(restored.equals(enabled)).toBe(true);
+            expect(restored.update({ editLockEnabled: false }).toJSON()).not.toHaveProperty('editLockEnabled');
+        });
+
+        test('should be kept by other updates and compared by equals', () => {
+            const enabled = ErdSettingModel.create('test').update({ editLockEnabled: true });
+
+            expect(enabled.update({ showRelationNames: false }).editLockEnabled).toBe(true);
+            expect(enabled.update({ editLockEnabled: true, syncRemoteChanges: true }).editLockEnabled).toBe(true);
+            expect(enabled.equals(enabled.update({ editLockEnabled: false }))).toBe(false);
+        });
+    });
+
     describe('toObject', () => {
         test('should convert from plain object', () => {
             const exportDdlSettingJson = {

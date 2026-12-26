@@ -15,6 +15,7 @@ import { SelectEntityContext } from "~/context/SelectEntityContext";
 import { DragActionContext } from "~/context/DragActionContext";
 import EditModeContext from "~/context/EditModeContext";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
+import useEditLocked from "~/context/useEditLocked";
 import { EditModeType } from "~/models/EditMode";
 import ColorValue from "~/models/ColorValue";
 import { LabelPosition } from "~/models/LabelViewModel";
@@ -44,6 +45,7 @@ const RelationLabelOverlay = ({ relationView, pathPoints }: RelationLabelOverlay
     const { toolbarCanvasElement, svgCanvasElement } = React.useContext(PortalCanvasContext);
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
+    const isLocked = useEditLocked();
     const { colorTheme } = React.useContext(ThemePreferenceContext);
 
     const [labelElement, labelRef] = useStateRef<HTMLDivElement>();
@@ -135,6 +137,10 @@ const RelationLabelOverlay = ({ relationView, pathPoints }: RelationLabelOverlay
         }
 
         event.stopPropagation();
+
+        if (isLocked) {
+            return;
+        }
 
         // mouseup を取りこぼした状態で再度 mousedown が発火した場合、
         // 前回のリスナーが window に残ったまま ref が上書きされて除去不能になるため、先に除去する
@@ -228,7 +234,7 @@ const RelationLabelOverlay = ({ relationView, pathPoints }: RelationLabelOverlay
         textDecoration: labelFont.strikethrough ? "line-through" : "none",
         color: labelView.color.toHex(colorTheme),
         whiteSpace: "nowrap",
-        cursor: "move", userSelect: "none", pointerEvents: "auto",
+        cursor: isLocked ? "pointer" : "move", userSelect: "none", pointerEvents: "auto",
         zIndex: 90,
     };
 
@@ -264,6 +270,7 @@ const useRelationLabelToolbar = ({
     const { scaleState } = React.useContext(ViewportContext);
     const { selectState } = React.useContext(SelectEntityContext);
     const dragState = React.useContext(DragActionContext);
+    const isLocked = useEditLocked();
 
     if (toolbarCanvasElement == null) {
         return null;
@@ -327,33 +334,39 @@ const useRelationLabelToolbar = ({
     const operationPanel = (
         <div style={toolbarStyle} onClick={handlePreventMouseEvent}
             onMouseDown={handlePreventMouseEvent} onMouseUp={handlePreventMouseEvent}>
-            <ColorSelector color={labelView.color} callback={handleSetColor} />
-            <IconButton size="small" onClick={() => handleFontSizeChange(-1)}>
+            <ColorSelector color={labelView.color} disabled={isLocked} callback={handleSetColor} />
+            <IconButton size="small" disabled={isLocked} onClick={() => handleFontSizeChange(-1)}>
                 <RemoveIcon fontSize="small" />
             </IconButton>
             <span style={FONT_SIZE_STYLE}>
                 {labelFont.fontSize}
             </span>
-            <IconButton size="small" onClick={() => handleFontSizeChange(1)}>
+            <IconButton size="small" disabled={isLocked} onClick={() => handleFontSizeChange(1)}>
                 <AddIcon fontSize="small" />
             </IconButton>
             <Tooltip title="Bold" placement="top">
-                <IconButton size="small" color={initButtonStyle(labelFont.bold)}
-                    onClick={handleToggleBold}>
-                    <FormatBoldIcon fontSize="small" />
-                </IconButton>
+                <span>
+                    <IconButton size="small" aria-label="Bold" color={initButtonStyle(labelFont.bold)}
+                        disabled={isLocked} onClick={handleToggleBold}>
+                        <FormatBoldIcon fontSize="small" />
+                    </IconButton>
+                </span>
             </Tooltip>
             <Tooltip title="Italic" placement="top">
-                <IconButton size="small" color={initButtonStyle(labelFont.italic)}
-                    onClick={handleToggleItalic}>
-                    <FormatItalicIcon fontSize="small" />
-                </IconButton>
+                <span>
+                    <IconButton size="small" aria-label="Italic" color={initButtonStyle(labelFont.italic)}
+                        disabled={isLocked} onClick={handleToggleItalic}>
+                        <FormatItalicIcon fontSize="small" />
+                    </IconButton>
+                </span>
             </Tooltip>
             <Tooltip title="Strikethrough" placement="top">
-                <IconButton size="small" color={initButtonStyle(labelFont.strikethrough)}
-                    onClick={handleToggleStrikethrough}>
-                    <StrikethroughSIcon fontSize="small" />
-                </IconButton>
+                <span>
+                    <IconButton size="small" aria-label="Strikethrough" color={initButtonStyle(labelFont.strikethrough)}
+                        disabled={isLocked} onClick={handleToggleStrikethrough}>
+                        <StrikethroughSIcon fontSize="small" />
+                    </IconButton>
+                </span>
             </Tooltip>
         </div>
     );

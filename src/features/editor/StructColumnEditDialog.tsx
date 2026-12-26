@@ -9,8 +9,10 @@ import SearchIcon from "@mui/icons-material/Search";
 import DraggableDialog from "~/components/DraggableDialog";
 import EdgedIconButton from '~/components/EdgedIconButton';
 import useAutoFocus from '~/components/keyboard/useAutoFocus';
+import ResizableTextField from "~/components/ResizableTextField";
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
+import useEditLocked from "~/context/useEditLocked";
 import {
     toColumnWrapModels, initHandleChangeWithSyncPhysicalName,
     initHandleCloseDialog, ColumnWrapModel,
@@ -27,6 +29,7 @@ import ColumnModelStorage from '~/models/ColumnModelStorage';
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";
 import ErdDocument from "~/models/ErdDocument";
 import { overrideColumnName } from '~/models/database/support';
+import EditLockNotice from "~/features/editor/EditLockNotice";
 import { useInitializeSearchDialog } from '~/features/editor/SearchContentDialog';
 
 type StructColumnEditDialogProps = {
@@ -59,6 +62,7 @@ const StructColumnEditDialog = ({
     );
     const [description, setDescription] = React.useState<string>(structShare ? structShare.description : "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
+    const isLocked = useEditLocked();
 
     const withLogicalName = erdDocument.getDisplayNameStyle().withLogicalName();
 
@@ -153,7 +157,8 @@ const StructColumnEditDialog = ({
     const columnNamePanel = (
         <Stack direction="row" spacing={2}>
             <FormControlLabel label="Not Null" sx={{ flex: 2 }} control={
-                <Checkbox checked={checkedNotNull} onChange={event => setNotNull(event.target.checked)} />} />
+                <Checkbox checked={checkedNotNull} disabled={isLocked}
+                    onChange={event => setNotNull(event.target.checked)} />} />
             <Box sx={{ flex: 10 }} >{overriddenPanel}</Box>
         </Stack>
     );
@@ -168,13 +173,16 @@ const StructColumnEditDialog = ({
     const structShareNamePanel = (
         <Stack direction="row" spacing={1}>
             <TextField inputRef={autoFocusRef} required fullWidth variant="outlined" sx={{ flex: 5 }}
+                disabled={isLocked}
                 label="Physical Name" value={physicalName} onChange={handleChangePhysicalName} />
             {withLogicalName && (
                 <TextField label="Logical Name" required fullWidth variant="outlined" sx={{ flex: 5 }}
+                    disabled={isLocked}
                     value={logicalName} onChange={event => setLogicalName(event.target.value)} />
             )}
             <FormControlLabel label="isArray" sx={{ flex: 2 }} control={
-                <Checkbox checked={isArray} onChange={event => setArray(event.target.checked)} />} />
+                <Checkbox checked={isArray}
+                    disabled={isLocked} onChange={event => setArray(event.target.checked)} />} />
         </Stack>
     );
 
@@ -204,8 +212,7 @@ const StructColumnEditDialog = ({
                         isChildRelation={() => false} isEditableColumnType={() => true}
                         onUpdateColumnWrapModels={setColumnWrapModels} onUpdateCheckExpression={() => { }} />
                 </Box>
-                <TextField variant="outlined" label="Description"
-                    multiline rows={3} slotProps={{ input: { style: { resize: 'vertical' } } }}
+                <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
                     value={description} onChange={event => setDescription(event.target.value)} />
             </Stack>
         </Paper>
@@ -222,18 +229,19 @@ const StructColumnEditDialog = ({
         <DraggableDialog layoutName={`struct-column-edit:${structNestCount}`}
             fullWidth maxWidth={withLogicalName ? "xl" : "lg"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
-            onSubmitRequest={() => handleCompleted(overriddenName)}>
+            onSubmitRequest={isLocked ? undefined : (() => handleCompleted(overriddenName))}>
             <DialogTitle>Edit struct column{structNestCount > 0 ? ` (${structNestCount + 1})` : ""}</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
+                    <EditLockNotice />
                     {columnNamePanel}
                     {attributePanel}
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={handleCloseDialog}>Cancel</Button>
-                <Button variant="contained" disabled={!validatedValue}
+                <Button variant="contained" disabled={isLocked || (validatedValue === false)}
                     onClick={() => handleCompleted(overriddenName)}>OK</Button>
             </DialogActions>
         </DraggableDialog>
@@ -266,6 +274,7 @@ const StructColumnModelPanel = ({
 
     const [isOpenDialog, setOpenDialog] = React.useState<"search" | "unlink" | "">("");
     const autoFocusRef = useAutoFocus<HTMLButtonElement>(isOpenDialog === "unlink");
+    const isLocked = useEditLocked();
 
     const erdDocument = documentsHolder.current();
     const withLogicalName = erdDocument.getDisplayNameStyle().withLogicalName();
@@ -284,7 +293,7 @@ const StructColumnModelPanel = ({
 
     const searchButton = (<>
         <EdgedIconButton
-            tooltip="Search for column model to be associated"
+            tooltip="Search for column model to be associated" disabled={isLocked}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -307,6 +316,10 @@ const StructColumnModelPanel = ({
 
     const handleOpenUnlinkDialog = (event: React.MouseEvent) => {
         event.stopPropagation();
+        if (isLocked) {
+            return;
+        }
+
         setOpenDialog("unlink");
     };
     const handleCloseUnlinkDialog = (event: React.MouseEvent) => {
@@ -328,7 +341,8 @@ const StructColumnModelPanel = ({
             </DialogContent>
             <DialogActions>
                 <Button onClick={handleCloseUnlinkDialog}>Cancel</Button>
-                <Button variant="contained" color="warning" ref={autoFocusRef} onClick={handleCompletedUnlink}>
+                <Button variant="contained" color="warning" ref={autoFocusRef} disabled={isLocked}
+                    onClick={handleCompletedUnlink}>
                     Unlink
                 </Button>
             </DialogActions>
@@ -340,7 +354,8 @@ const StructColumnModelPanel = ({
     return (
         <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
             <Typography variant="body2">Associated with :</Typography>
-            <Chip variant="outlined" color="primary" label={associatedName} onDelete={handleOpenUnlinkDialog} />
+            <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
+                onDelete={handleOpenUnlinkDialog} />
             {searchButton}
             {unlinkDialog}
         </Stack>
