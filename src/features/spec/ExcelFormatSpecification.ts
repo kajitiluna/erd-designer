@@ -14,6 +14,7 @@ const exportExcelFormatSpecification = async (erdDocument: ErdDocument, image: I
     const databaseType = erdDocument.databaseSettingModel.databaseType;
 
     const workbook = new ExcelJS.Workbook();
+    workbook.views = [INITIAL_WINDOW_VIEW];
 
     // 目次シートの追加
     addContentSheet(workbook, specs.exportTableSpecs, specs.findSheetName);
@@ -47,6 +48,12 @@ const exportExcelFormatSpecification = async (erdDocument: ErdDocument, image: I
     return new Blob([excelBuffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     });
+};
+
+// サイズの記録がないブックの表示サイズは開くアプリ任せになり、画面いっぱいに広がることがあるため明示する。
+// 単位は twip (1/20pt)。1280 x 800pt は 13 インチのノート PC の画面に収まる大きさ。
+const INITIAL_WINDOW_VIEW: ExcelJS.WorkbookView = {
+    x: 0, y: 0, width: 25600, height: 16000, firstSheet: 0, activeTab: 0, visibility: "visible"
 };
 
 const SHEET_NAME = {

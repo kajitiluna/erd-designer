@@ -288,6 +288,16 @@ describe('spec export smoke test (all database types)', () => {
         await expect(exportExcelFormatSpecification(erdDocument, image)).resolves.toBeDefined();
     });
 
+    test('Excel export records the initial window size and opens on the Contents sheet', async () => {
+        const erdDocument = buildSampleDocument("mysql");
+        const image = { base64Value: MINIMAL_PNG_BASE64, width: 1, height: 1 };
+        const workbook = await exportExcelWorkbook(erdDocument, image);
+
+        expect(workbook.views).toHaveLength(1);
+        expect(workbook.views[0]).toMatchObject({ width: 25600, height: 16000, activeTab: 0 });
+        expect(workbook.worksheets[0].name).toBe('Contents');
+    });
+
     test('mariadb exports the same table sheet merge ranges as mysql', () => {
         const mysqlResult = exportSpreadSheetFormatSpecification(buildSampleDocument('mysql'));
         const mariadbResult = exportSpreadSheetFormatSpecification(buildSampleDocument('mariadb'));
