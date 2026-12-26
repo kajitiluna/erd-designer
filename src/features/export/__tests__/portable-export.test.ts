@@ -11,6 +11,7 @@ import { EditModeType } from '~/models/EditMode';
 import SelectState from '~/models/SelectState';
 import TableViewModel from '~/models/TableViewModel';
 import DisplayColumnStyle from '~/models/DisplayColumnStyle';
+import DisplayMarkerStyle from '~/models/DisplayMarkerStyle';
 import ColorValue from '~/models/ColorValue';
 import { expandColumnRows } from '~/models/column-row-expansion';
 import ErdDocument from '~/models/ErdDocument';
@@ -66,11 +67,12 @@ describe('PortableData', () => {
         expect(idRow).toMatchObject({
             rowId: 'col-users-id', name: 'User ID / user_id', columnType: 'BIGINT',
             option: '', keyKind: 'primary', description: 'user identifier', indentWidth: 0,
-            uniqueKeyNames: [null], indexNames: ['idx_users_id', null]
+            uniqueKeys: [null], indexes: [{ keyName: 'idx_users_id', order: 1 }, null]
         });
         // U と NN は "(UNN)" の 1 つにまとめる
         expect(emailRow).toMatchObject({
-            option: '(UNN)', keyKind: 'none', uniqueKeyNames: ['uq_users_email'], indexNames: [null, 'idx_users_email']
+            option: '(UNN)', keyKind: 'none',
+            uniqueKeys: [{ keyName: 'uq_users_email', order: 1 }], indexes: [null, { keyName: 'idx_users_email', order: 1 }]
         });
     });
 
@@ -80,7 +82,7 @@ describe('PortableData', () => {
 
         expect(addressRow).toMatchObject({
             name: 'Address / address', option: '(NN)', keyKind: 'none', indentWidth: 0,
-            description: 'postal address', uniqueKeyNames: [null], indexNames: [null, null]
+            description: 'postal address', uniqueKeys: [null], indexes: [null, null]
         });
         expect(cityRow).toMatchObject({ name: 'City / city', indentWidth: 10 });
     });
@@ -162,6 +164,22 @@ describe('PortableTheme', () => {
     });
 });
 
+describe('PortableViewer.runtimeScript', () => {
+    test('the tooltip numbers the markers whatever style the document uses', () => {
+        const baseDocument = initDisplayFixture();
+        const hiddenSetting = baseDocument.erdSettingModel.update({ displayMarkerStyle: DisplayMarkerStyle.NONE });
+        const [portableTable] = PortableData.of(baseDocument.updateErdSetting(hiddenSetting)).tables;
+
+        const buildTooltip = new Function(
+            'table', `${PortableViewer.runtimeScript()}; return erdBuildTableTooltip(table, false);`
+        );
+        const tooltipHtml = buildTooltip(portableTable);
+
+        expect(tooltipHtml).toContain('title="uq_users_email">+<span class="erd-marker-number">1</span></span>');
+        expect(tooltipHtml).toContain('title="idx_users_email">*<span class="erd-marker-number">1</span></span>');
+    });
+});
+
 describe('PortableViewer.scriptJson', () => {
     test('neither closes a script element nor a CDATA section, and restores the same value', () => {
         const value = { name: '</script><b>]]>' };
@@ -183,9 +201,15 @@ const readBlobText = (blob: Blob): Promise<string> => {
     });
 };
 
-describe('svgExporter key markers', () => {
+describe('svgExporter markers', () => {
     // 先頭列が STRUCT のテーブルでも、後続の単純列のユニークキー / インデックスのマークが出力される
-    test('keeps the UNIQUE and INDEX marks when the first row is a STRUCT column', async () => {
+    test.each([
+        { markerStyle: DisplayMarkerStyle.MARK, uniqueKeyText: '+', indexText: '*' },
+        { markerStyle: DisplayMarkerStyle.NUMBERED, uniqueKeyText: '+<tspan font-size="6.6">1</tspan>', indexText: '*<tspan font-size="6.6">1</tspan>' },
+        { markerStyle: DisplayMarkerStyle.NONE, uniqueKeyText: null, indexText: null }
+    ])('draws the marks in the $markerStyle.key style when the first row is a STRUCT column', async ({
+        markerStyle, uniqueKeyText, indexText
+    }) => {
         const structFirstTable = new TableModel({
             tableModelId: usersTable.tableModelId, physicalName: usersTable.physicalName,
             logicalName: usersTable.logicalName,
@@ -204,7 +228,8 @@ describe('svgExporter key markers', () => {
         const structFirstView = new TableViewModel({
             tableModel: structFirstTable, corner: baseView.corner, headerColor: baseView.headerColor
         });
-        const erdDocument = baseDocument.updateTableMeta(structFirstView);
+        const erdDocument = baseDocument.updateTableMeta(structFirstView)
+            .updateErdSetting(baseDocument.erdSettingModel.update({ displayMarkerStyle: markerStyle }));
 
         const documentsHolder = new ErdDocumentsHolder([erdDocument], 0, vi.fn());
         const viewport = {
@@ -227,9 +252,15 @@ describe('svgExporter key markers', () => {
         downloadSvg(erdDocument, rendered.container);
 
         const downloadMock = vi.mocked(download);
-        const [, blob] = downloadMock.mock.calls[0];
+        const [, blob] = downloadMock.mock.lastCall ?? [];
         const svgContent = await readBlobText(blob as Blob);
-        expect(svgContent).toContain('uq_users_email</title>+');
-        expect(svgContent).toContain('idx_users_email</title>*');
+        if ((uniqueKeyText == null) || (indexText == null)) {
+            expect(svgContent).not.toContain('uq_users_email</title>');
+            expect(svgContent).not.toContain('idx_users_email</title>');
+            return;
+        }
+
+        expect(svgContent).toContain(`uq_users_email</title>${uniqueKeyText}</text>`);
+        expect(svgContent).toContain(`idx_users_email</title>${indexText}</text>`);
     });
 });

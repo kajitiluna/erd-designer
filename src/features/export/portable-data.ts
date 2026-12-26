@@ -30,10 +30,17 @@ export type PortableColumnRow = {
     option: string,
     keyKind: ColumnKeyKind,
     description: string,
-    /** One entry per unique key of the table, in order: the key name when this column belongs to it, else null. */
-    uniqueKeyNames: readonly (string | null)[],
-    /** One entry per index of the table, in order: the index name when this column belongs to it, else null. */
-    indexNames: readonly (string | null)[]
+    /** One entry per unique key of the table, in order: null when this column does not belong to it. */
+    uniqueKeys: readonly (PortableKeyMembership | null)[],
+    /** One entry per index of the table, in order: null when this column does not belong to it. */
+    indexes: readonly (PortableKeyMembership | null)[]
+};
+
+/** A column's place in a unique key or an index. */
+export type PortableKeyMembership = {
+    keyName: string,
+    /** 1-based position in the definition of the key. */
+    order: number
 };
 
 /** Display names of one parent / child column pair of a relation. */
@@ -161,17 +168,13 @@ const toSimpleColumnRow = (
     }
 
     const inChildRelation = erdDocument.inChildRelation(tableModel.tableModelId, columnModel.columnModelId);
-    const uniqueKeyNames = tableModel.uniqueKeysModels.map(uniqueKeys => {
-        const belongs = uniqueKeys.uniqueKeysColumnModels.some(keyColumn => {
-            return keyColumn.columnModelId === columnModel.columnModelId;
-        });
-        return belongs ? uniqueKeys.physicalName : null;
+    const uniqueKeys = tableModel.uniqueKeysModels.map(uniqueKeysModel => {
+        const keyColumnIds = uniqueKeysModel.uniqueKeysColumnModels.map(keyColumn => keyColumn.columnModelId);
+        return toKeyMembership(uniqueKeysModel.physicalName, keyColumnIds, columnModel);
     });
-    const indexNames = tableModel.tableIndexModels.map(tableIndex => {
-        const belongs = tableIndex.indexColumnModels.some(indexColumn => {
-            return indexColumn.columnModelId === columnModel.columnModelId;
-        });
-        return belongs ? tableIndex.physicalName : null;
+    const indexes = tableModel.tableIndexModels.map(tableIndex => {
+        const indexColumnIds = tableIndex.indexColumnModels.map(indexColumn => indexColumn.columnModelId);
+        return toKeyMembership(tableIndex.physicalName, indexColumnIds, columnModel);
     });
 
     return {
@@ -183,9 +186,16 @@ const toSimpleColumnRow = (
         option: TableNotation.simpleOption(columnModel),
         keyKind: toKeyKind(columnModel.primaryKey, inChildRelation),
         description: columnShare.description,
-        uniqueKeyNames,
-        indexNames
+        uniqueKeys,
+        indexes
     };
+};
+
+const toKeyMembership = (
+    keyName: string, keyColumnIds: readonly string[], columnModel: SimpleColumnModel
+): PortableKeyMembership | null => {
+    const columnIndex = keyColumnIds.indexOf(columnModel.columnModelId);
+    return (columnIndex >= 0) ? { keyName, order: columnIndex + 1 } : null;
 };
 
 const toKeyKind = (primaryKey: boolean, inChildRelation: boolean): ColumnKeyKind => {
@@ -218,8 +228,8 @@ const toStructColumnRow = (
         option: TableNotation.structOption(structColumn),
         keyKind: "none",
         description: structShare.description,
-        uniqueKeyNames: tableModel.uniqueKeysModels.map(() => null),
-        indexNames: tableModel.tableIndexModels.map(() => null)
+        uniqueKeys: tableModel.uniqueKeysModels.map(() => null),
+        indexes: tableModel.tableIndexModels.map(() => null)
     };
 };
 

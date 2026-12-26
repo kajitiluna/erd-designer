@@ -1,3 +1,5 @@
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
+
 /**
  * Browser-side behaviour shared by the exported HTML and SVG files: the theme switch, selection of tables
  * and relations by click, the relation summary card, and the table tooltip.
@@ -71,19 +73,20 @@ function erdBuildTableTooltip(table, withName) {
       + '<td' + description + '><span style="' + indent + '">' + erdEscape(row.name) + '</span></td>'
       + '<td class="erd-tooltip-attribute"><span style="' + indent + '">' + erdEscape(row.columnType) + '</span></td>'
       + '<td class="erd-tooltip-attribute">' + erdEscape(row.option) + '</td>'
-      + erdBuildKeyMarkers(row.uniqueKeyNames, '+') + erdBuildKeyMarkers(row.indexNames, '*')
+      + erdBuildMarkers(row.uniqueKeys, '+') + erdBuildMarkers(row.indexes, '*')
       + '</tr>';
   }).join('');
   var rowTable = (rows !== '') ? '<table class="erd-tooltip-rows">' + rows + '</table>' : '';
   return '<div class="erd-popup erd-table-tooltip">' + namePanel + rowTable + '</div>';
 }
 
-function erdBuildKeyMarkers(keyNames, marker) {
-  if (keyNames.length === 0) { return ''; }
-  var markers = keyNames.map(function(keyName) {
-    return (keyName != null)
-      ? '<span class="erd-key-marker" title="' + erdEscape(keyName) + '">' + marker + '</span>'
-      : '<span class="erd-key-marker"></span>';
+function erdBuildMarkers(memberships, symbol) {
+  if (memberships.length === 0) { return ''; }
+  var markers = memberships.map(function(membership) {
+    return (membership != null)
+      ? '<span class="erd-marker" title="' + erdEscape(membership.keyName) + '">' + symbol
+        + '<span class="erd-marker-number">' + membership.order + '</span></span>'
+      : '<span class="erd-marker"></span>';
   }).join('');
   return '<td class="erd-tooltip-markers">' + markers + '</td>';
 }
@@ -307,7 +310,8 @@ tr.erd-selected-row, tr.erd-selected-row > td { background-color: var(--mui-pale
 .erd-tooltip-rows td.erd-tooltip-attribute { font-size: 10px; }
 .erd-key-primary { color: var(--mui-palette-erd-keyPrimary); transform: scaleX(-1) rotate(45deg); }
 .erd-key-foreign { color: var(--mui-palette-erd-keyForeign); transform: scaleX(-1) rotate(45deg); }
-.erd-key-marker { display: inline-block; min-width: 10px; text-align: center; }
+.erd-marker { display: inline-block; min-width: 2.5ch; padding: 0 2px; text-align: center; }
+.erd-marker-number { font-size: ${DisplayMarkerStyle.NUMBER_SCALE}em; }
 `;
 };
 

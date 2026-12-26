@@ -18,6 +18,7 @@ import { createDdl } from "~/models/schema/create-ddl";
 import { toNextOrthogonalLines } from "~/features/canvas/support";
 import DatabaseSettingModel from "~/models/DatabaseSettingModel";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 import DisplayNameStyle from "~/models/DisplayNameStyle";
 import ErdDocument from "~/models/ErdDocument";
 import RectangleViewModel from "~/models/RectangleViewModel";
@@ -169,6 +170,7 @@ An object containing detailed document information:
 - setting: The document's display settings and URIs for further settings:
   - displayNameStyle: Whether tables show physical, logical, or both names ('physical', 'logical', 'both').
   - displayColumnStyle: Which columns the canvas shows ('all', 'pk', 'pk_fk', 'none').
+  - displayMarkerStyle: How the canvas marks unique key (+) and index (*) columns ('mark', 'numbered', 'none').
     When it is not 'all', some columns exist in the document but are hidden on the canvas.
   - perspectives: URI to access perspective settings.
   - columnGroups: URI to access column group settings.
@@ -288,6 +290,7 @@ const toDetail = (erdBudget: DocumentBudget) => {
         setting: {
             displayNameStyle: toDisplayNameStyleKey(erdDocument.getDisplayNameStyle()),
             displayColumnStyle: erdDocument.getDisplayColumnStyle().key,
+            displayMarkerStyle: erdDocument.getDisplayMarkerStyle().key,
             perspectives: { uri: erdBudget.perspectiveListUri() },
             columnGroups: { uri: erdBudget.columnGroupListUri() },
             ...(database.supportsSchema && {
@@ -475,7 +478,7 @@ const toDocumentName = (osFilePath: string, inputDocumentName: string | undefine
 const descriptionUpdate = `\
 Updates the name or display settings of an existing ERD document.
 You can update the document name, the name display style, the column display style,
-or any combination of these properties simultaneously.
+the unique key / index marker style, or any combination of these properties simultaneously.
 
 REQUEST:
 - documentId: ${DESCRIPTION_DOCUMENT_ID}
@@ -490,6 +493,10 @@ REQUEST:
     - 'pk': Show only primary key columns
     - 'pk_fk': Show primary key and foreign key columns
     - 'none': Show no columns (table name only)
+  - displayMarkerStyle: How the columns of unique keys (+) and indexes (*) are marked on the canvas. Must be one of:
+    - 'mark': Show the symbol only
+    - 'numbered': Show the symbol with the column's 1-based position in the key, such as '+1' or '*2'
+    - 'none': Show no markers
 
   Note: If no fields are provided, the document remains unchanged.
   At least one field should be provided to make meaningful changes.
@@ -524,7 +531,10 @@ const updateDocumentInputSchema = {
             .describe("The new name display style for the document ('physical', 'logical', or 'both')."),
         displayColumnStyle: z.enum(["all", "pk", "pk_fk", "none"]).optional()
             .describe("Which columns the canvas shows for every table "
-                + "('all', 'pk', 'pk_fk', or 'none').")
+                + "('all', 'pk', 'pk_fk', or 'none')."),
+        displayMarkerStyle: z.enum(["mark", "numbered", "none"]).optional()
+            .describe("How the canvas marks the columns of unique keys and indexes "
+                + "('mark', 'numbered', or 'none').")
     }).describe("The document properties to update.")
 };
 
@@ -544,8 +554,12 @@ const initCallbackForUpdatingDocument = (
             ? toDisplayNameStyle(inputDocument.displayNameStyle) : null;
         const displayColumnStyle = (inputDocument.displayColumnStyle != null)
             ? toDisplayColumnStyle(inputDocument.displayColumnStyle) : null;
-        if ((displayNameStyle != null) || (displayColumnStyle != null)) {
-            const nextSetting = previousDocument.erdSettingModel.update({ displayNameStyle, displayColumnStyle });
+        const displayMarkerStyle = (inputDocument.displayMarkerStyle != null)
+            ? toDisplayMarkerStyle(inputDocument.displayMarkerStyle) : null;
+        if ((displayNameStyle != null) || (displayColumnStyle != null) || (displayMarkerStyle != null)) {
+            const nextSetting = previousDocument.erdSettingModel.update({
+                displayNameStyle, displayColumnStyle, displayMarkerStyle
+            });
             nextDocument = nextDocument.updateErdSetting(nextSetting);
         }
 
@@ -585,6 +599,17 @@ const toDisplayColumnStyle = (style: "all" | "pk" | "pk_fk" | "none"): DisplayCo
             return DisplayColumnStyle.PK_OR_FK;
         case "none":
             return DisplayColumnStyle.NONE;
+    }
+};
+
+const toDisplayMarkerStyle = (style: "mark" | "numbered" | "none"): DisplayMarkerStyle => {
+    switch (style) {
+        case "mark":
+            return DisplayMarkerStyle.MARK;
+        case "numbered":
+            return DisplayMarkerStyle.NUMBERED;
+        case "none":
+            return DisplayMarkerStyle.NONE;
     }
 };
 

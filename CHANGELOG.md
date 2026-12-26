@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Column order on unique key and index markers**:
+
+  The `+` (unique key) and `*` (index) markers on the canvas can now show each column's position in the key,
+  such as `+1` and `*2`. Preferences > Display Style > UniqueKey / Index switches between the symbol only,
+  the numbered marker, and no marker, and the choice is saved in the `.erd` file.
+  New diagrams start with numbered markers; existing files keep the symbol only.
+  The table tooltip always shows the numbers.
+  AI agents can set it with `displayMarkerStyle` on the `update-document` tool.
+
 ## [0.20261220] - 2026-12-20
 
 ### Added

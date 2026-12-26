@@ -29,6 +29,7 @@ import RelationViewModelStorage from '~/models/RelationViewModelStorage';
 import TableViewModel from '~/models/TableViewModel';
 import { DuplicateName, requireProperty, toDateTime, toObjects } from '~/models/util';
 import DisplayColumnStyle from '~/models/DisplayColumnStyle';
+import DisplayMarkerStyle from '~/models/DisplayMarkerStyle';
 
 type ReachableModelIds = {
     columnModelIds: Set<string>,
@@ -214,6 +215,10 @@ export default class ErdDocument {
 
     public getDisplayColumnStyle(): DisplayColumnStyle {
         return this.erdSettingModel.displayColumnStyle;
+    }
+
+    public getDisplayMarkerStyle(): DisplayMarkerStyle {
+        return this.erdSettingModel.displayMarkerStyle;
     }
 
     public findSchema(schemaId: string): DbSchemaModel | null {

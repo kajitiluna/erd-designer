@@ -1,4 +1,5 @@
 import ErdSettingModel from '../ErdSettingModel';
+import DisplayMarkerStyle from '~/models/DisplayMarkerStyle';
 import DisplayNameStyle from '~/models/DisplayNameStyle';
 import ExportDdlSettingModel from '~/models/ExportDdlSettingModel';
 import { PropertyNotExistsError } from '~/models/exceptions';
@@ -382,5 +383,56 @@ describe('ErdSettingModel tableDdlTemplates', () => {
         expect(withTemplate.equals(base)).toBe(false);
         expect(withTemplate.equals(changed)).toBe(false);
         expect(withTemplate.equals(withTemplate)).toBe(true);
+    });
+});
+
+describe('ErdSettingModel displayMarkerStyle', () => {
+    const exportDdlSetting = new ExportDdlSettingModel({ fileName: 'test.sql' }).toJSON();
+
+    test('a new setting is numbered, while a file without the key is read as mark', () => {
+        expect(ErdSettingModel.create('doc').displayMarkerStyle).toBe(DisplayMarkerStyle.NUMBERED);
+        expect(ErdSettingModel.toObject({ exportDdlSetting }).displayMarkerStyle).toBe(DisplayMarkerStyle.MARK);
+    });
+
+    test('an unknown or missing style is read as mark', () => {
+        const unknownStyle = ErdSettingModel.toObject({ exportDdlSetting, displayMarker: { style: 'unknown' } });
+        const missingStyle = ErdSettingModel.toObject({ exportDdlSetting, displayMarker: {} });
+
+        expect(unknownStyle.displayMarkerStyle).toBe(DisplayMarkerStyle.MARK);
+        expect(missingStyle.displayMarkerStyle).toBe(DisplayMarkerStyle.MARK);
+    });
+
+    test('mark is omitted from JSON', () => {
+        const model = ErdSettingModel.create('doc').update({ displayMarkerStyle: DisplayMarkerStyle.MARK });
+
+        expect(model.toJSON()).not.toHaveProperty('displayMarker');
+    });
+
+    test.each(DisplayMarkerStyle.values())('$key survives a JSON round trip', (displayMarkerStyle) => {
+        const original = ErdSettingModel.create('doc').update({ displayMarkerStyle });
+
+        const restored = ErdSettingModel.toObject(JSON.parse(JSON.stringify(original.toJSON())));
+
+        expect(restored.displayMarkerStyle).toBe(displayMarkerStyle);
+        expect(restored.equals(original)).toBe(true);
+    });
+
+    test('updatePerspective keeps the style', () => {
+        const perspective = PerspectiveModel.create('before');
+        const base = ErdSettingModel.create('doc').update({
+            displayMarkerStyle: DisplayMarkerStyle.NONE, perspectiveModels: [perspective]
+        });
+
+        const updated = base.updatePerspective(perspective.update('after', ''));
+
+        expect(updated).not.toBe(base);
+        expect(updated.displayMarkerStyle).toBe(DisplayMarkerStyle.NONE);
+    });
+
+    test('equals detects a style difference', () => {
+        const numbered = ErdSettingModel.create('doc');
+        const mark = numbered.update({ displayMarkerStyle: DisplayMarkerStyle.MARK });
+
+        expect(numbered.equals(mark)).toBe(false);
     });
 });
