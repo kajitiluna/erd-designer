@@ -71,7 +71,8 @@ No installation, no account. Your diagrams stay in your browser.
 - **DDL export** — Generate CREATE TABLE scripts for PostgreSQL, MySQL, MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake
 - **DDL import** — Import existing DDL scripts to auto-generate ER diagrams
 - **Specification documents** — Export table definitions as Excel files or Google Spreadsheets
-- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching
+- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching;
+  SVG and HTML files also open view-only details of tables, columns and relations by double-click
 
 ### Schema Verification (CLI)
 A separately installed command-line tool, `@kajitiluna/erd-cli`, that compares a `.erd` design

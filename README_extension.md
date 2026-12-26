@@ -51,7 +51,8 @@ server enables AI assistants like Claude to read and modify your ER diagrams pro
 - **DDL export** — Generate CREATE TABLE scripts for PostgreSQL, MySQL, MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake
 - **DDL import** — Import existing DDL scripts to auto-generate ER diagrams
 - **Specification documents** — Export table definitions as Excel files
-- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching
+- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching;
+  SVG and HTML files also open view-only details of tables, columns and relations by double-click
 
 ### Schema Verification (CLI)
 A standalone CLI answers what the editor can't: does the design still match reality?
