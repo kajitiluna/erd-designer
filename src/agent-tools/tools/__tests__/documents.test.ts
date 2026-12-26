@@ -10,6 +10,7 @@ import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
 import DbSchemaConfig from '~/models/DbSchemaConfig';
 import DisplayColumnStyle from '~/models/DisplayColumnStyle';
+import DisplayMarkerStyle from '~/models/DisplayMarkerStyle';
 import DisplayNameStyle from '~/models/DisplayNameStyle';
 import ErdDocument from '~/models/ErdDocument';
 import ErdSettingModel from '~/models/ErdSettingModel';
@@ -117,6 +118,19 @@ describe('documents MCP tools', () => {
             expect(nextDocument.erdSettingModel.displayColumnStyle.equals(DisplayColumnStyle.NONE)).toBe(true);
         });
 
+        test.each([
+            { key: 'mark', expected: DisplayMarkerStyle.MARK },
+            { key: 'numbered', expected: DisplayMarkerStyle.NUMBERED },
+            { key: 'none', expected: DisplayMarkerStyle.NONE }
+        ])('displayMarkerStyle に $key を指定すると ErdSettingModel に反映される', async ({ key, expected }) => {
+            const callback = getToolCallback(documentResource, 'update-document');
+            await callback({ documentId: TEST_DOC_ID, document: { displayMarkerStyle: key } });
+
+            const notifyMock = documentResource.notify as unknown as ReturnType<typeof vi.fn>;
+            const nextDocument = notifyMock.mock.calls[0][1] as ErdDocument;
+            expect(nextDocument.erdSettingModel.displayMarkerStyle).toBe(expected);
+        });
+
         test('documentName のみ指定した場合は表示設定が変わらない', async () => {
             const callback = getToolCallback(documentResource, 'update-document');
             await callback({
@@ -208,6 +222,7 @@ describe('documents MCP tools', () => {
                 erdDocument.erdSettingModel.update({
                     displayNameStyle: DisplayNameStyle.LOGICAL,
                     displayColumnStyle: DisplayColumnStyle.PK_OR_FK,
+                    displayMarkerStyle: DisplayMarkerStyle.NONE,
                 })
             );
             const settingBudget = createDocumentBudget(settingUpdated);
@@ -219,6 +234,7 @@ describe('documents MCP tools', () => {
 
             expect(response.setting.displayNameStyle).toBe('logical');
             expect(response.setting.displayColumnStyle).toBe('pk_fk');
+            expect(response.setting.displayMarkerStyle).toBe('none');
         });
     });
 });

@@ -25,6 +25,7 @@ import DbSchemaView from "~/features/editor/DbSchemaView";
 import EditLockSettingView from "~/features/editor/EditLockSettingView";
 import TableDdlTemplateView from "~/features/editor/TableDdlTemplateView";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
+import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 
 type TitlePanelProps = {
     remoteSync?: boolean
@@ -243,6 +244,41 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         </Box>
     );
 
+    const initHandleChangeDisplayMarkerStyle = (displayMarkerStyle: DisplayMarkerStyle) => {
+        return () => {
+            markDisplayMenuInteracted();
+
+            if (displayMarkerStyle.key === erdSetting.displayMarkerStyle.key) {
+                return;
+            }
+
+            const nextErdSetting = erdSetting.update({ displayMarkerStyle });
+
+            const loggingMessage = "Update display marker style. " +
+                JSON.stringify({ before: erdSetting.displayMarkerStyle.key, after: displayMarkerStyle.key });
+            documentsHolder.updateErdSetting(nextErdSetting, loggingMessage);
+        };
+    };
+
+    // Select 側に disabled を渡すと false でも FormControl の指定を上書きするため、条件はここにまとめる。
+    const isMarkerStyleDisabled = isLocked || erdSetting.displayColumnStyle.equals(DisplayColumnStyle.NONE);
+    const markerStyleMenu = (
+        <Box sx={MENU_ITEM_ROW_STYLE}>
+            <div>UniqueKey / Index :</div>
+            <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE} disabled={isMarkerStyleDisabled}>
+                <Select size="small" fullWidth value={erdSetting.displayMarkerStyle.name}>
+                    {DisplayMarkerStyle.values().map(displayMarkerStyle => (
+                        <MenuItem key={displayMarkerStyle.key} value={displayMarkerStyle.name}
+                            selected={displayMarkerStyle.key === erdSetting.displayMarkerStyle.key}
+                            onClick={initHandleChangeDisplayMarkerStyle(displayMarkerStyle)}>
+                            <MarkerStyleLabel markerStyle={displayMarkerStyle} />
+                        </MenuItem>
+                    ))}
+                </Select>
+            </FormControl>
+        </Box>
+    );
+
     const handleChangeShowRelationNames = (event: React.ChangeEvent<HTMLInputElement>) => {
         markDisplayMenuInteracted();
 
@@ -260,6 +296,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             onClose={handleCloseDisplayStyle}>
             {displayNameStyleMenu}
             {showColumnStyleMenu}
+            {markerStyleMenu}
             <Box sx={MENU_ITEM_ROW_STYLE}>
                 <FormControl>
                     <FormControlLabel label="Show Relation Names" control={
@@ -305,6 +342,37 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         )}
     </>);
 };
+
+type MarkerStyleLabelProps = {
+    markerStyle: DisplayMarkerStyle
+};
+
+const MarkerStyleLabel = ({ markerStyle }: MarkerStyleLabelProps) => {
+    const symbols = markerStyle.equals(DisplayMarkerStyle.NONE) ? [] : ["+", "*"];
+    const samples = symbols.map(symbol => `${symbol}${markerStyle.numberText(1)}`);
+
+    return (
+        <span>
+            {markerStyle.name}
+            {samples.map(sample => (
+                <React.Fragment key={sample}>
+                    {" "}<Box component="code" sx={MARKER_SAMPLE_STYLE}>{sample}</Box>
+                </React.Fragment>
+            ))}
+        </span>
+    );
+};
+
+// 文字色は指定せず継承し、非活性の Select では名前と一緒に薄くなるようにする。
+const MARKER_SAMPLE_STYLE = {
+    display: "inline-block",
+    padding: "1px 5px",
+    borderRadius: "4px",
+    backgroundColor: "var(--mui-palette-action-selected)",
+    fontFamily: "monospace",
+    fontSize: "0.85em",
+    lineHeight: 1.3
+} as const;
 
 // ラベルの文字数が行ごとに違っても Select の右端が揃うよう、行をメニュー幅いっぱいに広げてラベルと入力を両端に寄せる。
 const MENU_ITEM_ROW_STYLE = {

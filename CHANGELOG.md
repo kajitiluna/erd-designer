@@ -16,6 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   cannot be changed and dialogs are view-only, but selecting, searching and every export still work
   (the Export DDL options are not saved). Changes made by the CLI, AI agents or another window are applied regardless.
 
+- **Column order on unique key and index markers**:
+
+  The `+` (unique key) and `*` (index) markers on the canvas can now show each column's position in the key,
+  such as `+1` and `*2`. Preferences > Display Style > UniqueKey / Index switches between the symbol only,
+  the numbered marker, and no marker, and the choice is saved in the `.erd` file.
+  New diagrams start with numbered markers; existing files keep the symbol only.
+  The table tooltip always shows the numbers.
+  AI agents can set it with `displayMarkerStyle` on the `update-document` tool.
+
 ### Fixed
 
 - **Resizing multi-line text fields**:

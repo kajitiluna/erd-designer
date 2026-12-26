@@ -5,6 +5,7 @@ import ColorValue from '~/models/ColorValue';
 import DatabaseSettingModel from '~/models/DatabaseSettingModel';
 import DbSchemaConfig from '~/models/DbSchemaConfig';
 import DisplayColumnStyle from '~/models/DisplayColumnStyle';
+import DisplayMarkerStyle from '~/models/DisplayMarkerStyle';
 import DisplayNameStyle from '~/models/DisplayNameStyle';
 import ErdDocument from '~/models/ErdDocument';
 import ErdSettingModel from '~/models/ErdSettingModel';
@@ -57,7 +58,8 @@ const toEntries = (ids: string[]): ColumnEntry[] => {
 
 const buildDocument = (args: {
     tableName?: string, columns: ColumnSpec[], displayColumnStyle?: DisplayColumnStyle,
-    structMember?: ColumnSpec, uniqueKeyCount?: number, indexCount?: number
+    structMember?: ColumnSpec, uniqueKeyCount?: number, indexCount?: number,
+    displayMarkerStyle?: DisplayMarkerStyle
 }): BuiltDocument => {
     const { shareModels, columnModels } = initColumnModels(
         args.structMember != null ? [args.structMember] : args.columns
@@ -82,7 +84,8 @@ const buildDocument = (args: {
     const tableView = new TableViewModel({ tableModel, corner: { top: 0, left: 0 }, headerColor: TEST_COLORS });
     const erdSettingModel = ErdSettingModel.create('estimator').update({
         displayNameStyle: DisplayNameStyle.PHYSICAL,
-        displayColumnStyle: args.displayColumnStyle ?? DisplayColumnStyle.ALL
+        displayColumnStyle: args.displayColumnStyle ?? DisplayColumnStyle.ALL,
+        displayMarkerStyle: args.displayMarkerStyle ?? DisplayMarkerStyle.MARK
     });
 
     const erdDocument = ErdDocument.create({
@@ -188,5 +191,16 @@ describe('TableSizeEstimator.estimate', () => {
 
         expect(estimateOf(indexed).width - estimateOf(none).width).toBe(30);
         expect(estimateOf(both).width - estimateOf(none).width).toBe(60);
+    });
+
+    test('numbered markers add the digits to each marker, and hidden markers take no width', () => {
+        const base = { columns: [{ id: 'a', name: 'a' }], uniqueKeyCount: 1, indexCount: 1 };
+        const none = buildDocument({ columns: base.columns });
+        const numbered = buildDocument({ ...base, displayMarkerStyle: DisplayMarkerStyle.NUMBERED });
+        const hidden = buildDocument({ ...base, displayMarkerStyle: DisplayMarkerStyle.NONE });
+
+        // 記号のみの 30 に、番号 1 桁分の 4.2 (7 の 60%) を加えた幅が 2 列分。全体は整数に切り上げる。
+        expect(estimateOf(numbered).width - estimateOf(none).width).toBe(69);
+        expect(estimateOf(hidden).width).toBe(estimateOf(none).width);
     });
 });
