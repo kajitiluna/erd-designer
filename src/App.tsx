@@ -36,6 +36,9 @@ const BrowserApp = () => {
           <div className='App'>
             <Routes>
               <Route path='/erd-designer/gdrive/*' element={<GoogleDriveApplication />} />
+              {/* 規約類の本体は public/*.html。この 2 つの URL は Google Marketplace から参照されるため、
+                  静的ページだけで配信できると確認できるまで維持する(削除条件は issue #303)。
+                  両方が存在する間、文面の改定は public/*.html と各 Panel の双方に反映する。 */}
               <Route path='/erd-designer/terms_of_service' element={<TermsOfServicePanel />} />
               <Route path='/erd-designer/privacy_policy' element={<PrivacyPolicyPanel />} />
               <Route path='*' element={<LocalApplication />} />
