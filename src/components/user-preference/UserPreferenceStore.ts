@@ -1,4 +1,4 @@
-export type UserPreferenceKey = "themePreference" | "panelLayout";
+export type UserPreferenceKey = "themePreference" | "panelLayout" | "tutorialProgress";
 
 /** Persists per-user settings outside of the `.erd` document. Values are serialized; their owners restore them. */
 export default interface UserPreferenceStore {

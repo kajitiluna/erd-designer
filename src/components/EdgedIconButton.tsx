@@ -18,14 +18,15 @@ const EdgedIconButton = ({
 }: EdgedIconButtonProps) => {
 
     if (withText && (tooltip !== "")) {
-        return (
-            <TopLeftTooltip title={tooltip}>
-                <ButtonBase disabled={disabled} tabIndex={tabIndex} onClick={onClick} sx={WITH_TEXT_EDGE_STYLE}>
-                    <Box sx={WITH_TEXT_LAYOUT_STYLE}>{children}</Box>
-                    <Typography variant="body2">{tooltip}</Typography>
-                </ButtonBase>
-            </TopLeftTooltip>
+        const textButton = (
+            <ButtonBase disabled={disabled} tabIndex={tabIndex} onClick={onClick} sx={WITH_TEXT_EDGE_STYLE}>
+                <Box sx={WITH_TEXT_LAYOUT_STYLE}>{children}</Box>
+                <Typography variant="body2">{tooltip}</Typography>
+            </ButtonBase>
         );
+
+        // 無効なボタンはイベントを発火せず、Tooltip を付けても表示されない
+        return disabled ? textButton : (<TopLeftTooltip title={tooltip}>{textButton}</TopLeftTooltip>);
     }
 
     const iconButton = (

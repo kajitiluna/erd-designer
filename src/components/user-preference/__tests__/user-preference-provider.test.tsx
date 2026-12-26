@@ -179,12 +179,12 @@ describe("UserPreferenceProvider panelLayout", () => {
         expect(save).toHaveBeenCalledWith("panelLayout", "compact");
     });
 
-    test("購読するのは themePreference だけで、panelLayout は購読しない", () => {
+    test("themePreference と tutorialProgress は購読し、panelLayout は購読しない", () => {
         const { stubStore, subscribe } = initStubStore({});
 
         renderPanelLayoutProvider(stubStore);
 
         const subscribedKeys = subscribe.mock.calls.map(call => call[0]);
-        expect(subscribedKeys).toEqual(["themePreference"]);
+        expect(subscribedKeys).toEqual(["themePreference", "tutorialProgress"]);
     });
 });

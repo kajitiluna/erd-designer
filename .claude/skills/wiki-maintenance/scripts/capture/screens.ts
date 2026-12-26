@@ -339,7 +339,7 @@ const capture2_07ReuseColumn = async (environment: CaptureEnvironment): Promise<
         const searchDialog = await searchUserIdColumnModel(page, columnDialog);
         await DiagramFlows.confirmDialog(searchDialog);
         await columnDialog.getByRole("checkbox", { name: "Not Null" }).check();
-        await columnDialog.getByText("Associated with :").waitFor();
+        await columnDialog.getByText("Shared definition :").waitFor();
 
         await CaptureSupport.saveRegion(environment, page, "2-07_reuse-column", [columnDialog], 0);
     });
@@ -370,7 +370,7 @@ const openUserIdReuseDialog = async (page: Page): Promise<Locator> => {
 };
 
 const searchUserIdColumnModel = async (page: Page, columnDialog: Locator): Promise<Locator> => {
-    await columnDialog.getByRole("button", { name: "Search for column model to be associated" }).click();
+    await columnDialog.getByRole("button", { name: "Reuse existing column" }).click();
 
     const searchDialog = CaptureSupport.findDialog(page, "Search column model");
     await searchDialog.getByLabel("keywords").fill("user_id");
