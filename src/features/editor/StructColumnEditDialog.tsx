@@ -291,9 +291,12 @@ const StructColumnModelPanel = ({
         initRecord: initRecord
     });
 
+    const structShare = columnShareStorage.findStructShare(structShareId);
+
     const searchButton = (<>
-        <EdgedIconButton
-            tooltip="Search for column model to be associated" disabled={isLocked}
+        <EdgedIconButton withText
+            tooltip={(structShare == null) ? "Reuse existing struct" : "Change"}
+            disabled={isLocked || (columnShareStorage.getStructShareModels().length === 0)}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -304,11 +307,10 @@ const StructColumnModelPanel = ({
         })}
     </>);
 
-    const structShare = columnShareStorage.findStructShare(structShareId);
     if (structShare == null) {
         return (
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Typography variant="body2">Create new struct column :</Typography>
+                <Typography variant="body2">New struct definition</Typography>
                 {searchButton}
             </Stack>
         );
@@ -353,7 +355,7 @@ const StructColumnModelPanel = ({
 
     return (
         <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2">Associated with :</Typography>
+            <Typography variant="body2">Shared definition :</Typography>
             <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
                 onDelete={handleOpenUnlinkDialog} />
             {searchButton}

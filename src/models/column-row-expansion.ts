@@ -3,7 +3,7 @@ import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 import TableModel from "~/models/database/TableModel";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
-import ErdDocument from "~/models/ErdDocument";
+import type ErdDocument from "~/models/ErdDocument";
 
 export type ColumnRowEntry = {
     columnModel: SimpleColumnModel;
