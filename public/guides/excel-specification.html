@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export an Excel table specification from an ER diagram | ERD Designer</title>
+    <meta name="description" content="Generate an Excel data dictionary with table lists, column lists, and per-table details directly from your ER diagram. Free to use.">
+    <link rel="canonical" href="https://kajitiluna.github.io/erd-designer/guides/excel-specification.html">
+    <link rel="alternate" hreflang="en" href="https://kajitiluna.github.io/erd-designer/guides/excel-specification.html">
+    <link rel="alternate" hreflang="ja" href="https://kajitiluna.github.io/erd-designer/guides/ja/excel-specification.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Export an Excel table specification from an ER diagram">
+    <meta property="og:description" content="Generate an Excel data dictionary with table lists, column lists, and per-table details directly from your ER diagram. Free to use.">
+    <meta property="og:url" content="https://kajitiluna.github.io/erd-designer/guides/excel-specification.html">
+    <meta property="og:image" content="https://kajitiluna.github.io/erd-designer/og-image.png">
+    <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+    <header><a href="https://kajitiluna.github.io/erd-designer/">ERD Designer</a><a href="ja/excel-specification.html" lang="ja">日本語</a></header>
+    <main>
+        <h1>Export an Excel table specification from an ER diagram</h1>
+        <p>ERD Designer exports an Excel specification, or data dictionary, from the ER diagram you design. Both come from the same data, so there is no second document to keep up to date.</p>
+        <div class="actions">
+            <a href="https://marketplace.visualstudio.com/items?itemName=kajitiluna.erd-designer">Get the VS Code extension</a>
+            <a href="https://kajitiluna.github.io/erd-designer/">Try it in the browser</a>
+        </div>
+        <figure>
+            <img src="images/excel-specification.png" width="1649" height="658" alt="Specification sheet of the user table with columns, types, constraints, and indexes">
+            <figcaption>The sheet for the user table, exported from the sample diagram.</figcaption>
+        </figure>
+
+        <h2>Sheets in the workbook</h2>
+        <div class="scroll"><table>
+            <thead><tr><th>Sheet</th><th>Content</th></tr></thead>
+            <tbody>
+                <tr><td>Contents</td><td>Index with links to each sheet</td></tr>
+                <tr><td>ER Diagram</td><td>Image of the diagram</td></tr>
+                <tr><td>Tables</td><td>List of tables with physical name, logical name, and description</td></tr>
+                <tr><td>Attributes</td><td>List of the columns of all tables</td></tr>
+                <tr><td>One sheet per table</td><td>Columns, types, constraints, foreign keys, unique keys, indexes, and descriptions</td></tr>
+            </tbody>
+        </table></div>
+
+        <h2>Steps</h2>
+        <ol>
+            <li>Design the diagram, or import existing DDL or an ERMaster <code>.erm</code> file.</li>
+            <li>Open “Export” on the control panel and choose “Export specification”.</li>
+            <li>The Excel file is saved. In Google Drive, a Google Spreadsheet is created instead.</li>
+        </ol>
+        <figure>
+            <img src="images/export-menu.png" width="1760" height="1280" alt="Export menu with Export specification">
+            <figcaption>The Export menu.</figcaption>
+        </figure>
+
+        <h2>Starting from an existing database</h2>
+        <p>Get the DDL with a tool such as <code>pg_dump --schema-only</code> or <code>mysqldump --no-data</code>, then paste it into “Import from DDL” in the settings menu. DDL import is experimental, and unsupported statements must be removed first.</p>
+        <p>See <a href="https://github.com/kajitiluna/erd-designer/wiki/EN%E2%80%9011.-Export">Export in the manual</a> for the details.</p>
+
+        <h2>Related guide</h2>
+        <p><a href="ermaster-migration.html">Open ERMaster .erm files in VS Code</a></p>
+    </main>
+    <footer>ERD Designer is free to use. <a href="https://github.com/kajitiluna/erd-designer">GitHub</a></footer>
+</body>
+</html>

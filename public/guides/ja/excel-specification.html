@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER 図から Excel のテーブル定義書を出力する | ERD Designer</title>
+    <meta name="description" content="ER 図を描くだけで、テーブル一覧、カラム一覧、テーブルごとの詳細を含む Excel のテーブル定義書を出力できます。無料で利用できます。">
+    <link rel="canonical" href="https://kajitiluna.github.io/erd-designer/guides/ja/excel-specification.html">
+    <link rel="alternate" hreflang="en" href="https://kajitiluna.github.io/erd-designer/guides/excel-specification.html">
+    <link rel="alternate" hreflang="ja" href="https://kajitiluna.github.io/erd-designer/guides/ja/excel-specification.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="ER 図から Excel のテーブル定義書を出力する">
+    <meta property="og:description" content="ER 図を描くだけで、テーブル一覧、カラム一覧、テーブルごとの詳細を含む Excel のテーブル定義書を出力できます。無料で利用できます。">
+    <meta property="og:url" content="https://kajitiluna.github.io/erd-designer/guides/ja/excel-specification.html">
+    <meta property="og:image" content="https://kajitiluna.github.io/erd-designer/og-image.png">
+    <link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+    <header><a href="https://kajitiluna.github.io/erd-designer/">ERD Designer</a><a href="../excel-specification.html" lang="en">English</a></header>
+    <main>
+        <h1>ER 図から Excel のテーブル定義書を出力する</h1>
+        <p>ERD Designer は、設計した ER 図から Excel のテーブル定義書を出力します。図と定義書が同じデータから作られるため、二重に更新する必要がありません。</p>
+        <div class="actions">
+            <a href="https://marketplace.visualstudio.com/items?itemName=kajitiluna.erd-designer">VS Code 拡張を入手</a>
+            <a href="https://kajitiluna.github.io/erd-designer/">ブラウザで試す</a>
+        </div>
+        <figure>
+            <img src="../images/excel-specification.png" width="1649" height="658" alt="user テーブルの定義書シート。カラム、型、制約、インデックスの表">
+            <figcaption>サンプルの ER 図から出力した、user テーブルのシート。</figcaption>
+        </figure>
+
+        <h2>出力されるシート</h2>
+        <div class="scroll"><table>
+            <thead><tr><th>シート</th><th>内容</th></tr></thead>
+            <tbody>
+                <tr><td>Contents</td><td>各シートへのリンク付きの目次</td></tr>
+                <tr><td>ER Diagram</td><td>ER 図の画像</td></tr>
+                <tr><td>Tables</td><td>テーブル一覧（物理名、論理名、説明）</td></tr>
+                <tr><td>Attributes</td><td>全テーブルのカラム一覧</td></tr>
+                <tr><td>テーブルごとのシート</td><td>カラム、型、制約、外部キー、一意キー、インデックス、説明</td></tr>
+            </tbody>
+        </table></div>
+        <p>見出しは英語です。論理名や説明に入力した日本語は、そのまま出力されます。</p>
+
+        <h2>出力の手順</h2>
+        <ol>
+            <li>ER 図を作成します。既存の DDL や ERMaster の <code>.erm</code> を取り込むこともできます。</li>
+            <li>操作パネルの「Export」を開き、「Export specification」を選びます。</li>
+            <li>Excel ファイルが保存されます。Google Drive 版では Google スプレッドシートになります。</li>
+        </ol>
+        <figure>
+            <img src="../images/export-menu.png" width="1760" height="1280" alt="Export メニューの Export specification">
+            <figcaption>「Export」メニュー。</figcaption>
+        </figure>
+
+        <h2>既存のデータベースから作る場合</h2>
+        <p>PostgreSQL なら <code>pg_dump --schema-only</code>、MySQL なら <code>mysqldump --no-data</code> などで DDL を取得し、設定メニューの「Import from DDL」に貼り付けます。DDL の取り込みは試験的機能で、対応していない文は取り除く必要があります。</p>
+        <p>詳しくは <a href="https://github.com/kajitiluna/erd-designer/wiki/JP%E2%80%9011.-Export">マニュアルの「エクスポート」</a> をご覧ください。</p>
+
+        <h2>関連ガイド</h2>
+        <p><a href="ermaster-migration.html">ERMaster の .erm ファイルを VS Code で開く</a></p>
+    </main>
+    <footer>ERD Designer は無料で利用できます。 <a href="https://github.com/kajitiluna/erd-designer">GitHub</a></footer>
+</body>
+</html>

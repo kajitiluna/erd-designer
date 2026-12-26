@@ -1,0 +1,25 @@
+/* The guides are plain HTML so that search engines can read them without running the app. */
+:root { color-scheme: light dark; --text: #1d1b20; --muted: #5b5863; --line: #dcd8e2; --accent: #3b1f5b; --on-accent: #fff; --back: #fff; --soft: #f5f2f8; }
+@media (prefers-color-scheme: dark) {
+    :root { --text: #e8e4ec; --muted: #aaa5b2; --line: #3d3944; --accent: #cdb4f0; --on-accent: #211530; --back: #17151a; --soft: #221f27; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text); font: 1rem/1.75 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+header { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; }
+header a:first-child { font-weight: 700; text-decoration: none; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.3; margin: 2.5rem 0 1rem; text-wrap: balance; word-break: auto-phrase; }
+h2 { font-size: 1.3rem; line-height: 1.4; margin: 2.75rem 0 .75rem; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+figure { margin: 1.5rem 0; }
+figcaption { color: var(--muted); font-size: .875rem; margin-top: .5rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--line); padding: .6rem .75rem .6rem 0; text-align: left; vertical-align: top; }
+code { background: var(--soft); border-radius: 4px; padding: .1em .35em; font-size: .9em; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.75rem 0; }
+.actions a { border: 1px solid var(--accent); border-radius: 6px; padding: .6rem 1.1rem; text-decoration: none; }
+.actions a:first-child { background: var(--accent); color: var(--on-accent); }
+footer { color: var(--muted); font-size: .875rem; border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 1.25rem; padding-bottom: 2.5rem; }

@@ -1,0 +1,48 @@
+name: ERD Designer schema diff
+description: Comment the table and column level changes of a .erd file on a pull request.
+author: kajitiluna
+
+branding:
+  icon: git-pull-request
+  color: blue
+
+inputs:
+  file:
+    description: Path of the .erd file, relative to the repository root.
+    required: true
+  cli-version:
+    description: Version of @kajitiluna/erd-cli to run.
+    default: latest
+  github-token:
+    description: Token used to write the comment. It needs the `pull-requests` write permission.
+    default: ${{ github.token }}
+
+outputs:
+  has-differences:
+    description: "`true` when the schema differs from the base branch, `false` otherwise."
+    value: ${{ steps.diff.outputs.has-differences }}
+
+runs:
+  using: composite
+  steps:
+    # 入力値はシェルや JavaScript に直接展開せず、環境変数で渡す (展開するとコマンドとして解釈されうる)。
+    - name: Compare with the base branch
+      id: diff
+      shell: bash
+      env:
+        INPUT_FILE: ${{ inputs.file }}
+        CLI_VERSION: ${{ inputs.cli-version }}
+      run: bash "${GITHUB_ACTION_PATH}/action/create-report.sh"
+
+    - name: Comment on the pull request
+      uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+      env:
+        ERD_FILE: ${{ steps.diff.outputs.file }}
+        ERD_REPORT_PATH: ${{ steps.diff.outputs.report-path }}
+        ERD_HAS_DIFFERENCES: ${{ steps.diff.outputs.has-differences }}
+        ERD_ACTION_PATH: ${{ github.action_path }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const postComment = require(`${process.env.ERD_ACTION_PATH}/action/post-comment.cjs`);
+          await postComment({ github, context, core, env: process.env });

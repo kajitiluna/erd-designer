@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **New Diagram command and walkthrough (VS Code)**:
+
+  `ERD Designer: New Diagram` in the Command Palette asks where to save and opens a new `.erd` file,
+  so an empty file no longer has to be created by hand. If the chosen file already exists, it is opened without being overwritten.
+  The Welcome page now has a "Get Started with ERD Designer" walkthrough covering a first diagram, importing an existing schema,
+  and exporting the Excel specification.
+
+- **GitHub Action for schema changes in pull requests**:
+
+  `uses: kajitiluna/erd-designer@action-v1` comments the table and column level changes of a `.erd` file on a pull request
+  and keeps the same comment up to date. See the erd-cli README for the inputs.
+
+
 ## [0.20261226] - 2026-12-26
 
 ### Added

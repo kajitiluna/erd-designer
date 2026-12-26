@@ -116,7 +116,7 @@ const termsOfService = `
 
 ## Support and the Nature of the OSS
 
-- The Application is provided as open source and maintained by the community; no official commercial support is provided.
+- The source code of the Application is publicly available and maintained by the community; no official commercial support is provided.
 - Users may report issues or bugs via GitHub’s issue tracking system or through similar channels.
   - GitHub Issues: https://github.com/kajitiluna/erd-designer/issues
 - The Developer is not obligated to resolve every reported issue or bug.

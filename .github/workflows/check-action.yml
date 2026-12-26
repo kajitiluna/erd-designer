@@ -1,0 +1,29 @@
+name: Schema Diff Action Check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'action.yml'
+      - 'action/**'
+      - 'samples/**.erd'
+      - '.github/workflows/check-action.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  schema-diff:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      # 利用者と同じ経路 (公開済みの CLI を npm から取得) で、このリポジトリの Action を動かす
+      - name: Compare the sample diagram
+        uses: ./
+        with:
+          file: samples/sample-ec_mysql.erd

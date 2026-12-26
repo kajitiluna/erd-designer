@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open ERMaster .erm files in VS Code | ERD Designer</title>
+    <meta name="description" content="Convert ERMaster .erm files into an editable ER diagram in VS Code or the browser, without Eclipse. See the steps and what is carried over.">
+    <link rel="canonical" href="https://kajitiluna.github.io/erd-designer/guides/ermaster-migration.html">
+    <link rel="alternate" hreflang="en" href="https://kajitiluna.github.io/erd-designer/guides/ermaster-migration.html">
+    <link rel="alternate" hreflang="ja" href="https://kajitiluna.github.io/erd-designer/guides/ja/ermaster-migration.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Open ERMaster .erm files in VS Code">
+    <meta property="og:description" content="Convert ERMaster .erm files into an editable ER diagram in VS Code or the browser, without Eclipse. See the steps and what is carried over.">
+    <meta property="og:url" content="https://kajitiluna.github.io/erd-designer/guides/ermaster-migration.html">
+    <meta property="og:image" content="https://kajitiluna.github.io/erd-designer/og-image.png">
+    <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+    <header><a href="https://kajitiluna.github.io/erd-designer/">ERD Designer</a><a href="ja/ermaster-migration.html" lang="ja">日本語</a></header>
+    <main>
+        <h1>Open ERMaster .erm files in VS Code</h1>
+        <p>ERD Designer reads <code>.erm</code> files created with ERMaster and converts them into an editable diagram (<code>.erd</code>). Eclipse is not needed, and the original <code>.erm</code> file is not modified.</p>
+        <div class="actions">
+            <a href="https://marketplace.visualstudio.com/items?itemName=kajitiluna.erd-designer">Get the VS Code extension</a>
+            <a href="https://kajitiluna.github.io/erd-designer/">Try it in the browser</a>
+        </div>
+
+        <h2>Steps in VS Code</h2>
+        <ol>
+            <li>Install the ERD Designer extension.</li>
+            <li>Open the <code>.erm</code> file in VS Code.</li>
+            <li>A <code>.erd</code> file is created in the same folder and opens in the editor. You are asked before an existing <code>.erd</code> is overwritten.</li>
+        </ol>
+        <p>In the browser, choose “Import from .erd / .erm file” on the start screen. In Google Drive, open the <code>.erm</code> file from Drive.</p>
+        <figure>
+            <img src="images/canvas.png" width="1595" height="1118" alt="ER diagram on the ERD Designer canvas">
+            <figcaption>The ERD Designer editor, showing a sample diagram.</figcaption>
+        </figure>
+
+        <h2>What is carried over</h2>
+        <div class="scroll"><table>
+            <thead><tr><th>ERMaster</th><th>ERD Designer</th></tr></thead>
+            <tbody>
+                <tr><td>Tables, columns, relations</td><td>Converted as they are</td></tr>
+                <tr><td>Column groups</td><td>Column Groups</td></tr>
+                <tr><td>Indexes, unique keys</td><td>Converted as they are</td></tr>
+                <tr><td>Notes</td><td>Memos</td></tr>
+                <tr><td>Categories</td><td>Perspectives (separate views of the diagram)</td></tr>
+                <tr><td>Colors</td><td>Table and memo colors</td></tr>
+            </tbody>
+        </table></div>
+
+        <h2>What is not carried over</h2>
+        <ul>
+            <li>Views, images, tablespaces, sequences, triggers, test data, and change history</li>
+            <li>Foreign keys that reference a composite unique key</li>
+            <li>The type of a column when it cannot be resolved (the column itself is kept, without a type)</li>
+        </ul>
+        <p>Items that could not be converted are listed after the conversion.</p>
+
+        <h2>Supported databases</h2>
+        <p>MySQL, PostgreSQL, SQLite, and SQL Server files are supported. Files for any other database, such as Oracle or DB2, are reported as an error.</p>
+        <p>See <a href="https://github.com/kajitiluna/erd-designer/wiki/EN%E2%80%9012.-Import">Import in the manual</a> for the details.</p>
+
+        <h2>Related guide</h2>
+        <p><a href="excel-specification.html">Export an Excel table specification from an ER diagram</a></p>
+    </main>
+    <footer>ERD Designer is not affiliated with ERMaster. <a href="https://github.com/kajitiluna/erd-designer">GitHub</a></footer>
+</body>
+</html>

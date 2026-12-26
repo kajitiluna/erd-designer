@@ -10,8 +10,8 @@ project running locally and what a pull request is expected to look like.
   CLI) that share one codebase, so please tell us which one you hit the problem on.
 - **Request a feature** — open an Issue describing the problem you are trying to solve rather
   than only the solution you have in mind.
-- **Ask a question or float an idea** — start a
-  [Discussion](https://github.com/kajitiluna/erd-designer/discussions).
+- **Ask a question or float an idea** — open an
+  [Issue](https://github.com/kajitiluna/erd-designer/issues/new/choose) as well.
 - **Send a pull request** — for anything beyond a small fix, please open an issue first so we
   can agree on the approach before you spend time on it.
 
