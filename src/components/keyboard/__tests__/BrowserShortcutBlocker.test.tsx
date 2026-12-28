@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import BrowserShortcutBlocker from "~/components/keyboard/BrowserShortcutBlocker";
 
 const pressKey = (init: KeyboardEventInit): KeyboardEvent => {

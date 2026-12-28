@@ -1,8 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { TableCell } from "@mui/material";
 import { describe, expect, test } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import ColumnShareModelStorage from "~/models/ColumnShareModelStorage";
 import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";

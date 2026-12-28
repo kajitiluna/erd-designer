@@ -112,6 +112,7 @@
     "package": "npm run package:extension",
     "package:extension": "npx vsce package --readme-path README_extension.md",
     "lint": "oxlint",
+    "i18n:extract": "lingui extract --clean",
     "preview": "vite preview",
     "test": "vitest",
     "testrun": "vitest run",
@@ -122,6 +123,9 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@fontsource/roboto": "^5.1.1",
+    "@lingui/core": "^6.13.0",
+    "@lingui/message-utils": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "@modelcontextprotocol/sdk": "^1.32.0",
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
@@ -138,6 +142,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@lingui/cli": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",

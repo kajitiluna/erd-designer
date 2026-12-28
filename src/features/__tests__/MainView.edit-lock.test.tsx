@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import { EXTERNAL_DOCUMENT_CHANGED_EVENT } from "~/components/constant";
 import MainView from "~/features/MainView";
 import ColorValue from "~/models/ColorValue";

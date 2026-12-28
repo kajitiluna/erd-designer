@@ -1,8 +1,9 @@
 import React from "react";
-import { render, act, waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material/styles";
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import erdTheme from "~/components/ErdTheme";
 import ThemePreference from "~/components/theme/ThemePreference";
 import type SystemThemeResolver from "~/components/theme/SystemThemeResolver";

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { TableCell, TableHead, TableRow } from "@mui/material";
 import { describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import { useInitializeSearchDialog } from "~/features/editor/SearchContentDialog";
 

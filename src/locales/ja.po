@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-28 00:10+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: ja\n"
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Add to selection"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Close dialog / Cancel"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Close keyboard shortcuts"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Create memo"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Create relation"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Create table"
+msgstr "テーブルを作成"
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Delete selected"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Duplicate selected tables"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Edit mode"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Edit operation"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "General"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Grab"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Move between tables"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Open search"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Redo"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Scroll horizontally"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Select"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Selection"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Show / hide this help"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Undo"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "View"
+msgstr ""
+
+#: src/features/canvas/ShortcutHelpPanel.tsx
+msgid "Zoom"
+msgstr ""

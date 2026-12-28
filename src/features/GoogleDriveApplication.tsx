@@ -2,6 +2,7 @@ import { Route, Routes, useNavigate } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import GoogleDriveInitializer from "~/features/gdrive/GoogleDriveInitializer";
+import { LANGUAGE_QUERY_PARAMETER } from "~/components/i18n/DisplayLanguage";
 import ErdDocument from "~/models/ErdDocument";
 import GoogleDriveFile from "~/features/gdrive/GoogleDriveFile";
 import oauth2Setting from "~/config/OauthSetting";
@@ -31,7 +32,7 @@ const GoogleDriveInnerApplication = () => {
         };
         sessionStorage.setItem("temporaryDocument", JSON.stringify(temporaryDocument));
 
-        navigate("/erd-designer/gdrive", { replace: true });
+        navigate({ pathname: "/erd-designer/gdrive", search: initLanguageSearch() }, { replace: true });
     };
 
     return (
@@ -46,6 +47,17 @@ const GoogleDriveInnerApplication = () => {
             } />
         </Routes>
     );
+};
+
+// 遷移後に再読み込みしても、URL で指定された言語を保つ
+const initLanguageSearch = (): string => {
+    const requestedLanguage = new URLSearchParams(window.location.search).get(LANGUAGE_QUERY_PARAMETER);
+    if (requestedLanguage == null) {
+        return "";
+    }
+
+    const languageParams = new URLSearchParams({ [LANGUAGE_QUERY_PARAMETER]: requestedLanguage });
+    return languageParams.toString();
 };
 
 type GdriveFile = {

@@ -1,5 +1,13 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react-swc'
+import { lingui } from '@lingui/vite-plugin'
+
+// 英語は翻訳ファイルを持たず、ソースコードの原文をそのまま表示する。プラグインの既定では本番ビルドだけ原文が
+// 取り除かれて画面に内部 ID が出てしまうため、原文を残す指定をテストと本番の両方で共有する。
+// この指定は lingui.config.ts に書いてもプラグインには反映されない。
+const linguiPlugin = () => {
+  return lingui({ macroTransform: { macro: { descriptorFields: 'message' } } })
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -8,7 +16,7 @@ export default defineConfig({
   // テスト実行のたびに [vite:react-swc] の"no swc plugins are used"警告が出る。
   // テストに JSX トランスパイルは不要(*.test.tsx は存在しない)なので、
   // process.env.VITEST(vitest が自動設定する)を見て vite build/dev 時のみ有効にする。
-  plugins: process.env.VITEST ? [] : [react()],
+  plugins: process.env.VITEST ? [] : [react(), linguiPlugin()],
   resolve: {
     alias: {
       '~': '/src'
@@ -17,6 +25,8 @@ export default defineConfig({
   test: {
     projects: [
       {
+        // projects はルートの plugins を引き継がないため、Lingui のマクロ変換をここでも有効にする
+        plugins: [linguiPlugin()],
         resolve: {
           alias: {
             '~': '/src',

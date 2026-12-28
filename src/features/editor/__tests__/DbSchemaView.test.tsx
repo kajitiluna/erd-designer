@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import DbSchemaView from "~/features/editor/DbSchemaView";
 import DbSchemaConfig from "~/models/DbSchemaConfig";

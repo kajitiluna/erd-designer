@@ -1,6 +1,7 @@
 import { inputLabelClasses } from '@mui/material/InputLabel';
 import { createTheme } from '@mui/material/styles';
 
+import muiLocalization from '~/components/i18n/mui-localization';
 import type { ColorTheme } from '~/models/ColorValue';
 
 // アプリ固有色。MUI 標準の palette で表せない、キャンバス・テーブル・パネル用の意味ベースのトークン。
@@ -252,7 +253,7 @@ const erdTheme = createTheme({
       }
     }
   }
-});
+}, muiLocalization);
 
 // SVG の属性や書き出し画像では CSS 変数が解決されないため、解決済みの値を直接取得する経路を提供する。
 const resolveErdPalette = (colorTheme: ColorTheme): ErdPalette => {

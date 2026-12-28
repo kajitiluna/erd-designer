@@ -1,6 +1,8 @@
 import { inputLabelClasses } from '@mui/material/InputLabel';
 import { createTheme } from '@mui/material/styles';
 
+import muiLocalization from '~/components/i18n/mui-localization';
+
 interface BrandPalette {
     textMuted: string;
     textFaint: string;
@@ -176,6 +178,6 @@ const startUpTheme = createTheme({
             },
         },
     },
-});
+}, muiLocalization);
 
 export default startUpTheme;

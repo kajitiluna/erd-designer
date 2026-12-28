@@ -337,6 +337,7 @@ const initWebViewHtml = (
             const vscodeApi = acquireVsCodeApi();
             window.vscodeApi = vscodeApi;
             window.erdUserPreferences = ${JSON.stringify(userPreferences)};
+            window.erdDisplayLanguage = ${JSON.stringify(vscode.env.language)};
 
             document.addEventListener('contextmenu', (event) => {
                 event.preventDefault();

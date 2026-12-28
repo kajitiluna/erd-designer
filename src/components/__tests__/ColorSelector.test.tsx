@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import ColorSelector from "~/components/ColorSelector";
 
 const SWATCH_SELECTOR = "button[data-color-swatch]";

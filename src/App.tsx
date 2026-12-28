@@ -1,6 +1,8 @@
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
+import { i18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 
 import './App.css'
 import LocalApplication from '~/features/LocalApplication';
@@ -17,12 +19,11 @@ import VsCodeUserPreferenceStore from '~/components/user-preference/VsCodeUserPr
 import UserPreferenceProvider from '~/components/user-preference/UserPreferenceProvider';
 
 const App = () => {
-
-  if (window.vscodeApi) {
-    return <VsCodeApp vscodeApi={window.vscodeApi} />;
-  }
-
-  return <BrowserApp />;
+  return (
+    <I18nProvider i18n={i18n}>
+      {window.vscodeApi ? <VsCodeApp vscodeApi={window.vscodeApi} /> : <BrowserApp />}
+    </I18nProvider>
+  );
 }
 
 const BrowserApp = () => {
