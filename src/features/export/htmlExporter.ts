@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
 import download from "~/components/file-downloader";
 import ErdDocument from "~/models/ErdDocument";
 import { calculateImageArea } from "~/features/canvas/canvasArea";
@@ -21,7 +23,7 @@ const initPotableHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
   const clonedCanvas = cloneCanvas(erdCanvas, portableDocument);
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${i18n.locale}">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(erdDocument.documentName)}</title>
@@ -31,17 +33,17 @@ const initPotableHtml = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
 <body>
 <div id="toolbar">
   <span class="title">${escapeHtml(erdDocument.documentName)}</span>
-  <label for="perspective-select">Perspective:</label>
+  <label for="perspective-select">${escapeHtml(t`Perspective`)}:</label>
   <select id="perspective-select">
-    <option value="all" selected>All</option>
+    <option value="all" selected>${escapeHtml(t`All`)}</option>
   </select>
-  <input id="search-box" type="text" placeholder="Search tables...">
+  <input id="search-box" type="text" placeholder="${escapeHtml(t`Search tables...`)}">
   ${PortableViewer.themeSelectHtml()}
   <div class="zoom-controls">
     <button id="zoom-out">−</button>
     <span id="zoom-display">100%</span>
     <button id="zoom-in">+</button>
-    <button id="zoom-fit">Fit</button>
+    <button id="zoom-fit">${escapeHtml(t`Fit`)}</button>
   </div>
 </div>
 <div id="viewport"><div id="canvas-wrapper">${clonedCanvas.outerHTML}</div></div>

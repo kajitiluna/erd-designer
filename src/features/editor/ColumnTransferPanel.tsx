@@ -6,6 +6,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { ColumnShareModelStorageContext } from "~/context/ColumnShareModelStorageContext";
 import useEditLocked from "~/context/useEditLocked";
@@ -22,7 +23,9 @@ type ColumnTransferPanelProps<INDEXED_ENTITY> = {
     isChildRelation: (columnModelId: string) => boolean,
     onNewIndexedColumn: (columnModelId: string) => INDEXED_ENTITY,
     onRenderIndexedColumn: (arg: RenderingArgs<INDEXED_ENTITY>, index: number) => React.ReactNode,
-    onUpdateIndexedColumns: (updateFunction: ((previous: INDEXED_ENTITY[]) => INDEXED_ENTITY[])) => void
+    onUpdateIndexedColumns: (updateFunction: ((previous: INDEXED_ENTITY[]) => INDEXED_ENTITY[])) => void,
+    /** Width in px below which the indexed column list scrolls horizontally instead of shrinking its cells. */
+    minIndexedListWidth?: number
 };
 
 type RenderingArgs<INDEXED_ENTITY> = {
@@ -38,8 +41,9 @@ type ColumnModelDetail = {
 
 const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>({
     columnModels, indexedColumns, isChildRelation,
-    onNewIndexedColumn, onRenderIndexedColumn, onUpdateIndexedColumns
+    onNewIndexedColumn, onRenderIndexedColumn, onUpdateIndexedColumns, minIndexedListWidth
 }: ColumnTransferPanelProps<INDEXED_ENTITY>) => {
+    const { t } = useLingui();
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const isLocked = useEditLocked();
 
@@ -282,11 +286,11 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
     // 移動と並べ替えはキー操作 (Ctrl/Cmd + 矢印) でも行えるので、Tab ではリストの行だけに止める。
     const transferButtonPanel = (
         <Stack direction="column" spacing={3} sx={{ alignItems: "center", justifyContent: "center" }}>
-            <EdgedIconButton tooltip="Add to index" disabled={isLocked || (selectedFromId == null)} tabIndex={-1}
+            <EdgedIconButton tooltip={t`Add to index`} disabled={isLocked || (selectedFromId == null)} tabIndex={-1}
                 onClick={handleAddColumnToIndex}>
                 <ArrowForwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Remove from index" disabled={isLocked || (selectedIndexedId == null)}
+            <EdgedIconButton tooltip={t`Remove from index`} disabled={isLocked || (selectedIndexedId == null)}
                 tabIndex={-1}
                 onClick={handleRemoveIndexedColumn}>
                 <ArrowBackIcon fontSize="small" />
@@ -335,11 +339,11 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
 
     const orderPanel = (
         <Stack direction="column" spacing={3} sx={{ alignItems: "center", justifyContent: "center" }}>
-            <EdgedIconButton tooltip="Move up" tabIndex={-1} disabled={disabledMoveUp}
+            <EdgedIconButton tooltip={t`Move up`} tabIndex={-1} disabled={disabledMoveUp}
                 onClick={initHandleShiftColumn(-1)}>
                 <ArrowUpwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Move down" tabIndex={-1} disabled={disabledMoveDown}
+            <EdgedIconButton tooltip={t`Move down`} tabIndex={-1} disabled={disabledMoveDown}
                 onClick={initHandleShiftColumn(1)}>
                 <ArrowDownwardIcon fontSize="small" />
             </EdgedIconButton>
@@ -350,18 +354,18 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
         <Paper elevation={4} sx={{ p: 2 }}>
             <Grid container spacing={1} sx={{ justifyContent: "flex-start", alignItems: "center" }}>
                 <Grid size={{ xs: 4 }}>
-                    <Typography variant="subtitle1" gutterBottom>Base columns</Typography>
+                    <Typography variant="subtitle1" gutterBottom><Trans>Base columns</Trans></Typography>
                 </Grid>
                 <Grid size={{ xs: 1 }}></Grid>
                 <Grid size={{ xs: 6 }}>
-                    <Typography variant="subtitle1" gutterBottom>Indexed columns</Typography>
+                    <Typography variant="subtitle1" gutterBottom><Trans>Indexed columns</Trans></Typography>
                 </Grid>
             </Grid>
             <Grid container spacing={1} sx={{ justifyContent: "center", alignItems: "center" }}>
                 <Grid size={{ xs: 4 }} >
                     <Paper>
                         <TableContainer>
-                            <Table size="small" style={{ tableLayout: "fixed" }}>
+                            <Table size="small" style={LIST_TABLE_STYLE}>
                                 <TableBody ref={fromBodyRef}>{fromColumnsPanel}</TableBody>
                             </Table>
                         </TableContainer>
@@ -371,7 +375,7 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
                 <Grid size={{ xs: 6 }}>
                     <Paper>
                         <TableContainer>
-                            <Table size="small" style={{ tableLayout: "fixed" }}>
+                            <Table size="small" style={{ ...LIST_TABLE_STYLE, minWidth: minIndexedListWidth }}>
                                 <TableBody ref={indexedBodyRef}>{indexedColumnsPanel}</TableBody>
                             </Table>
                         </TableContainer>
@@ -380,11 +384,14 @@ const ColumnTransferPanel = <INDEXED_ENTITY extends { columnModelId: string },>(
                 <Grid size={{ xs: 1 }}>{orderPanel}</Grid>
             </Grid>
             <Typography variant="caption" component="p" sx={{ color: "text.secondary", marginTop: 1 }}>
-                Double-click a column to add it or remove it.
+                <Trans>Double-click a column to add it or remove it.</Trans>
             </Typography>
         </Paper>
     );
 };
+
+// 列幅が固定なので、区切りのない長いカラム名は任意の位置で折り返さないと隣のセルに重なる。
+const LIST_TABLE_STYLE = { tableLayout: "fixed", overflowWrap: "anywhere" } as const;
 
 // 追加・除外の直後に両リストで選択しておく行。二つの選択は常に一組で更新する。
 type TransferSelection = { fromId: string | null, indexedId: string | null };

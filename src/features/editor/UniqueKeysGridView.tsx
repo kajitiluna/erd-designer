@@ -4,6 +4,7 @@ import {
     Button, DialogActions, DialogContent, DialogTitle, Divider, FormControl,
     InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TableCell, TextField
 } from '@mui/material';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import BaseGridView from '~/components/BaseGridView';
 import DraggableDialog from '~/components/DraggableDialog';
@@ -37,6 +38,7 @@ const UniqueKeysGridView = ({
     database, columnWrapModels, tableUniqueKeysModels,
     isChildRelation, onUpdateTableUniqueKeysModels
 }: UniqueKeysGridViewProps) => {
+    const { t } = useLingui();
 
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const isLocked = useEditLocked();
@@ -118,7 +120,7 @@ const UniqueKeysGridView = ({
     return (
         <>
             <BaseGridView
-                modelName="unique constraint"
+                modelName={t`unique constraint`}
                 readOnly={isLocked}
                 headerTitle={headerTitle}
                 attributeHeaders={attributeHeaders}
@@ -159,7 +161,7 @@ const UniqueKeysEditDialog = ({
     isOpen, database, tableUniqueKeysModel, columnModels,
     isChildRelation, onUpdateTableUniqueKeysModels, onClose
 }: UniqueKeysEditDialogProps) => {
-
+    const { t } = useLingui();
     const [physicalName, setPhysicalName] = React.useState<string>(tableUniqueKeysModel.physicalName);
     const [uniqueKeysColumns, setUniqueKeysColumns] = React.useState<UniqueKeysModelAttribute[]>(
         tableUniqueKeysModel.uniqueKeysColumnModels.filter(model =>
@@ -215,10 +217,10 @@ const UniqueKeysEditDialog = ({
             {database.uniqueKeySupport.orderable && (
                 <TableCell>
                     <FormControl fullWidth size="small" disabled={isLocked}>
-                        <InputLabel id={`sort-order-${columnModelId}`}>Sort Order</InputLabel>
-                        <Select label="Sort order" labelId={`sort-order-${columnModelId}`}
+                        <InputLabel id={`sort-order-${columnModelId}`}><Trans>Sort Order</Trans></InputLabel>
+                        <Select label={t`Sort order`} labelId={`sort-order-${columnModelId}`}
                             value={indexedColumn.sortOrderType} onChange={handleChangeSortOrder}>
-                            <MenuItem value="">(Default)</MenuItem>
+                            <MenuItem value=""><Trans>(Default)</Trans></MenuItem>
                             <MenuItem value="ASC">ASC</MenuItem>
                             <MenuItem value="DESC">DESC</MenuItem>
                         </Select>
@@ -277,22 +279,22 @@ const UniqueKeysEditDialog = ({
     return (
         <DraggableDialog layoutName="unique-keys-edit" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
             open={isOpen} onClose={onClose} onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Edit unique key constraint</DialogTitle>
+            <DialogTitle><Trans>Edit unique key constraint</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
                     <EditLockNotice />
                     <TextField id="physicalName" inputRef={autoFocusRef} variant="outlined" fullWidth sx={{ flex: 1 }}
-                        label="Physical Name" value={physicalName} disabled={isLocked}
+                        label={t`Physical Name`} value={physicalName} disabled={isLocked}
                         onChange={initHandleChangePhysicalName(setPhysicalName)} />
                     {transferPanel}
                     <ResizableTextField id="description" variant="outlined" rows={3} disabled={isLocked}
-                        label="Description" value={description}
+                        label={t`Description`} value={description}
                         onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={() => onClose()}>Cancel</Button>
+                <Button onClick={() => onClose()}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>

@@ -3,6 +3,7 @@ import {
     Alert, Button, DialogActions, DialogContent, DialogTitle, Divider,
     FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, Tab, Tabs, TextField, Typography
 } from "@mui/material";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -40,6 +41,7 @@ type TableEditViewProps = {
 };
 
 const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode, dispatchEditMode } = React.useContext(EditModeContext);
     const erdDocument: ErdDocument = documentsHolder.current();
@@ -131,10 +133,10 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
         <Stack direction="row" spacing={2}>
             {(database.supportsSchema && schemaConfig.hasSchemas()) && (
                 <FormControl fullWidth sx={{ flex: 2 }} disabled={isLocked}>
-                    <InputLabel id="label-db-schema">Schema</InputLabel>
-                    <Select labelId="label-db-schema" label="Schema"
+                    <InputLabel id="label-db-schema"><Trans>Schema</Trans></InputLabel>
+                    <Select labelId="label-db-schema" label={t`Schema`}
                         value={schemaId} onChange={handleChangeSchema}>
-                        <MenuItem value="">(Default)</MenuItem>
+                        <MenuItem value=""><Trans>(Default)</Trans></MenuItem>
                         {schemaConfig.getSchemas().map(schema => (
                             <MenuItem key={`table-schema_${schema.schemaId}`} value={schema.schemaId}>
                                 {schema.schemaName}
@@ -143,10 +145,10 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
                     </Select>
                 </FormControl>
             )}
-            <TableNamePanel inputRef={autoFocusRef} label="PhysicalName" value={physicalTableName} disabled={isLocked}
+            <TableNamePanel inputRef={autoFocusRef} label={t`PhysicalName`} value={physicalTableName} disabled={isLocked}
                 setValue={handleChangePhysicalName} />
             {withLogicalName && (
-                <TableNamePanel label="LogicalName" value={logicalTableName} disabled={isLocked}
+                <TableNamePanel label={t`LogicalName`} value={logicalTableName} disabled={isLocked}
                     setValue={event => setLogicalTableName(event.target.value)} />
             )}
         </Stack>
@@ -161,19 +163,19 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
                 fullWidth maxWidth={withLogicalName ? "lg" : "md"} sx={{ userSelect: "none" }}
                 open={isOpen} onClose={initHandleCloseDialog(onClose)}
                     onSubmitRequest={isLocked ? undefined : handleCompleted}>
-                <DialogTitle>Edit Table</DialogTitle>
+                <DialogTitle><Trans>Edit Table</Trans></DialogTitle>
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
                         <EditLockNotice />
                         {tableNamePanel}
                         {tabPanel}
-                        <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
+                        <ResizableTextField variant="outlined" label={t`Description`} rows={3} disabled={isLocked}
                             value={description} onChange={(event) => setDescription(event.target.value)} />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={onClose}>Cancel</Button>
+                    <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                         onClick={handleCompleted}>OK</Button>
                 </DialogActions>
@@ -188,6 +190,7 @@ const useColumnTab = (
     erdDocument: ErdDocument, tableModel: TableModel,
     columnShareStorage: ColumnShareModelStorage, columnStorage: ColumnModelStorage
 ) => {
+    const { t } = useLingui();
     const [columnWrapModels, setColumnWrapModels]
         = React.useState<ColumnWrapModel[]>(toColumnWrapModels(erdDocument, tableModel));
     const [uniqueKeysModels, setUniqueKeysModels]
@@ -226,8 +229,11 @@ const useColumnTab = (
     const hasOtherOption = tableOption.characterSet || tableOption.collate ||
         tableOption.definitionExpression || tableOption.optionExpression;
 
+    const uniqueKeyCount = uniqueKeysModels.length;
+    const indexCount = tableIndexModels.length;
+
     const baseColumnEntry = {
-        key: "table-column", tab: <Tab key="table-column" label="Column" />,
+        key: "table-column", tab: <Tab key="table-column" label={t`Column`} />,
         panel: <ColumnViewTable columnWrapModels={columnWrapModels} availableColumnGroup={true}
             isChildRelation={isChildRelation} isEditableColumnType={isEditableColumnType}
             onUpdateColumnWrapModels={setColumnWrapModels} onUpdateCheckExpression={setCheckExpression} />
@@ -235,7 +241,7 @@ const useColumnTab = (
     const uniqueKeyEntries = (database.uniqueKeySupport.supportsUniqueKey === false) ? [] : [{
         key: "table-unique-key",
         tab: <Tab key="table-unique-key" disabled={columnWrapModels.length < 2}
-            label={`Unique constraint (${uniqueKeysModels.length})`} />,
+            label={t`Unique constraint (${uniqueKeyCount})`} />,
         panel: <UniqueKeysGridView database={database} columnWrapModels={columnWrapModels}
             tableUniqueKeysModels={uniqueKeysModels} isChildRelation={isChildRelation}
             onUpdateTableUniqueKeysModels={setUniqueKeysModels} />
@@ -243,16 +249,16 @@ const useColumnTab = (
     const indexEntries: TabEntry[] = (database.tableIndexSupport.supportsIndex === false) ? [] : [{
         key: "table-index",
         tab: <Tab key="table-index" disabled={columnWrapModels.length === 0}
-            label={`Index (${tableIndexModels.length})`} />,
+            label={t`Index (${indexCount})`} />,
         panel: <IndexGridView database={database} columnWrapModels={columnWrapModels}
             tableIndexModels={tableIndexModels} isChildRelation={isChildRelation}
             onUpdateTableIndexModels={setTableIndexModels} />
     }];
     const checkEntry: TabEntry = {
         key: "table-check",
-        tab: <Tab key="table-check" label={`Check${checkExpression ? " (+)" : ""}`} />,
+        tab: <Tab key="table-check" label={`${t`Check`}${checkExpression ? " (+)" : ""}`} />,
         panel: <Stack direction="column" spacing={2}>
-            <ResizableTextField label="Check Expression" size="small" fullWidth variant="outlined" minRows={4}
+            <ResizableTextField label={t`Check Expression`} size="small" fullWidth variant="outlined" minRows={4}
                
                     disabled={isLocked} value={checkExpression}
                 onChange={event => setCheckExpression(event.target.value)} />
@@ -263,7 +269,7 @@ const useColumnTab = (
     };
     const optionEntry: TabEntry = {
         key: "table-other-option",
-        tab: <Tab key="table-other-option" label={`Other Option${hasOtherOption ? " (+)" : ""}`} />,
+        tab: <Tab key="table-other-option" label={`${t`Other Option`}${hasOtherOption ? " (+)" : ""}`} />,
         panel: initExtraOptionPanel({
             extraOption: tableOption, disabled: isLocked, database, onUpdateExtraOption: setTableOption
         })
@@ -338,12 +344,22 @@ const useColumnTab = (
     return { tabPanel, isValidColumn, handleColumnCompleted };
 };
 
+// 翻訳対象の文言に直接書くと ${...} が埋め込み値として解釈されるため、例は値として渡す。
+const COLUMN_PLACEHOLDER = "${column_name}";
+const EXPRESSION_EXAMPLE = "${price} > ${cost}";
+
 const explanationForExpression = (<>
-    Use {"${column_name}"} to reference a column&apos;s physical name (e.g., {"${price} > ${cost}"}).<br />
-    Placeholders are resolved at export time, so this expression always reflects the column&apos;s current physical name.
-    Renaming a column — or updating a shared column definition used across multiple tables —
-    is automatically reflected without any manual edits.<br />
-    If a column has an override physical name configured, specify that override name in the placeholder.
+    <Trans>
+        Use {COLUMN_PLACEHOLDER} to reference a column&apos;s physical name (e.g., {EXPRESSION_EXAMPLE}).
+    </Trans><br />
+    <Trans>
+        Placeholders are resolved at export time, so this expression always reflects the column&apos;s current physical name.
+        Renaming a column — or updating a shared column definition used across multiple tables —
+        is automatically reflected without any manual edits.
+    </Trans><br />
+    <Trans>
+        If a column has an override physical name configured, specify that override name in the placeholder.
+    </Trans>
 </>);
 
 type TableNamePanelProps = {
@@ -398,10 +414,10 @@ const initExtraOptionPanel = ({
     const expressionPanel = (
         <Stack direction="column" spacing={2}>
             <Stack direction="column">
-                <Typography variant="subtitle2" sx={{ color: "text.primary" }}>Other Definition Expression</Typography>
+                <Typography variant="subtitle2" sx={{ color: "text.primary" }}><Trans>Other Definition Expression</Trans></Typography>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        Appended inside the column list in exported DDL:
+                        <Trans>Appended inside the column list in exported DDL:</Trans>
                     </Typography>
                     <Typography variant="overline" sx={{ color: "text.primary" }}>
                         {'`CREATE TABLE ( ... <expression>) ...`'}
@@ -412,10 +428,10 @@ const initExtraOptionPanel = ({
             </Stack>
 
             <Stack direction="column">
-                <Typography variant="subtitle2" sx={{ color: "text.primary" }}>Other Table Option Expression</Typography>
+                <Typography variant="subtitle2" sx={{ color: "text.primary" }}><Trans>Other Table Option Expression</Trans></Typography>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        Appended after the column list in exported DDL:
+                        <Trans>Appended after the column list in exported DDL:</Trans>
                     </Typography>
                     <Typography variant="overline" sx={{ color: "text.primary" }}>
                         {'`CREATE TABLE ( ... ) ... <expression>`'}
@@ -433,9 +449,11 @@ const initExtraOptionPanel = ({
 
             <Alert variant="outlined" severity="warning">
                 <Typography variant="body2" sx={{ paddingBottom: 2 }}>
-                    These expressions are embedded directly into the exported DDL without any validation or evaluation.
-                    This is an advanced feature — please verify that the expressions are syntactically correct
-                    for your database before use.
+                    <Trans>
+                        These expressions are embedded directly into the exported DDL without any validation or evaluation.
+                        This is an advanced feature — please verify that the expressions are syntactically correct
+                        for your database before use.
+                    </Trans>
                 </Typography>
                 {expressionPanel}
             </Alert>

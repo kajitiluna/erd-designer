@@ -4,6 +4,7 @@ import {
     Stack, Table, TableBody, TableContainer, TableRow, TextField
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import RowKeyNavigation from "~/components/keyboard/RowKeyNavigation";
@@ -34,6 +35,7 @@ type SearchDialogProps<ENTITY> = {
 const SearchContentDialog = <ENTITY,>({
     dialogTitle, tableHeader, identity, onFiltering, initRecord, isOpen, onCompleted, onClose
 }: InitializeSearchDialogProps<ENTITY> & SearchDialogProps<ENTITY>) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const [timeoutId, setTimeoutId] = React.useState<NodeJS.Timeout | null>(null);
     const [filtering, setFiltering] = React.useState<string>("");
@@ -105,7 +107,7 @@ const SearchContentDialog = <ENTITY,>({
             <div style={{ flex: 8 }}></div>
             <Box sx={{ display: "flex", alignItems: "center", flex: 4 }}>
                 <SearchIcon sx={{ color: "action.active", mr: 1, my: 0.5 }} />
-                <TextField inputRef={autoFocusRef} size="small" fullWidth label="keywords" value={filtering}
+                <TextField inputRef={autoFocusRef} size="small" fullWidth label={t`keywords`} value={filtering}
                     onChange={handleChangeValue} onKeyDown={handleKeywordsKeyDown} />
             </Box>
         </Stack>
@@ -159,7 +161,7 @@ const SearchContentDialog = <ENTITY,>({
     const contentPanel = (
         <Box sx={{ position: "relative" }}>
             <TableContainer>
-                <Table stickyHeader size="small" aria-label="column model table">
+                <Table stickyHeader size="small" aria-label={t`column model table`}>
                     {tableHeader}
                     {(filteredModels.length > 0) && (
                         <TableBody ref={tableBodyRef}>
@@ -169,7 +171,7 @@ const SearchContentDialog = <ENTITY,>({
                 </Table>
             </TableContainer>
             {(filteredModels.length == 0) && (
-                <Box sx={{ margin: "25px", textAlign: "center" }}>No Contents.</Box>
+                <Box sx={{ margin: "25px", textAlign: "center" }}><Trans>No Contents.</Trans></Box>
             )}
             <Backdrop open={inSearching} sx={BACKDROP_STYLE}><CircularProgress /></Backdrop>
         </Box>
@@ -204,7 +206,7 @@ const SearchContentDialog = <ENTITY,>({
                 {contentPanel}
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={selectedModel == null} onClick={handleSubmit}>OK</Button>
             </DialogActions>
         </Dialog>

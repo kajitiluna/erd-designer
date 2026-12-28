@@ -5,6 +5,9 @@ import {
 import SettingsIcon from '@mui/icons-material/Settings';
 import ArrowRightIcon from '@mui/icons-material/ArrowRight';
 import SyncIcon from '@mui/icons-material/Sync';
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import useEditLocked from "~/context/useEditLocked";
@@ -95,6 +98,7 @@ type SettingMenuType = "perspective" | "column_group" | "db_schema" | "ddl_templ
     | "edit_lock" | "";
 
 const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const isLocked = useEditLocked();
 
@@ -137,13 +141,13 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
         <Menu anchorEl={preferenceElement} open={isSettingOpen} onClose={handleClosePreference}>
             <MenuItem sx={{ display: "flex", justifyContent: "space-between", paddingRight: "4px" }}
                 onClick={event => setDisplayMenuState({ status: "open", anchor: event.currentTarget })}>
-                <span>Display Style</span>
+                <span><Trans>Display Style</Trans></span>
                 <ArrowRightIcon />
             </MenuItem>
             {remoteSync && (
                 <MenuItem>
                     <FormControl>
-                        <FormControlLabel label="Sync Google Drive" control={
+                        <FormControlLabel label={t`Sync Google Drive`} control={
                             <Switch size="small" checked={erdSetting.syncRemoteChanges} disabled={isLocked}
                                 onChange={handleChangeSyncRemote} />
                         } />
@@ -152,16 +156,16 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             )}
             <Divider />
 
-            <MenuItem onClick={initHandleMenu("perspective")}>Perspective</MenuItem>
-            <MenuItem onClick={initHandleMenu("column_group")}>Column Group</MenuItem>
+            <MenuItem onClick={initHandleMenu("perspective")}><Trans>Perspective</Trans></MenuItem>
+            <MenuItem onClick={initHandleMenu("column_group")}><Trans>Column Group</Trans></MenuItem>
             {(database.supportsSchema) && (
-                <MenuItem onClick={initHandleMenu("db_schema")}>DB Schema</MenuItem>
+                <MenuItem onClick={initHandleMenu("db_schema")}><Trans>DB Schema</Trans></MenuItem>
             )}
-            <MenuItem onClick={initHandleMenu("ddl_template")}>DDL Templates</MenuItem>
-            <MenuItem onClick={initHandleMenu("import_ddl")}>Import from DDL</MenuItem>
+            <MenuItem onClick={initHandleMenu("ddl_template")}><Trans>DDL Templates</Trans></MenuItem>
+            <MenuItem onClick={initHandleMenu("import_ddl")}><Trans>Import from DDL</Trans></MenuItem>
             <Divider />
 
-            <MenuItem onClick={initHandleMenu("edit_lock")}>Edit Lock</MenuItem>
+            <MenuItem onClick={initHandleMenu("edit_lock")}><Trans>Edit Lock</Trans></MenuItem>
         </Menu>
     );
 
@@ -201,14 +205,14 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
 
     const displayNameStyleMenu = (
         <Box sx={MENU_ITEM_ROW_STYLE}>
-            <div>Name Style :</div>
+            <div><Trans>Name Style :</Trans></div>
             <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE}>
                 <Select size="small" fullWidth disabled={isLocked} value={erdSetting.displayNameStyle.name}>
                     {DisplayNameStyle.values().map(displayNameStyle => (
                         <MenuItem key={displayNameStyle.name} value={displayNameStyle.name}
                             selected={displayNameStyle.name === erdSetting.displayNameStyle.name}
                             onClick={initHandleChangeDisplayNameStyle(displayNameStyle)}>
-                            {displayNameStyle.name}
+                            {t(NAME_STYLE_LABELS[displayNameStyle.name])}
                         </MenuItem>
                     ))}
                 </Select>
@@ -234,14 +238,14 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
 
     const showColumnStyleMenu = (
         <Box sx={MENU_ITEM_ROW_STYLE}>
-            <div>Show Columns :</div>
+            <div><Trans>Show Columns :</Trans></div>
             <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE}>
                 <Select size="small" fullWidth disabled={isLocked} value={erdSetting.displayColumnStyle.name}>
                     {DisplayColumnStyle.values().map(displayColumnStyle => (
                         <MenuItem key={displayColumnStyle.key} value={displayColumnStyle.name}
                             selected={displayColumnStyle.key === erdSetting.displayColumnStyle.key}
                             onClick={initHandleChangeDisplayColumnStyle(displayColumnStyle)}>
-                            {displayColumnStyle.name}
+                            {t(COLUMN_STYLE_LABELS[displayColumnStyle.key])}
                         </MenuItem>
                     ))}
                 </Select>
@@ -269,7 +273,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     const isMarkerStyleDisabled = isLocked || erdSetting.displayColumnStyle.equals(DisplayColumnStyle.NONE);
     const markerStyleMenu = (
         <Box sx={MENU_ITEM_ROW_STYLE}>
-            <div>UniqueKey / Index :</div>
+            <div><Trans>UniqueKey / Index :</Trans></div>
             <FormControl size="small" sx={MENU_ITEM_SELECT_STYLE} disabled={isMarkerStyleDisabled}>
                 <Select size="small" fullWidth value={erdSetting.displayMarkerStyle.name}>
                     {DisplayMarkerStyle.values().map(displayMarkerStyle => (
@@ -304,7 +308,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
             {markerStyleMenu}
             <Box sx={MENU_ITEM_ROW_STYLE}>
                 <FormControl>
-                    <FormControlLabel label="Show Relation Names" control={
+                    <FormControlLabel label={t`Show Relation Names`} control={
                         <Switch size="small" checked={erdSetting.showRelationNames} disabled={isLocked}
                             onChange={handleChangeShowRelationNames} />
                     } />
@@ -319,7 +323,7 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     };
 
     return (<>
-        <IconButton aria-label="Preferences" aria-expanded={isSettingOpen} aria-haspopup="true"
+        <IconButton aria-label={t`Preferences`} aria-expanded={isSettingOpen} aria-haspopup="true"
             onClick={handleOpenPreference}>
             <SettingsIcon />
         </IconButton>
@@ -348,17 +352,33 @@ const PreferenceMenu = ({ remoteSync = false }: TitlePanelProps) => {
     </>);
 };
 
+// 表示名はモデルの name とは別に持つ。name は選択肢の値やログにも使われ、言語によって変えられない。
+const NAME_STYLE_LABELS: Record<string, MessageDescriptor> = {
+    [DisplayNameStyle.PHYSICAL.name]: msg`Physical`,
+    [DisplayNameStyle.LOGICAL.name]: msg`Logical`,
+    [DisplayNameStyle.BOTH.name]: msg`Logical / Physical`
+};
+
+const COLUMN_STYLE_LABELS: Record<DisplayColumnStyle["key"], MessageDescriptor> = {
+    all: msg`All Columns`, pk: msg`Only PK Columns`, pk_fk: msg`PK or FK Columns`, none: msg`No Columns`
+};
+
+const MARKER_STYLE_LABELS: Record<DisplayMarkerStyle["key"], MessageDescriptor> = {
+    mark: msg`Mark`, numbered: msg`Numbered`, none: msg`Hidden`
+};
+
 type MarkerStyleLabelProps = {
     markerStyle: DisplayMarkerStyle
 };
 
 const MarkerStyleLabel = ({ markerStyle }: MarkerStyleLabelProps) => {
+    const { t } = useLingui();
     const symbols = markerStyle.equals(DisplayMarkerStyle.NONE) ? [] : ["+", "*"];
     const samples = symbols.map(symbol => `${symbol}${markerStyle.numberText(1)}`);
 
     return (
         <span>
-            {markerStyle.name}
+            {t(MARKER_STYLE_LABELS[markerStyle.key])}
             {samples.map(sample => (
                 <React.Fragment key={sample}>
                     {" "}<Box component="code" sx={MARKER_SAMPLE_STYLE}>{sample}</Box>
@@ -398,6 +418,7 @@ const MENU_ITEM_SELECT_STYLE = {
 } as const;
 
 const RemoteSyncIndicator = () => {
+    const { t } = useLingui();
     const countdownRef = React.useRef<SVGCircleElement>(null);
     const schedulerRef = React.useRef<RemoteSyncScheduler | null>(null);
 
@@ -432,9 +453,9 @@ const RemoteSyncIndicator = () => {
     };
 
     return (
-        <Tooltip title="Sync Google Drive" placement="top">
+        <Tooltip title={t`Sync Google Drive`} placement="top">
             <Box sx={SYNC_INDICATOR_CONTAINER_STYLE}>
-                <IconButton size="small" aria-label="Sync Google Drive" onClick={handleRequestSync}>
+                <IconButton size="small" aria-label={t`Sync Google Drive`} onClick={handleRequestSync}>
                     <SyncIcon fontSize="small" />
                 </IconButton>
                 <Box component="svg" sx={SYNC_INDICATOR_STYLE} width={SYNC_INDICATOR_SIZE} height={SYNC_INDICATOR_SIZE}

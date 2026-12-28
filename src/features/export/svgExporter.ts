@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { expandColumnRows, isColumnRowVisible } from "~/models/column-row-expansion";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
 import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
@@ -58,19 +59,19 @@ const initPortableSvg = (erdDocument: ErdDocument, erdCanvas: HTMLElement) => {
     <foreignObject id="ui-overlay" x="0" y="0" width="100%" height="50">
       <div xmlns="http://www.w3.org/1999/xhtml" id="toolbar">
         <span class="erd-toolbar-title">${escapeSvg(erdDocument.documentName)}</span>
-        <span class="erd-toolbar-label">Perspective:</span>
+        <span class="erd-toolbar-label">${escapeSvg(t`Perspective`)}:</span>
         <select id="perspective-select">
-          <option value="all" selected="selected">All</option>
+          <option value="all" selected="selected">${escapeSvg(t`All`)}</option>
           ${perspectiveOptions}
         </select>
-        <input id="search-box" type="text" placeholder="Search tables..."/>
+        <input id="search-box" type="text" placeholder="${escapeSvg(t`Search tables...`)}"/>
         ${PortableViewer.themeSelectHtml()}
         <span style="flex:1"></span>
         <span class="erd-toolbar-zoom">
           <button id="zoom-out-btn">−</button>
           <span id="zoom-display">100%</span>
           <button id="zoom-in-btn">+</button>
-          <button id="zoom-fit-btn">Fit</button>
+          <button id="zoom-fit-btn">${escapeSvg(t`Fit`)}</button>
         </span>
       </div>
     </foreignObject>

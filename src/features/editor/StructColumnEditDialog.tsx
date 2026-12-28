@@ -5,6 +5,7 @@ import {
     FormControlLabel, Paper, Stack, TableCell, TableHead, TableRow, TextField, Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import EdgedIconButton from '~/components/EdgedIconButton';
@@ -44,6 +45,7 @@ type StructColumnEditDialogProps = {
 const StructColumnEditDialog = ({
     isOpen, structColumn, structNestCount, ancestorStructShareIds, onUpdateWrapColumnModels, onClose
 }: StructColumnEditDialogProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
 
     const { columnShareStorage, updateShareStorage, columnStorage, updateColumnStorage } =
@@ -156,7 +158,7 @@ const StructColumnEditDialog = ({
 
     const columnNamePanel = (
         <Stack direction="row" spacing={2}>
-            <FormControlLabel label="Not Null" sx={{ flex: 2 }} control={
+            <FormControlLabel label={t`Not Null`} sx={{ flex: 2 }} control={
                 <Checkbox checked={checkedNotNull} disabled={isLocked}
                     onChange={event => setNotNull(event.target.checked)} />} />
             <Box sx={{ flex: 10 }} >{overriddenPanel}</Box>
@@ -174,13 +176,13 @@ const StructColumnEditDialog = ({
         <Stack direction="row" spacing={1}>
             <TextField inputRef={autoFocusRef} required fullWidth variant="outlined" sx={{ flex: 5 }}
                 disabled={isLocked}
-                label="Physical Name" value={physicalName} onChange={handleChangePhysicalName} />
+                label={t`Physical Name`} value={physicalName} onChange={handleChangePhysicalName} />
             {withLogicalName && (
-                <TextField label="Logical Name" required fullWidth variant="outlined" sx={{ flex: 5 }}
+                <TextField label={t`Logical Name`} required fullWidth variant="outlined" sx={{ flex: 5 }}
                     disabled={isLocked}
                     value={logicalName} onChange={event => setLogicalName(event.target.value)} />
             )}
-            <FormControlLabel label="isArray" sx={{ flex: 2 }} control={
+            <FormControlLabel label={t`isArray`} sx={{ flex: 2 }} control={
                 <Checkbox checked={isArray}
                     disabled={isLocked} onChange={event => setArray(event.target.checked)} />} />
         </Stack>
@@ -212,7 +214,7 @@ const StructColumnEditDialog = ({
                         isChildRelation={() => false} isEditableColumnType={() => true}
                         onUpdateColumnWrapModels={setColumnWrapModels} onUpdateCheckExpression={() => { }} />
                 </Box>
-                <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
+                <ResizableTextField variant="outlined" label={t`Description`} rows={3} disabled={isLocked}
                     value={description} onChange={event => setDescription(event.target.value)} />
             </Stack>
         </Paper>
@@ -230,7 +232,7 @@ const StructColumnEditDialog = ({
             fullWidth maxWidth={withLogicalName ? "xl" : "lg"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
             onSubmitRequest={isLocked ? undefined : (() => handleCompleted(overriddenName))}>
-            <DialogTitle>Edit struct column{structNestCount > 0 ? ` (${structNestCount + 1})` : ""}</DialogTitle>
+            <DialogTitle><Trans>Edit struct column</Trans>{structNestCount > 0 ? ` (${structNestCount + 1})` : ""}</DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -240,7 +242,7 @@ const StructColumnEditDialog = ({
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseDialog}>Cancel</Button>
+                <Button onClick={handleCloseDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (validatedValue === false)}
                     onClick={() => handleCompleted(overriddenName)}>OK</Button>
             </DialogActions>
@@ -269,6 +271,7 @@ type StructColumnModelPanelProps = {
 const StructColumnModelPanel = ({
     structShareId, associateStructColumn, unlinkColumnModel
 }: StructColumnModelPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage, columnStorage } = React.useContext(ColumnShareModelStorageContext);
 
@@ -284,7 +287,7 @@ const StructColumnModelPanel = ({
     const tableHeader = React.useMemo(() => initSearchTableHeader(withLogicalName), [withLogicalName]);
 
     const searchDialog = useInitializeSearchDialog({
-        dialogTitle: "Search struct column model",
+        dialogTitle: t`Search struct column model`,
         tableHeader: tableHeader,
         identity: toStructShareId,
         onFiltering: handleFiltering,
@@ -293,7 +296,7 @@ const StructColumnModelPanel = ({
 
     const searchButton = (<>
         <EdgedIconButton
-            tooltip="Search for column model to be associated" disabled={isLocked}
+            tooltip={t`Search for column model to be associated`} disabled={isLocked}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -308,7 +311,7 @@ const StructColumnModelPanel = ({
     if (structShare == null) {
         return (
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Typography variant="body2">Create new struct column :</Typography>
+                <Typography variant="body2"><Trans>Create new struct column :</Trans></Typography>
                 {searchButton}
             </Stack>
         );
@@ -335,15 +338,15 @@ const StructColumnModelPanel = ({
 
     const unlinkDialog = (
         <Dialog open={isOpenDialog === "unlink"} onClose={handleCloseUnlinkDialog}>
-            <DialogTitle>Unlink column model?</DialogTitle>
+            <DialogTitle><Trans>Unlink column model?</Trans></DialogTitle>
             <DialogContent>
-                <DialogContentText>Are you sure to unlink the struct column model ?</DialogContentText>
+                <DialogContentText><Trans>Are you sure to unlink the struct column model ?</Trans></DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseUnlinkDialog}>Cancel</Button>
+                <Button onClick={handleCloseUnlinkDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" color="warning" ref={autoFocusRef} disabled={isLocked}
                     onClick={handleCompletedUnlink}>
-                    Unlink
+                    <Trans>Unlink</Trans>
                 </Button>
             </DialogActions>
         </Dialog>
@@ -353,7 +356,7 @@ const StructColumnModelPanel = ({
 
     return (
         <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2">Associated with :</Typography>
+            <Typography variant="body2"><Trans>Associated with :</Trans></Typography>
             <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
                 onDelete={handleOpenUnlinkDialog} />
             {searchButton}
@@ -367,12 +370,12 @@ const initSearchTableHeader = (withLogicalName: boolean) => {
         <TableHead>
             <TableRow>
                 <TableCell sx={{ width: "12px" }} align="center"></TableCell>
-                <TableCell>Physical Struct Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Struct Name</TableCell>)}
-                <TableCell>Physical Field Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Field Name</TableCell>)}
-                <TableCell>Type</TableCell>
-                <TableCell>Description</TableCell>
+                <TableCell><Trans>Physical Struct Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Struct Name</Trans></TableCell>)}
+                <TableCell><Trans>Physical Field Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Field Name</Trans></TableCell>)}
+                <TableCell><Trans>Type</Trans></TableCell>
+                <TableCell><Trans>Description</Trans></TableCell>
             </TableRow>
         </TableHead>
     );

@@ -1,11 +1,11 @@
 import { createElement } from 'react';
-import { render } from '@testing-library/react';
 import ViewportContext, { CanvasViewport } from '~/context/ViewportContext';
 import EditModeContext from '~/context/EditModeContext';
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from '~/context/ErdDocumentsHolderContext';
 import { SelectEntityContext } from '~/context/SelectEntityContext';
 import ErdTableView from '~/features/canvas/ErdTableView';
 import download from '~/components/file-downloader';
+import { downloadHtml } from '~/features/export/htmlExporter';
 import { downloadSvg } from '~/features/export/svgExporter';
 import { EditModeType } from '~/models/EditMode';
 import SelectState from '~/models/SelectState';
@@ -20,6 +20,8 @@ import {
     initDisplayFixture, LABEL_COLOR, LINE_COLOR, ordersTable, relationView, TABLE_BACKGROUND, usersTable
 } from '~/features/export/__tests__/displayFixture';
 import { ErdPaletteResolver } from '~/components/ErdTheme';
+import DisplayMessages from '~/components/i18n/DisplayMessages';
+import { render } from '~/components/i18n/__tests__/render';
 import PortableData from '~/features/export/portable-data';
 import PortableTheme from '~/features/export/portable-theme';
 import PortableViewer from '~/features/export/portable-viewer';
@@ -262,5 +264,34 @@ describe('svgExporter markers', () => {
 
         expect(svgContent).toContain(`uq_users_email</title>${uniqueKeyText}</text>`);
         expect(svgContent).toContain(`idx_users_email</title>${indexText}</text>`);
+    });
+});
+
+describe('exported files in Japanese', () => {
+    afterEach(() => { DisplayMessages.activate('en'); });
+
+    test.each([
+        { format: 'HTML', downloadFile: downloadHtml },
+        { format: 'SVG', downloadFile: downloadSvg }
+    ])('the $format toolbar and the viewer script carry the language at export time', async ({ downloadFile }) => {
+        DisplayMessages.activate('ja');
+        downloadFile(initDisplayFixture(), document.createElement('div'));
+
+        const [, blob] = vi.mocked(download).mock.lastCall ?? [];
+        const content = await readBlobText(blob as Blob);
+
+        expect(content).toContain('Perspective:');
+        expect(content).toContain('placeholder="テーブルを検索..."');
+        expect(content).toContain('>テーマ: ダーク</option>');
+        expect(content).toContain('"virtualRelation":"仮想（FK 制約なし）"');
+        expect(content).not.toContain('Search tables...');
+    });
+
+    test('the relation card built in the exported file is translated', () => {
+        DisplayMessages.activate('ja');
+        const [relation] = PortableData.of(initDisplayFixture()).relations;
+        const buildCard = new Function('relation', `${PortableViewer.runtimeScript()}; return erdBuildRelationCard(relation);`);
+
+        expect(buildCard(relation)).toContain('>親 (1)</div>');
     });
 });

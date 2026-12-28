@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, ButtonBase, IconButton, Popover, Stack } from "@mui/material";
 import CircleIcon from '@mui/icons-material/Circle';
+import { useLingui } from "@lingui/react/macro";
 
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
@@ -18,7 +19,7 @@ type ColorSelectorProps = {
 const ColorSelector = ({
     color = ColorValue.WHITE, shape = "circle", disabled = false, callback
 }: ColorSelectorProps) => {
-
+    const { t } = useLingui();
     const { colorTheme } = React.useContext(ThemePreferenceContext);
     const [anchorElement, setAnchorElement] = React.useState<HTMLButtonElement | HTMLDivElement | null>(null);
     const tabStopSwatchRef = useAutoFocus<HTMLButtonElement>(anchorElement != null);
@@ -46,14 +47,14 @@ const ColorSelector = ({
 
     const disabledStyle = disabled ? { opacity: 0.4 } : {};
     const selectorButton = (shape === "circle") ? (
-        <IconButton aria-label="Select color" disabled={disabled} onClick={handleClick} sx={disabledStyle}>
+        <IconButton aria-label={t`Select color`} disabled={disabled} onClick={handleClick} sx={disabledStyle}>
             <CircleIcon sx={{
                 color: displayColor.toRgba(),
                 stroke: displayColor.reverseGrayscale().toRgba(), strokeWidth: "1px"
             }} />
         </IconButton>
     ) : (
-        <Box role="button" tabIndex={disabled ? -1 : 0} aria-label="Select color" aria-disabled={disabled}
+        <Box role="button" tabIndex={disabled ? -1 : 0} aria-label={t`Select color`} aria-disabled={disabled}
             onClick={disabled ? undefined : handleClick} onKeyDown={disabled ? undefined : handleKeyDown} sx={{
             ...disabledStyle,
             height: "30px",

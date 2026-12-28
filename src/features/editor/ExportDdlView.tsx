@@ -3,6 +3,8 @@ import {
     Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
     FormControl, FormControlLabel, Grid, InputLabel, MenuItem, Paper, Select, Stack, TextField, Typography
 } from "@mui/material";
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import download from "~/components/file-downloader";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -22,6 +24,7 @@ type ExportDdlViewProps = {
 };
 
 const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewProps) => {
+    const { t } = useLingui();
     const isLocked = useEditLocked();
     const erdDocument: ErdDocument = documentsHolder.current();
     const erdSetting: ErdSettingModel = erdDocument.erdSettingModel;
@@ -86,53 +89,53 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
                 <Typography variant="subtitle1" gutterBottom>CREATE :</Typography>
                 <Grid container sx={{ justifyContent: "flex-start", alignItems: "center" }}>
                     <Grid size={{ md: mdSize, sm: 6 }}>
-                        <FormControlLabel label="Tables" control={
+                        <FormControlLabel label={t`Tables`} control={
                             <Checkbox checked={withTable === true}
                                 onChange={(event) => setWithTable(event.target.checked)} />} />
                     </Grid>
                     <Grid size={{ md: mdSize, sm: 6 }}>
-                        <FormControlLabel label="Indexes" control={
+                        <FormControlLabel label={t`Indexes`} control={
                             <Checkbox checked={withIndex === true}
                                 onChange={(event) => setWithIndex(event.target.checked)} />} />
                     </Grid>
                     <Grid size={{ md: mdSize, sm: 6 }}>
-                        <FormControlLabel label="Foreign Keys" control={
+                        <FormControlLabel label={t`Foreign Keys`} control={
                             <Checkbox checked={withForeignKey === true}
                                 onChange={(event) => setWithForeignKey(event.target.checked)} />} />
                     </Grid>
                     {(database.supportsSchema) && (
                         <Grid size={{ md: mdSize, sm: 6 }}>
-                            <FormControlLabel label="Schemas" control={
+                            <FormControlLabel label={t`Schemas`} control={
                                 <Checkbox checked={withSchema === true}
                                     onChange={(event) => setWithSchema(event.target.checked)} />} />
                         </Grid>
                     )}
                     <Grid size={{ md: mdSize, sm: 6 }}>
-                        <FormControlLabel label="Table templates" control={
+                        <FormControlLabel label={t`Table templates`} control={
                             <Checkbox checked={withTableTemplate === true}
                                 onChange={(event) => setWithTableTemplate(event.target.checked)} />} />
                     </Grid>
                 </Grid>
                 <Grid container spacing={1} sx={{ justifyContent: "flex-start", alignItems: "center" }}>
                     <Grid size={{ xs: 3 }}>
-                        <FormControlLabel label="Comments" control={
+                        <FormControlLabel label={t`Comments`} control={
                             <Checkbox checked={withComment === true}
                                 onChange={(event) => setWithComment(event.target.checked)} />} />
                     </Grid>
                     <Grid size={{ xs: 4 }}>
                         <FormControl fullWidth size="small">
-                            <InputLabel id="ddl-comment-style-label">Comment Style</InputLabel>
-                            <Select labelId="ddl-comment-style-label" label="Comment Style"
+                            <InputLabel id="ddl-comment-style-label"><Trans>Comment Style</Trans></InputLabel>
+                            <Select labelId="ddl-comment-style-label" label={t`Comment Style`}
                                 value={commentStyle} disabled={withComment === false}
                                 onChange={(event) => setCommentStyle(event.target.value as DdlCommentStyle)}>
-                                <MenuItem value="logical_name">Logical Name</MenuItem>
-                                <MenuItem value="with_description">Logical Name + Description</MenuItem>
+                                <MenuItem value="logical_name"><Trans>Logical Name</Trans></MenuItem>
+                                <MenuItem value="with_description"><Trans>Logical Name + Description</Trans></MenuItem>
                             </Select>
                         </FormControl>
                     </Grid>
                     <Grid size={{ xs: 3 }} sx={{ textAlign: "right", paddingRight: 2 }}>
                         <Typography variant="body2" color={disabledSeparator ? "textSecondary" : "textPrimary"}>
-                            Comment separator :
+                            <Trans>Comment separator :</Trans>
                         </Typography>
                     </Grid>
                     <Grid size={{ xs: 1 }}>
@@ -147,12 +150,12 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
 
     return (
         <Dialog fullWidth maxWidth="md" open={isViewOpen} onClose={onClose} onKeyDownCapture={handleKeyDownCapture}>
-            <DialogTitle>Export DDL</DialogTitle>
+            <DialogTitle><Trans>Export DDL</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
                     <TextField inputRef={autoFocusRef} fullWidth required variant="outlined"
-                        label="DDL File Name" value={fileName}
+                        label={t`DDL File Name`} value={fileName}
                         onChange={event => setFileName(event.target.value)} onKeyDown={handleEnterDown} />
                     {optionPanel}
                     {(invalidMessages.length > 0) && (
@@ -167,9 +170,9 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={invalidMessages.length > 0}
-                    onClick={handleExport}>Export DDL</Button>
+                    onClick={handleExport}><Trans>Export DDL</Trans></Button>
             </DialogActions>
         </Dialog>
     );
@@ -178,7 +181,10 @@ const ExportDdlView = ({ documentsHolder, isViewOpen, onClose }: ExportDdlViewPr
 const initInvalidMessages = (erdDocument: ErdDocument) => {
     return erdDocument.getTableViewModels()
         .filter(tableView => tableView.tableModel.columnEntries.length === 0)
-        .map(tableView => `Table "${tableView.tableModel.physicalName}" has no columns.`);
+        .map(tableView => {
+            const tableName = tableView.tableModel.physicalName;
+            return t`Table "${tableName}" has no columns.`;
+        });
 }
 
 export default ExportDdlView;

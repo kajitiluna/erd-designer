@@ -6,6 +6,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import SearchIcon from "@mui/icons-material/Search";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import ViewportContext, { CanvasViewport } from "~/context/ViewportContext";
 import PortalCanvasContext from "~/context/PortalCanvasContext";
@@ -23,6 +24,7 @@ import SimpleColumnModel from "~/models/database/SimpleColumnModel";
 import StructColumnModel from "~/models/database/StructColumnModel";
 
 const CanvasSearchPanel = () => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { searchState, searchAction } = useCanvasSearch();
 
@@ -37,7 +39,7 @@ const CanvasSearchPanel = () => {
 
     if (searchState.isActive === false) {
         return (
-            <FloatingIconButton ariaLabel="search" onClick={searchAction.openSearch}>
+            <FloatingIconButton ariaLabel={t`search`} onClick={searchAction.openSearch}>
                 <SearchIcon />
             </FloatingIconButton>
         );
@@ -94,7 +96,7 @@ const CanvasSearchPanel = () => {
         <Paper elevation={3} sx={PANEL_STYLE}>
             <Box sx={SEARCH_TEXT_ROW_STYLE}>
                 <SearchIcon sx={SEARCH_ICON_STYLE} />
-                <InputBase autoFocus sx={INPUT_STYLE} value={searchState.searchTerm} placeholder="Search..."
+                <InputBase autoFocus sx={INPUT_STYLE} value={searchState.searchTerm} placeholder={t`Search...`}
                     onChange={handleInputChange} onKeyDown={handleKeyDown} />
                 <Stack direction="row" sx={{ width: "40px", justifyContent: "center", alignItems: "flex-end" }}>
                     <Typography variant="caption" sx={MATCH_COUNT_STYLE}>
@@ -116,15 +118,15 @@ const CanvasSearchPanel = () => {
 
             <Stack direction="row" spacing={1} sx={SEARCH_TYPE_ROW_STYLE}>
                 <FormControlLabel sx={FORM_CONTROL_LABEL_STYLE}
-                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}>Table</Typography>}
+                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}><Trans>Table</Trans></Typography>}
                     control={<Checkbox size="small" sx={CHECKBOX_STYLE} checked={searchState.searchTargets.onTable}
                         onChange={initHandleTargetChange("onTable")} />} />
                 <FormControlLabel sx={FORM_CONTROL_LABEL_STYLE}
-                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}>Column</Typography>}
+                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}><Trans>Column</Trans></Typography>}
                     control={<Checkbox size="small" sx={CHECKBOX_STYLE} checked={searchState.searchTargets.onColumn}
                         onChange={initHandleTargetChange("onColumn")} />} />
                 <FormControlLabel sx={FORM_CONTROL_LABEL_STYLE}
-                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}>Memo</Typography>}
+                    label={<Typography variant="caption" sx={CHECKBOX_LABEL_STYLE}><Trans>Memo</Trans></Typography>}
                     control={<Checkbox size="small" sx={CHECKBOX_STYLE} checked={searchState.searchTargets.onMemo}
                         onChange={initHandleTargetChange("onMemo")} />} />
                 <FormControlLabel disabled={!showRelationNames} sx={FORM_CONTROL_LABEL_STYLE}
@@ -132,7 +134,7 @@ const CanvasSearchPanel = () => {
                         color: showRelationNames
                             ? "var(--mui-palette-erd-textSecondary)" : "var(--mui-palette-erd-textDisabled)"
                     }}>
-                        Relation
+                        <Trans>Relation</Trans>
                     </Typography>}
                     control={<Checkbox size="small" disabled={!showRelationNames} sx={CHECKBOX_STYLE}
                         checked={searchState.searchTargets.onRelation && showRelationNames}
@@ -724,8 +726,10 @@ const collectRelationLabelMatches = (
         });
 };
 
+// 親要素の幅は閉じた状態の検索ボタン分しかなく、パネルは中身の最小幅まで縮む。
+// 日本語は 1 文字ごとに折り返せるため、折り返しを禁じないとチェックボックスの文言が縦に並ぶ。
 const PANEL_STYLE = {
-    position: "absolute", top: 0, right: 0, zIndex: 1,
+    position: "absolute", top: 0, right: 0, zIndex: 1, whiteSpace: "nowrap",
     borderRadius: "8px", padding: "8px", display: "inline-flex", flexDirection: "column"
 } as const;
 
@@ -733,6 +737,7 @@ const SEARCH_TEXT_ROW_STYLE = { display: "flex", alignItems: "center", gap: "4px
 const SEARCH_ICON_STYLE = { fontSize: 20, color: "var(--mui-palette-erd-iconMuted)", flexShrink: 0 } as const;
 
 const INPUT_STYLE = {
+    flexGrow: 1, minWidth: "120px",
     fontSize: "13px", height: "32px", padding: "0 8px", borderRadius: "4px",
     border: "1px solid var(--mui-palette-erd-cellBorder)",
     "&:focus-within": { borderColor: "primary.main" }

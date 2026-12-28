@@ -1,4 +1,5 @@
 import { Alert, AlertTitle, Stack, SxProps, Theme, Typography } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 // .erm 変換など、業務ごとに異なる変換処理が生成する「非成功項目の一覧」を表示するための汎用コンポーネント。
 // 表示対象のフィルタリング (success を除く、など) は業務側の判断のため、呼び出し側で済ませてから渡すこと。
@@ -18,9 +19,11 @@ const ConversionReportAlert = ({ items, sx }: ConversionReportAlertProps): React
         return <></>;
     }
 
+    const itemCount = items.length;
+
     return (
         <Alert severity="warning" sx={sx}>
-            <AlertTitle>Conversion report ({items.length})</AlertTitle>
+            <AlertTitle><Trans>Conversion report ({itemCount})</Trans></AlertTitle>
             <Stack spacing={0.5}>
                 {items.map((item, index) => {
                     return (

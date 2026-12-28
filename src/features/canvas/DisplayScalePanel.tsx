@@ -2,12 +2,14 @@ import React from "react";
 import { Box, ButtonGroup, FormControl, IconButton, MenuItem, Select, SelectChangeEvent } from "@mui/material";
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
+import { useLingui } from "@lingui/react/macro";
 
 import ViewportContext from "~/context/ViewportContext";
 
 const DISPLAY_SCALES = [0.05, 0.1, 0.25, 0.5, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as readonly number[];
 
 const DisplayScalePanel = () => {
+    const { t } = useLingui();
     const { scaleState, viewport } = React.useContext(ViewportContext);
     const nearestIndex = findNearestPresetIndex(scaleState.scale);
 
@@ -31,8 +33,8 @@ const DisplayScalePanel = () => {
 
     return (
         <Box sx={PANEL_STYLE}>
-            <ButtonGroup orientation="horizontal" aria-label="horizontal button group" sx={BUTTON_STYLE}>
-                <IconButton aria-label="zoom out" size="small"
+            <ButtonGroup orientation="horizontal" aria-label={t`Zoom`} sx={BUTTON_STYLE}>
+                <IconButton aria-label={t`zoom out`} size="small"
                     disabled={nearestIndex <= 0} onClick={handleZoomOut}>
                     <ZoomOutIcon />
                 </IconButton>
@@ -51,7 +53,7 @@ const DisplayScalePanel = () => {
                         )}
                     </Select>
                 </FormControl>
-                <IconButton aria-label="zoom in" size="small"
+                <IconButton aria-label={t`zoom in`} size="small"
                     disabled={nearestIndex >= DISPLAY_SCALES.length - 1} onClick={handleZoomIn}>
                     <ZoomInIcon />
                 </IconButton>

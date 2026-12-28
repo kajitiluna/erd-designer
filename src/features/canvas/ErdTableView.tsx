@@ -8,6 +8,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import ColorSelector from "~/components/ColorSelector";
 import TopLeftTooltip from "~/components/TopLeftTooltip";
@@ -680,6 +681,8 @@ const InnerErdTableView = ({
         ? `${ERD_TABLE_VIEW_CLASS_NAME} ${styleClasses.selectedBox}`
         : ERD_TABLE_VIEW_CLASS_NAME;
 
+    const quotedTableName = `'${tableModel.physicalName}'`;
+
     return (
         <Box sx={tableStyle} ref={containerRef}>
             {wrapTableTooltip(
@@ -697,16 +700,16 @@ const InnerErdTableView = ({
                 onEditAction={onEditAction} onOpenDeleteDialog={onOpenDeleteDialog} />
 
             <Dialog open={isOpenDeletingDialog} onClose={handleCloseDeletingDialog}>
-                <DialogTitle>Delete table?</DialogTitle>
+                <DialogTitle><Trans>Delete table?</Trans></DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Are you sure to delete the table {`'${tableModel.physicalName}'`} ?
+                        <Trans>Are you sure to delete the table {quotedTableName} ?</Trans>
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDeletingDialog}>Cancel</Button>
+                    <Button onClick={handleCloseDeletingDialog}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
-                        onClick={handleDeleteTable}>Delete</Button>
+                        onClick={handleDeleteTable}><Trans>Delete</Trans></Button>
                 </DialogActions>
             </Dialog>
         </Box>
@@ -802,6 +805,7 @@ type TableOperationPanelProps = {
 const TableOperationPanel = ({
     tableView, containerRef, selected, tableElementRef, operationPanelRef, onEditAction, onOpenDeleteDialog
 }: TableOperationPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { scaleState } = React.useContext(ViewportContext);
     const { editMode } = React.useContext(EditModeContext);
@@ -911,27 +915,27 @@ const TableOperationPanel = ({
                     color={tableView.headerColor.background} disabled={isLocked}
                     callback={handleSetColor} />
                 {(perspectives.length > 0) && (
-                    <Tooltip title="Perspective" placement="top-end">
+                    <Tooltip title={t`Perspective`} placement="top-end">
                         <IconButton onClick={handleSettingPerspectiveDialog}>
                             <VisibilityIcon />
                         </IconButton>
                     </Tooltip>
                 )}
-                <Tooltip title="Edit" placement="top-end">
+                <Tooltip title={t`Edit`} placement="top-end">
                     <IconButton onClick={handleOpenEditDialog}>
                         <EditIcon />
                     </IconButton>
                 </Tooltip>
-                <Tooltip title="Duplicate" placement="top-end">
+                <Tooltip title={t`Duplicate`} placement="top-end">
                     <span>
-                        <IconButton aria-label="Duplicate" disabled={isLocked} onClick={handleDuplicate}>
+                        <IconButton aria-label={t`Duplicate`} disabled={isLocked} onClick={handleDuplicate}>
                             <ContentCopyIcon />
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Tooltip title="Delete" placement="top-end">
+                <Tooltip title={t`Delete`} placement="top-end">
                     <span>
-                        <IconButton aria-label="Delete" disabled={isLocked} onClick={() => onOpenDeleteDialog(true)}>
+                        <IconButton aria-label={t`Delete`} disabled={isLocked} onClick={() => onOpenDeleteDialog(true)}>
                             <DeleteIcon />
                         </IconButton>
                     </span>

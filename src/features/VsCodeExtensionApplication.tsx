@@ -1,5 +1,6 @@
 import React from "react";
 import { CircularProgress } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 import ExternalDocumentChangeDispatcher from "~/components/ExternalDocumentChangeDispatcher";
 import ErdDocument from "~/models/ErdDocument";
@@ -38,6 +39,12 @@ const VsCodeExtensionApplication = (prop: { vscodeApi: VsCodeApi }) => {
         notifySaveDocument(vscodeApi, documentUri)(erdDocument, message);
     }, [vscodeApi, documentUri, changeDispatcher]);
 
+    // 開いた .erd ファイルの形式が不正だった場合。
+    // 読み込みに失敗すると documentUri は空のままなので、読み込み中の判定より先に確かめる。
+    if (loadResult === "failure") {
+        return (<div><Trans>Failed to load erd file.</Trans></div>);
+    }
+
     // 初期化処理が終わっていない場合は、読み込み中であることを示す
     if (documentUri === "") {
         // VSCode 側に準備完了を通知する。その後、上記の message イベントが発火されるのを待つ。
@@ -45,11 +52,6 @@ const VsCodeExtensionApplication = (prop: { vscodeApi: VsCodeApi }) => {
         console.debug("Sent ready event to vscode extension.");
 
         return (<CircularProgress />);
-    }
-
-    // 開いた .erd ファイルの形式が不正だった場合
-    if (loadResult === "failure") {
-        return (<div>Failed to load erd file.</div>);
     }
 
     if (initDocument === null) {

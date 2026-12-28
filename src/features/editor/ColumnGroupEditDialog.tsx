@@ -1,5 +1,6 @@
 import React from "react";
 import { Button, DialogActions, DialogContent, DialogTitle, Divider, Stack, TextField } from "@mui/material";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -22,6 +23,7 @@ type ColumnGroupEditDialogProps = {
 };
 
 const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEditDialogProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const erdDocument: ErdDocument = documentsHolder.current();
 
@@ -81,13 +83,13 @@ const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEdit
                 fullWidth maxWidth={withLogicalName ? "lg" : "md"} sx={{ userSelect: "none" }}
                 open={isOpen} onClose={initHandleCloseDialog(onClose)}
                     onSubmitRequest={isLocked ? undefined : handleCompleted}>
-                <DialogTitle>Edit Column Group</DialogTitle>
+                <DialogTitle><Trans>Edit Column Group</Trans></DialogTitle>
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
                         <EditLockNotice />
                         <TextField inputRef={autoFocusRef} fullWidth required variant="outlined"
-                            label="GroupName" value={groupName} disabled={isLocked}
+                            label={t`GroupName`} value={groupName} disabled={isLocked}
                             onChange={event => setGroupName(event.target.value)} />
                         <ColumnViewTable
                             columnWrapModels={columnWrapModels}
@@ -96,13 +98,13 @@ const ColumnGroupEditDialog = ({ isOpen, columnGroup, onClose }: ColumnGroupEdit
                             isEditableColumnType={() => true}
                             onUpdateColumnWrapModels={setColumnWrapModels}
                             onUpdateCheckExpression={() => { }} />
-                        <ResizableTextField variant="outlined" id="description" label="Description" rows={3}
+                        <ResizableTextField variant="outlined" id="description" label={t`Description`} rows={3}
                             disabled={isLocked}
                             value={description} onChange={(event) => setDescription(event.target.value)} />
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={onClose}>Cancel</Button>
+                    <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                         onClick={handleCompleted}>OK</Button>
                 </DialogActions>

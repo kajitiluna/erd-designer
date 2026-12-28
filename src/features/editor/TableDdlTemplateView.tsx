@@ -6,6 +6,8 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import { msg, t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import RowKeyNavigation from "~/components/keyboard/RowKeyNavigation";
@@ -217,10 +219,10 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                 <TableHead>
                     <TableRow>
                         <TableCell sx={{ width: "40px" }} />
-                        <TableCell>Name</TableCell>
-                        <TableCell>Table</TableCell>
-                        <TableCell>Column</TableCell>
-                        <TableCell sx={{ width: "70px" }}>Use</TableCell>
+                        <TableCell><Trans>Name</Trans></TableCell>
+                        <TableCell><Trans>Table</Trans></TableCell>
+                        <TableCell><Trans>Column</Trans></TableCell>
+                        <TableCell sx={{ width: "70px" }}><Trans>Use</Trans></TableCell>
                     </TableRow>
                 </TableHead>
                 <TableBody ref={tableBodyRef}>
@@ -229,7 +231,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                         : (
                             <TableRow>
                                 <TableCell colSpan={5} align="center" sx={{ p: 2 }}>
-                                    (No items)
+                                    <Trans>(No items)</Trans>
                                 </TableCell>
                             </TableRow>
                         )}
@@ -243,15 +245,15 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "center" }}>
                 <Button variant="outlined" startIcon={<AddIcon />} disabled={isLocked}
                     onClick={() => setDialogMode("add")}>
-                    Add
+                    <Trans>Add</Trans>
                 </Button>
                 <Button variant="outlined" startIcon={<EditIcon />}
                     disabled={selectedTemplate == null} onClick={() => setDialogMode("edit")}>
-                    Edit
+                    <Trans>Edit</Trans>
                 </Button>
                 <Button variant="outlined" startIcon={<DeleteIcon />} color="error"
                     disabled={isLocked || (selectedTemplate == null)} onClick={() => setDialogMode("delete")}>
-                    Delete
+                    <Trans>Delete</Trans>
                 </Button>
             </Stack>
         </Box>
@@ -297,19 +299,20 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
         setDialogMode("");
     };
 
+    const quotedTemplateName = `'${selectedTemplate?.name ?? ""}'`;
     const deleteDialog = ((selectedTemplate == null) || (dialogMode !== "delete")) ? null : (
         <Dialog open onClose={handleCloseSubDialog}>
-            <DialogTitle>Delete DDL template?</DialogTitle>
+            <DialogTitle><Trans>Delete DDL template?</Trans></DialogTitle>
             <DialogContent>
                 <DialogContentText>
-                    Are you sure to delete the DDL template {`'${selectedTemplate.name}'`} ?
+                    <Trans>Are you sure to delete the DDL template {quotedTemplateName} ?</Trans>
                 </DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseSubDialog}>Cancel</Button>
+                <Button onClick={handleCloseSubDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" color="error" ref={deleteFocusRef} disabled={isLocked}
                     onClick={handleDeleteTemplate}>
-                    Delete
+                    <Trans>Delete</Trans>
                 </Button>
             </DialogActions>
         </Dialog>
@@ -320,7 +323,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
     return (<>
         <Dialog fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}>
-            <DialogTitle>DDL Templates</DialogTitle>
+            <DialogTitle><Trans>DDL Templates</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -329,7 +332,7 @@ const TableDdlTemplateView = ({ isOpen, onClose }: TableDdlTemplateViewProps) =>
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Close</Button>
+                <Button onClick={onClose}><Trans>Close</Trans></Button>
             </DialogActions>
         </Dialog>
         {showEditDialog && (
@@ -364,17 +367,17 @@ const initTemplateDetailPanel = (template: TableDdlTemplateModel | null) => {
                 textAlign: "center", display: "flex",
                 flexDirection: "column", justifyContent: "center", height: "100%"
             }}>
-                <Typography variant="body2" gutterBottom>Select DDL template.</Typography>
+                <Typography variant="body2" gutterBottom><Trans>Select DDL template.</Trans></Typography>
             </Box>
         );
     }
 
     return (
         <Stack direction="column" spacing={2}>
-            <ResizableTextField variant="outlined" label="Prologue (output once)" rows={6}
+            <ResizableTextField variant="outlined" label={t`Prologue (output once)`} rows={6}
                 slotProps={{ input: { readOnly: true, sx: MONOSPACE_INPUT_SX } }}
                 value={template.prologue} />
-            <ResizableTextField variant="outlined" label="Per-table query" rows={6}
+            <ResizableTextField variant="outlined" label={t`Per-table query`} rows={6}
                 slotProps={{ input: { readOnly: true, sx: MONOSPACE_INPUT_SX } }}
                 value={template.tableQuery} />
         </Stack>
@@ -390,6 +393,7 @@ type TableDdlTemplateEditDialogProps = {
 };
 
 const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: TableDdlTemplateEditDialogProps) => {
+    const { t } = useLingui();
     const [name, setName] = React.useState(template?.name ?? "");
     const [tableNamePattern, setTableNamePattern] = React.useState(template?.tableNamePattern ?? "");
     const [columnNamePattern, setColumnNamePattern] = React.useState(template?.columnNamePattern ?? "");
@@ -418,39 +422,41 @@ const TableDdlTemplateEditDialog = ({ isOpen, template, onSave, onClose }: Table
         <DraggableDialog layoutName="ddl-template-edit" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>{(template == null) ? "Add DDL Template" : "Edit DDL Template"}</DialogTitle>
+            <DialogTitle>
+                {(template == null) ? <Trans>Add DDL Template</Trans> : <Trans>Edit DDL Template</Trans>}
+            </DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
                     <EditLockNotice />
                     <TextField inputRef={autoFocusRef} required fullWidth variant="outlined"
-                        label="Name" value={name} disabled={isLocked}
+                        label={t`Name`} value={name} disabled={isLocked}
                         onChange={event => setName(event.target.value)} />
                     <Stack direction="row" spacing={2}>
-                        <TextField fullWidth variant="outlined" label="Table name regex" disabled={isLocked}
-                            helperText="Empty = all tables. The whole physical table name must match."
+                        <TextField fullWidth variant="outlined" label={t`Table name regex`} disabled={isLocked}
+                            helperText={t`Empty = all tables. The whole physical table name must match.`}
                             value={tableNamePattern} onChange={event => setTableNamePattern(event.target.value)} />
-                        <TextField fullWidth variant="outlined" label="Column name regex" disabled={isLocked}
-                            helperText={"Empty = any. The table must have a column whose whole physical name matches."}
+                        <TextField fullWidth variant="outlined" label={t`Column name regex`} disabled={isLocked}
+                            helperText={t`Empty = any. The table must have a column whose whole physical name matches.`}
                             value={columnNamePattern} onChange={event => setColumnNamePattern(event.target.value)} />
                     </Stack>
 
                     {(patternMessage != null) && (
-                        <Alert severity="warning">Invalid regular expression: {patternMessage}</Alert>
+                        <Alert severity="warning"><Trans>Invalid regular expression: {patternMessage}</Trans></Alert>
                     )}
 
                     <ResizableTextField variant="outlined" rows={4} disabled={isLocked}
-                        label="Prologue (output once per template; placeholders are not replaced)"
+                        label={t`Prologue (output once per template; placeholders are not replaced)`}
                         slotProps={{ input: { sx: MONOSPACE_INPUT_SX } }}
                         value={prologue} onChange={event => setPrologue(event.target.value)} />
-                    <ResizableTextField variant="outlined" rows={6} label="Per-table query" disabled={isLocked}
+                    <ResizableTextField variant="outlined" rows={6} label={t`Per-table query`} disabled={isLocked}
                         slotProps={{ input: { sx: MONOSPACE_INPUT_SX } }}
                         value={tableQuery} onChange={event => setTableQuery(event.target.value)} />
                     <PlaceholderGuide />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
@@ -466,41 +472,50 @@ const findInvalidPatternMessage = (patterns: string[]): string | null => {
 };
 
 const PlaceholderGuide = () => {
+    const { t } = useLingui();
+
     // ダイアログ全体は選択不可だが、placeholder や例をコピーして貼れるよう説明だけ選択可能にする。
     return (
         <Alert severity="info" icon={false} sx={{ userSelect: "text" }}>
-            <Typography variant="subtitle2" gutterBottom>Placeholders</Typography>
-            {PLACEHOLDER_GUIDES.map(guide => (
-                <Typography key={guide.placeholder} variant="body2" sx={{ mb: 0.5 }}>
-                    <Box component="code" sx={MONOSPACE_INPUT_SX}>{guide.placeholder}</Box>
-                    {` — ${guide.description} e.g. ${guide.example}`}
-                </Typography>
-            ))}
-            <Typography variant="body2" sx={{ mt: 1 }}>Placeholders apply to Per-table query only.</Typography>
+            <Typography variant="subtitle2" gutterBottom><Trans>Placeholders</Trans></Typography>
+            {PLACEHOLDER_GUIDES.map(guide => {
+                const description = t(guide.description);
+                const example = guide.example;
+                return (
+                    <Typography key={guide.placeholder} variant="body2" sx={{ mb: 0.5 }}>
+                        <Box component="code" sx={MONOSPACE_INPUT_SX}>{guide.placeholder}</Box>
+                        {" — "}<Trans>{description} e.g. {example}</Trans>
+                    </Typography>
+                );
+            })}
+            <Typography variant="body2" sx={{ mt: 1 }}><Trans>Placeholders apply to Per-table query only.</Trans></Typography>
         </Alert>
     );
 };
 
 // テンプレート文字列リテラルではなく通常の文字列にするため、${...} を展開させない。
+// 翻訳対象の文言に直接書くと ${...} が埋め込み値として解釈されるため、例は値として渡す。
+const TRIGGER_NAME_EXAMPLE = "trg_${simpleTable}_updated_at";
+
 const PLACEHOLDER_GUIDES = [
     {
         placeholder: "${table}",
-        description: "Table reference with schema, quoted if needed.",
+        description: msg`Table reference with schema, quoted if needed.`,
         example: "public.\"user\""
     },
     {
         placeholder: "${simpleTable}",
-        description: "Physical name only: no schema, never quoted. Use it to build names, e.g. trg_${simpleTable}_updated_at.",
+        description: msg`Physical name only: no schema, never quoted. Use it to build names, e.g. ${TRIGGER_NAME_EXAMPLE}.`,
         example: "user"
     },
     {
         placeholder: "${schema}",
-        description: "Schema name, quoted if needed. Empty when the table has no schema.",
+        description: msg`Schema name, quoted if needed. Empty when the table has no schema.`,
         example: "public"
     },
     {
         placeholder: "${column}",
-        description: "Column matched by \"Column name regex\", quoted if needed. Not replaced when the column regex is empty.",
+        description: msg`Column matched by "Column name regex", quoted if needed. Not replaced when the column regex is empty.`,
         example: "updated_at"
     }
 ] as const;

@@ -8,6 +8,8 @@ import {
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import ColumnShareModel from "~/models/database/ColumnShareModel";
@@ -57,6 +59,7 @@ const ColumnEditDialog = ({
     isOpen, columnModel, availableKeyConstraints,
     isEditableColumnType, onUpdateWrapColumnModels, onUpdateCheckExpression, onClose
 }: ColumnEditDialogProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage, updateShareStorage } = React.useContext(ColumnShareModelStorageContext);
 
@@ -185,14 +188,14 @@ const ColumnEditDialog = ({
     const constraintPanel = (
         <Stack direction="row" spacing={2}>
             {availableKeyConstraints && (
-                <FormControlLabel label="Primary Key" control={
+                <FormControlLabel label={t`Primary Key`} control={
                     <Checkbox checked={checkedPrimaryKey} disabled={isLocked} onChange={handleChangePrimary} />} />
             )}
-            <FormControlLabel label="Not Null" control={
+            <FormControlLabel label={t`Not Null`} control={
                 <Checkbox checked={checkedNotNull} disabled={isLocked || checkedPrimaryKey}
                     onChange={event => setNotNull(event.target.checked)} />} />
             {(database.uniqueKeySupport.supportsUniqueKey === true) && availableKeyConstraints && (
-                <FormControlLabel label="Unique" control={
+                <FormControlLabel label={t`Unique`} control={
                     <Checkbox checked={checkedUnique} disabled={isLocked || checkedPrimaryKey}
                         onChange={event => setUnique(event.target.checked)} />} />
             )}
@@ -221,11 +224,11 @@ const ColumnEditDialog = ({
                     associateColumnModel={associateColumnModel}
                     unlinkColumnModel={() => setColumnShareModelId("")} />
                 <Stack direction="row" spacing={1}>
-                    <TextField inputRef={focusRef} label="Physical Name" required fullWidth variant="outlined"
+                    <TextField inputRef={focusRef} label={t`Physical Name`} required fullWidth variant="outlined"
                         disabled={isLocked}
                         value={physicalName} onChange={handleChangePhysicalName} />
                     {withLogicalName && (
-                        <TextField label="Logical Name" required fullWidth variant="outlined" disabled={isLocked}
+                        <TextField label={t`Logical Name`} required fullWidth variant="outlined" disabled={isLocked}
                             value={logicalName}
                             onChange={event => setLogicalName(event.target.value)} />
                     )}
@@ -245,7 +248,9 @@ const ColumnEditDialog = ({
             fullWidth maxWidth={withLogicalName ? "md" : "sm"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
             onSubmitRequest={isLocked ? undefined : (() => handleCompleted(overriddenName))}>
-            <DialogTitle>Edit {database.supportsStructType ? "single" : "table"} column</DialogTitle>
+            <DialogTitle>
+                {database.supportsStructType ? <Trans>Edit single column</Trans> : <Trans>Edit table column</Trans>}
+            </DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -257,12 +262,12 @@ const ColumnEditDialog = ({
                         onInputChange={(_, newValue) => setDefaultValue(newValue ?? "")}
                         onChange={(_, newValue) => setDefaultValue(newValue ?? "")}
                         renderInput={params =>
-                            <TextField {...params} label="Default Value" variant="outlined" fullWidth />
+                            <TextField {...params} label={t`Default Value`} variant="outlined" fullWidth />
                         } />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseDialog}>Cancel</Button>
+                <Button onClick={handleCloseDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (validatedValue === false)}
                     onClick={() => handleCompleted(overriddenName)}>OK</Button>
             </DialogActions>
@@ -332,6 +337,7 @@ type ColumnModelPanelProps = {
 };
 
 const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColumnModel }: ColumnModelPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const [isOpenDialog, setOpenDialog] = React.useState<"search" | "unlink" | "">("");
@@ -366,7 +372,7 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
     }, [withLogicalName]);
 
     const searchDialog = useInitializeSearchDialog({
-        dialogTitle: "Search column model",
+        dialogTitle: t`Search column model`,
         tableHeader: tableHeader,
         identity: toColumnShareId,
         onFiltering: handleFiltering,
@@ -375,7 +381,7 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
 
     const searchButton = (<>
         <EdgedIconButton
-            tooltip="Search for column model to be associated" disabled={isLocked}
+            tooltip={t`Search for column model to be associated`} disabled={isLocked}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -390,7 +396,7 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
     if (columnShare == null) {
         return (
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Typography variant="body2">Create new column :</Typography>
+                <Typography variant="body2"><Trans>Create new column :</Trans></Typography>
                 {searchButton}
             </Stack>
         );
@@ -417,15 +423,15 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
 
     const unlinkDialog = (
         <Dialog open={isOpenDialog === "unlink"} onClose={handleCloseUnlinkDialog}>
-            <DialogTitle>Unlink column model?</DialogTitle>
+            <DialogTitle><Trans>Unlink column model?</Trans></DialogTitle>
             <DialogContent>
-                <DialogContentText>Are you sure to unlink the column model ?</DialogContentText>
+                <DialogContentText><Trans>Are you sure to unlink the column model ?</Trans></DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseUnlinkDialog}>Cancel</Button>
+                <Button onClick={handleCloseUnlinkDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" color="warning" ref={autoFocusRef} disabled={isLocked}
                     onClick={handleCompletedUnlink}>
-                    Unlink
+                    <Trans>Unlink</Trans>
                 </Button>
             </DialogActions>
         </Dialog>
@@ -435,7 +441,7 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
 
     return (
         <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2">Associated with :</Typography>
+            <Typography variant="body2"><Trans>Associated with :</Trans></Typography>
             <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
                 onDelete={handleOpenUnlinkDialog} />
             {searchButton}
@@ -449,10 +455,10 @@ const initSearchTableHeader = (withLogicalName: boolean) => {
         <TableHead>
             <TableRow>
                 <TableCell sx={{ width: "12px" }} align="center"></TableCell>
-                <TableCell>Physical Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Name</TableCell>)}
-                <TableCell>Type</TableCell>
-                <TableCell>Description</TableCell>
+                <TableCell><Trans>Physical Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Name</Trans></TableCell>)}
+                <TableCell><Trans>Type</Trans></TableCell>
+                <TableCell><Trans>Description</Trans></TableCell>
             </TableRow>
         </TableHead>
     );
@@ -484,6 +490,7 @@ type ColumnTypeEditPanelProps = {
 };
 
 const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnType }: ColumnTypeEditPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
 
     const [tabIndex, setTabIndex] = React.useState<number>(0);
@@ -497,9 +504,9 @@ const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColum
 
     return (<>
         <Tabs value={tabIndex} sx={{ mt: -1.5 }} onChange={(_, newValue) => setTabIndex(newValue)}>
-            <Tab label="Base" />
-            <Tab label={`Check${hasCheckExpression ? " (+)" : ""}`} disabled={columnType == null} />
-            <Tab label={`Other Option${hasOtherOption ? " (+)" : ""}`} disabled={columnType == null} />
+            <Tab label={t`Base`} />
+            <Tab label={`${t`Check`}${hasCheckExpression ? " (+)" : ""}`} disabled={columnType == null} />
+            <Tab label={`${t`Other Option`}${hasOtherOption ? " (+)" : ""}`} disabled={columnType == null} />
         </Tabs>
         <div hidden={tabIndex !== 0}>{baseEditPanel}</div>
         <div hidden={tabIndex !== 1}>{initCheckPanel({ attribute, disabled, updateColumnType })}</div>
@@ -512,6 +519,7 @@ const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColum
 };
 
 const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnType }: ColumnTypeEditPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const isLocked = useEditLocked();
 
@@ -610,20 +618,20 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
             <Grid container spacing={1}>
                 <Grid size={{ xs: 12, md: 5 }}>
                     <Autocomplete disableClearable autoHighlight disabled={disabled}
-                        renderInput={params => <TextField  {...params} label="Column Type" />}
+                        renderInput={params => <TextField  {...params} label={t`Column Type`} />}
                         options={columnTypeOptions} filterOptions={filterColumnTypeOptions}
                         value={columnType ? { label: columnType.name, id: columnType.id } : { label: "", id: 0 }}
                         isOptionEqualToValue={(option, value) => option.id === value.id}
                         onChange={(_event, newValue) => handleChangeColumnType(newValue.id)} />
                 </Grid>
                 <Grid size={{ xs: 3, md: 2 }}>
-                    <TextField variant="outlined" label="Precision" type="number"
+                    <TextField variant="outlined" label={t`Precision`} type="number"
                         disabled={(editablePrecision === false) || disabled} required={editablePrecision}
                         error={editablePrecision && (attribute.precision === "")}
                         value={attribute.precision} onChange={handleChangePrecision} />
                 </Grid>
                 <Grid size={{ xs: 3, md: 2 }}>
-                    <TextField variant="outlined" label="Scale" type="number"
+                    <TextField variant="outlined" label={t`Scale`} type="number"
                         disabled={(editableScale === false) || disabled} required={editableScale}
                         error={editableScale && (attribute.scale === "")}
                         value={attribute.scale} onChange={handleChangeScale} />
@@ -631,7 +639,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                 {editableUnsigned && (
                     <Grid size={{ xs: 4, md: 2 }}>
                         <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
-                            <FormControlLabel label="unsigned" control={
+                            <FormControlLabel label={t`unsigned`} control={
                                 <Checkbox disabled={disabled} checked={attribute.unsigned}
                                     onChange={handleChangeUnsigned} />
                             } />
@@ -641,7 +649,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                 {editableArray && (
                     <Grid size={{ xs: 4, md: 2 }}>
                         <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
-                            <FormControlLabel label="isArray" control={
+                            <FormControlLabel label={t`isArray`} control={
                                 <Checkbox disabled={disabled} checked={attribute.isArray && editableArray}
                                     onChange={handleChangeArray} />
                             } />
@@ -658,7 +666,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                     </Grid>
                 )}
             </Grid>
-            <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
+            <ResizableTextField variant="outlined" label={t`Description`} rows={3} disabled={isLocked}
                 value={attribute.description} onChange={handleChangeDescription} />
         </Stack>
     );
@@ -722,18 +730,22 @@ const initCheckPanel = ({
 
     return (
         <Stack direction="column" spacing={2}>
-            <ResizableTextField label="Check Expression" size="small" disabled={disabled} fullWidth variant="outlined"
+            <ResizableTextField label={t`Check Expression`} size="small" disabled={disabled} fullWidth variant="outlined"
                 minRows={3} value={attribute.checkExpression} onChange={handleChangeCheckExpression} />
             <Alert severity="info" variant="outlined">
                 <Typography variant="body2" gutterBottom>
-                    Use {"${this}"} as a placeholder for this column&apos;s physical name.
-                    When exporting DDL, it is replaced with the actual column name —
-                    so the expression stays correct even if the column is renamed.
+                    <Trans>
+                        Use {COLUMN_PLACEHOLDER} as a placeholder for this column&apos;s physical name.
+                        When exporting DDL, it is replaced with the actual column name —
+                        so the expression stays correct even if the column is renamed.
+                    </Trans>
                 </Typography>
             </Alert>
         </Stack>
     );
 };
+
+const COLUMN_PLACEHOLDER = "${this}";
 
 type ColumnExtraOptionPanelProps = {
     extraOption: ColumnTypeAttribute,
@@ -766,14 +778,16 @@ const initExtraOptionPanel = ({
 
             <Alert variant="outlined" severity="warning">
                 <Typography variant="body2" sx={{ paddingBottom: 2 }}>
-                    This expression is embedded directly into the exported DDL without any validation or evaluation.
-                    This is an advanced feature — please verify that the expression is syntactically correct
-                    for your database before use.
+                    <Trans>
+                        This expression is embedded directly into the exported DDL without any validation or evaluation.
+                        This is an advanced feature — please verify that the expression is syntactically correct
+                        for your database before use.
+                    </Trans>
                 </Typography>
                 <Stack direction="column">
-                    <Typography variant="subtitle2" sx={{ color: "text.primary" }}>Other Option Expression</Typography>
+                    <Typography variant="subtitle2" sx={{ color: "text.primary" }}><Trans>Other Option Expression</Trans></Typography>
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        Appended after the column definition in exported DDL:
+                        <Trans>Appended after the column definition in exported DDL:</Trans>
                     </Typography>
                     <ResizableTextField size="small" disabled={disabled} fullWidth variant="outlined" minRows={2}
                         value={extraOption.optionExpression} onChange={handleChangeOptionExpression} />

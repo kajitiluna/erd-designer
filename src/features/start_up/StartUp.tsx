@@ -5,6 +5,8 @@ import {
     Grid, Stack, Typography
 } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 import ErdDocument from "~/models/ErdDocument";
 import { convertErm, ErmLoadSummary } from "~/models/erm";
@@ -61,7 +63,7 @@ const StartUp = ({ documentStorage, onOpenDocument }: StartUpProp) => {
             .then(erdDocument => handleSaveAndOpenDocument(erdDocument, "Load sample erd document."))
             .catch(error => {
                 console.warn(`Failed to load sample erd document. detail : ${error}`);
-                setSampleLoadFailureMessage("Failed to load the sample diagram.");
+                setSampleLoadFailureMessage(t`Failed to load the sample diagram.`);
             });
     };
 
@@ -219,22 +221,22 @@ const LoadFileDialog = ({ isOpen, onLoadDocument, onClose }: LoadFileDialogProp)
 
     return (<>
         <Dialog fullWidth maxWidth="md" open={isOpen} onClose={onClose}>
-            <DialogTitle>Load ER Diagram from .erd / .erm file.</DialogTitle>
+            <DialogTitle><Trans>Load ER Diagram from .erd / .erm file.</Trans></DialogTitle>
             <DialogContent>
                 <Divider />
                 <Stack spacing={3} style={{ margin: "20px" }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
                         <Typography variant="body1">
-                            {(fileName !== "" ? fileName : "Select .erd or .erm file.")}
+                            {(fileName !== "" ? fileName : t`Select .erd or .erm file.`)}
                         </Typography>
-                        <Button variant="contained" onClick={handleSelectFileDialog} >Select file</Button>
+                        <Button variant="contained" onClick={handleSelectFileDialog} ><Trans>Select file</Trans></Button>
                     </Stack>
                 </Stack>
                 {initDocumentSummary(erdDocument)}
                 {initConversionReport(conversionSummaries)}
                 {(failureMessage !== "") && (
                     <Alert severity="error">
-                        <AlertTitle>Failed to load file.</AlertTitle>
+                        <AlertTitle><Trans>Failed to load file.</Trans></AlertTitle>
                         {failureMessage}
                     </Alert>
                 )}
@@ -242,7 +244,7 @@ const LoadFileDialog = ({ isOpen, onLoadDocument, onClose }: LoadFileDialogProp)
             <DialogActions sx={{ margin: "15px", marginTop: "10px" }}>
                 <Button variant="contained" fullWidth size="large"
                     disabled={erdDocument == null} onClick={handleSubmit} >
-                    Start design ER Diagram.
+                    <Trans>Start design ER Diagram.</Trans>
                 </Button>
             </DialogActions>
         </Dialog>
@@ -263,7 +265,7 @@ const initHandleFileLoaded = (
         if (typeof fileContent !== "string") {
             setErdDocument(null);
             setConversionSummaries([]);
-            setFailureMessage("Not a supported file.");
+            setFailureMessage(t`Not a supported file.`);
 
             return;
         }
@@ -293,7 +295,7 @@ const handleLoadedErdFile = (
     } catch (error) {
         console.warn(`Failed to load json file. detail : ${error}`);
 
-        const message = (error instanceof Error) ? error.message : "Unexpected error occurred.";
+        const message = (error instanceof Error) ? error.message : t`Unexpected error occurred.`;
         setFailureMessage(message);
         setConversionSummaries([]);
         setErdDocument(null);
@@ -330,29 +332,29 @@ const initDocumentSummary = (document: ErdDocument | null) => {
     return (
         <Stack spacing={2}>
             <Alert severity="success">
-                <AlertTitle>Succeed to load file.</AlertTitle>
+                <AlertTitle><Trans>Succeed to load file.</Trans></AlertTitle>
             </Alert>
             <Grid container style={{ margin: "20px" }} sx={{ alignItems: "center" }}>
                 <Grid sx={{ justifyContent: "flex-start" }} size={6}>
-                    <Typography variant="body1">Document name :</Typography>
+                    <Typography variant="body1"><Trans>Document name :</Trans></Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "center" }} size={6}>
                     <Typography variant="button">{document.documentName}</Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "flex-start" }} size={6}>
-                    <Typography variant="body1">Database type :</Typography>
+                    <Typography variant="body1"><Trans>Database type :</Trans></Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "center" }} size={6}>
                     <Typography variant="button">{document.getDatabase().name}</Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "flex-start" }} size={6}>
-                    <Typography variant="body1">The count of tables :</Typography>
+                    <Typography variant="body1"><Trans>The count of tables :</Trans></Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "center" }} size={6}>
                     <Typography variant="button">{document.getTableViewModels().length}</Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "flex-start" }} size={6}>
-                    <Typography variant="body1">The count of relations :</Typography>
+                    <Typography variant="body1"><Trans>The count of relations :</Trans></Typography>
                 </Grid>
                 <Grid sx={{ justifyContent: "center" }} size={6}>
                     <Typography variant="button">{document.getRelationViewModels().length}</Typography>

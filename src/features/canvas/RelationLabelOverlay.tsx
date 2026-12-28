@@ -6,6 +6,7 @@ import FormatItalicIcon from "@mui/icons-material/FormatItalic";
 import StrikethroughSIcon from "@mui/icons-material/StrikethroughS";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
+import { useLingui } from "@lingui/react/macro";
 
 import useStateRef from "~/components/useStateRef";
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
@@ -264,7 +265,7 @@ type RelationLabelToolbarProps = {
 const useRelationLabelToolbar = ({
     relationView, toolbarCanvasElement, labelElement, labelLeft, labelTop, isLabelDragging
 }: RelationLabelToolbarProps) => {
-
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode } = React.useContext(EditModeContext);
     const { scaleState } = React.useContext(ViewportContext);
@@ -344,25 +345,25 @@ const useRelationLabelToolbar = ({
             <IconButton size="small" disabled={isLocked} onClick={() => handleFontSizeChange(1)}>
                 <AddIcon fontSize="small" />
             </IconButton>
-            <Tooltip title="Bold" placement="top">
+            <Tooltip title={t`Bold`} placement="top">
                 <span>
-                    <IconButton size="small" aria-label="Bold" color={initButtonStyle(labelFont.bold)}
+                    <IconButton size="small" aria-label={t`Bold`} color={initButtonStyle(labelFont.bold)}
                         disabled={isLocked} onClick={handleToggleBold}>
                         <FormatBoldIcon fontSize="small" />
                     </IconButton>
                 </span>
             </Tooltip>
-            <Tooltip title="Italic" placement="top">
+            <Tooltip title={t`Italic`} placement="top">
                 <span>
-                    <IconButton size="small" aria-label="Italic" color={initButtonStyle(labelFont.italic)}
+                    <IconButton size="small" aria-label={t`Italic`} color={initButtonStyle(labelFont.italic)}
                         disabled={isLocked} onClick={handleToggleItalic}>
                         <FormatItalicIcon fontSize="small" />
                     </IconButton>
                 </span>
             </Tooltip>
-            <Tooltip title="Strikethrough" placement="top">
+            <Tooltip title={t`Strikethrough`} placement="top">
                 <span>
-                    <IconButton size="small" aria-label="Strikethrough" color={initButtonStyle(labelFont.strikethrough)}
+                    <IconButton size="small" aria-label={t`Strikethrough`} color={initButtonStyle(labelFont.strikethrough)}
                         disabled={isLocked} onClick={handleToggleStrikethrough}>
                         <StrikethroughSIcon fontSize="small" />
                     </IconButton>

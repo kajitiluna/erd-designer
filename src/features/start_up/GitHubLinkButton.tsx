@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, Button } from "@mui/material";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
+import { Trans } from "@lingui/react/macro";
 
 const GITHUB_URL = "https://github.com/kajitiluna/erd-designer";
 
@@ -24,7 +25,7 @@ const GitHubLinkButton = ({ colorVariant = "light" }: GitHubLinkButtonProp) => {
         <Button variant="outlined" sx={buttonStyle}
             startIcon={<StarBorderIcon sx={{ width: 17, height: 17 }} />}
             rel="noopener noreferrer" component="a" target="_blank" href={GITHUB_URL}>
-            Star on GitHub
+            <Trans>Star on GitHub</Trans>
             {(starCount != null) && (
                 <Box component="span" sx={countStyle}>{formatStarCount(starCount)}</Box>
             )}

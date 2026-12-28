@@ -231,6 +231,14 @@ const erdTheme = createTheme({
         },
       },
     },
+    // 見出しは言語によって語の切れ目が変わるため、折り返して見出し行の高さが変わらないように 1 行に固定する。
+    MuiTableCell: {
+      styleOverrides: {
+        head: {
+          whiteSpace: 'nowrap',
+        },
+      },
+    },
     MuiTableRow: {
       styleOverrides: {
         root: ({ theme }) => {

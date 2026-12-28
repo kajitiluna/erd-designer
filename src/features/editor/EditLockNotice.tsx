@@ -1,4 +1,5 @@
 import { Alert } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 import useEditLocked from "~/context/useEditLocked";
 
@@ -11,7 +12,7 @@ const EditLockNotice = () => {
 
     return (
         <Alert severity="info">
-            Editing is locked, so this dialog is view-only. Unlock it with the switch next to the diagram title.
+            <Trans>Editing is locked, so this dialog is view-only. Unlock it with the switch next to the diagram title.</Trans>
         </Alert>
     );
 };

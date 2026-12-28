@@ -1,5 +1,6 @@
 import { Button, Stack } from "@mui/material";
 import { SxProps, Theme } from "@mui/material/styles";
+import { Trans } from "@lingui/react/macro";
 
 import { containedButtonStyle } from "~/features/start_up/start-up-styles";
 import { StartUpActions } from "~/features/start_up/support";
@@ -22,15 +23,15 @@ const DiagramActionButtons = ({ actions, direction, sx }: DiagramActionButtonsPr
         <Stack direction={direction} spacing={1.75} sx={sx}>
             <Button variant="contained" size="large" fullWidth={isFullWidth} sx={createButtonSx}
                 onClick={onOpenCreateDialog}>
-                + Create New ER Diagram
+                <Trans>+ Create New ER Diagram</Trans>
             </Button>
             <Button variant="outlined" size="large" fullWidth={isFullWidth} sx={importButtonSx}
                 onClick={onOpenImportDialog}>
-                Import from .erd / .erm file
+                <Trans>Import from .erd / .erm file</Trans>
             </Button>
             <Button variant="outlined" size="large" fullWidth={isFullWidth} sx={sampleButtonSx}
                 onClick={onOpenSample}>
-                Open sample diagram
+                <Trans>Open sample diagram</Trans>
             </Button>
         </Stack>
     );

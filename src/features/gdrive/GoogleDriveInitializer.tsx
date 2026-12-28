@@ -1,6 +1,8 @@
 import React from "react";
 import { Alert, AlertTitle, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import { useSearchParams } from "react-router-dom";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 import ErdDocument from "~/models/ErdDocument";
 import { ErmLoadSummary } from "~/models/erm";
@@ -83,11 +85,12 @@ const GoogleDriveInitializer = ({ authorization: gdriveAuthorization, onInitiali
         }
 
         const pending = ermImportUiState.pending;
+        const documentName = pending.documentName;
         const handleFinalized = initHandleFinalizedErmImport(onInitialize, setErmImportUiState);
         finalizeErmImport(pending, authorization.accessToken).then(handleFinalized).catch(error => {
             console.error(`Failed to save the converted file. ${error}`);
             setErmImportUiState({
-                phase: "failed", message: `Failed to save "${pending.documentName}.erd" to Google Drive.`
+                phase: "failed", message: t`Failed to save "${documentName}.erd" to Google Drive.`
             });
         });
 
@@ -107,10 +110,10 @@ const GoogleDriveInitializer = ({ authorization: gdriveAuthorization, onInitiali
             {(authorization.state !== "authorized") && (
                 <Stack spacing={3} sx={{ justifyContent: "center", alignItems: "center", margin: 3 }}>
                     <Typography variant="body1" sx={descriptionStyle}>
-                        Need to authorize to edit the ERD file on the Google Drive.
+                        <Trans>Need to authorize to edit the ERD file on the Google Drive.</Trans>
                     </Typography>
                     <Button variant="contained" size="large" sx={containedButtonStyle} onClick={authorize}>
-                        Authorize with Google
+                        <Trans>Authorize with Google</Trans>
                     </Button>
                 </Stack>
             )}
@@ -128,7 +131,7 @@ const GoogleDriveInitializer = ({ authorization: gdriveAuthorization, onInitiali
             {(ermImportUiState.phase === "failed") && (
                 <Stack spacing={2} sx={{ margin: 3 }}>
                     <Alert severity="error">
-                        <AlertTitle>Failed to import the .erm file.</AlertTitle>
+                        <AlertTitle><Trans>Failed to import the .erm file.</Trans></AlertTitle>
                         {ermImportUiState.message}
                     </Alert>
                 </Stack>
@@ -206,11 +209,11 @@ const initHandleOpenedFile = (
             return;
         }
 
+        const { ermFileName, documentName } = result;
         if (result.folderId == null) {
             setErmImportUiState({
                 phase: "failed",
-                message: `Could not determine the folder of "${result.ermFileName}". ` +
-                    "Please try opening it again from Google Drive."
+                message: t`Could not determine the folder of "${ermFileName}". Please try opening it again from Google Drive.`
             });
 
             return;
@@ -228,7 +231,7 @@ const initHandleOpenedFile = (
 
                 setErmImportUiState({
                     phase: "failed",
-                    message: `Failed to check for an existing "${result.documentName}.erd" in the destination folder.`
+                    message: t`Failed to check for an existing "${documentName}.erd" in the destination folder.`
                 });
             });
     };
@@ -259,21 +262,22 @@ const initHandleFinalizedErmImport = (
 };
 
 const initErmImportConfirmation = (pending: PendingErmImport, onConfirm: () => void, onCancel: () => void) => {
+    const { ermFileName, documentName } = pending;
     const reportedSummaries = pending.summaries.filter(summary => (summary.result !== "success"));
 
     return (
         <Stack spacing={2} sx={{ margin: 3, maxWidth: 480 }}>
             <Alert severity="info">
-                <AlertTitle>Import &quot;{pending.ermFileName}&quot;</AlertTitle>
+                <AlertTitle><Trans>Import &quot;{ermFileName}&quot;</Trans></AlertTitle>
                 {(pending.existingErdFile != null)
-                    ? `This will overwrite the existing "${pending.documentName}.erd" in the same folder.`
-                    : `This will create a new "${pending.documentName}.erd" in the same folder.`}
+                    ? t`This will overwrite the existing "${documentName}.erd" in the same folder.`
+                    : t`This will create a new "${documentName}.erd" in the same folder.`}
             </Alert>
             <ConversionReportAlert items={reportedSummaries} />
             <Stack direction="row" spacing={2} sx={{ justifyContent: "center" }}>
-                <Button variant="outlined" onClick={onCancel}>Cancel</Button>
+                <Button variant="outlined" onClick={onCancel}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" sx={containedButtonStyle} onClick={onConfirm}>
-                    {(pending.existingErdFile != null) ? "Overwrite and open" : "Import and open"}
+                    {(pending.existingErdFile != null) ? t`Overwrite and open` : t`Import and open`}
                 </Button>
             </Stack>
         </Stack>

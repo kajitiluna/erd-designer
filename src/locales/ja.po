@@ -7,94 +7,1788 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ja\n"
 
+#: src/features/editor/RelationEditView.tsx
+msgid "(Create new column)"
+msgstr "（新しいカラムを作成）"
+
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/TableEditView.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+msgid "(Default)"
+msgstr "（デフォルト）"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "(No columns)"
+msgstr "（カラムなし）"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/useItemListPanel.tsx
+msgid "(No items)"
+msgstr "（項目なし）"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "(No schemas)"
+msgstr "（スキーマなし）"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "{description} e.g. {example}"
+msgstr "{description} 例: {example}"
+
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "{documentCount} total"
+msgstr "全 {documentCount} 件"
+
+#: src/features/start_up/DiagramActionButtons.tsx
+msgid "+ Create New ER Diagram"
+msgstr "+ ER 図を新規作成"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "A browser-based tool for designing database tables and relationships through a graphical interface."
+msgstr "データベースのテーブルと関連を、ブラウザ上の GUI で設計できるツールです。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "A new specification file has been created in your My Drive."
+msgstr "マイドライブに仕様書ファイルを作成しました。"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "A virtual relation is drawn on the canvas as a dashed line, but is not output as a foreign key constraint in DDL and is ignored in schema comparison. ON UPDATE / ON DELETE cannot be edited while it is virtual."
+msgstr "仮想の関連はキャンバスに破線で表示されますが、DDL に外部キー制約として出力されず、スキーマ比較の対象にもなりません。仮想の間は ON UPDATE / ON DELETE を編集できません。"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Actions"
+msgstr "参照アクション"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/useItemListPanel.tsx
+msgid "Add"
+msgstr "追加"
+
+#: src/components/BaseGridView.tsx
+msgid "Add {modelName}"
+msgstr "{modelName}を追加"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Add column"
+msgstr "カラムを追加"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Add DDL Template"
+msgstr "DDL テンプレートを追加"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Add group column"
+msgstr "グループカラムを追加"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Add perspective"
+msgstr "Perspective を追加"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "Add schema"
+msgstr "スキーマを追加"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Add struct column"
+msgstr "構造体カラムを追加"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+msgid "Add to index"
+msgstr "インデックスに追加"
+
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Add to selection"
-msgstr ""
+msgstr "選択に追加"
+
+#: src/features/export/htmlExporter.ts
+#: src/features/export/svgExporter.ts
+msgid "All"
+msgstr "すべて"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "All Columns"
+msgstr "すべてのカラム"
+
+#: src/features/canvas/EditLockSwitch.tsx
+msgid "Allow editing"
+msgstr "編集を許可"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Another user has made updates that conflict with your changes."
+msgstr "他のユーザーによる更新が、編集中の内容と競合しています。"
+
+#: src/features/LocalApplication.tsx
+msgid "Another window has saved changes that conflict with yours."
+msgstr "別のウィンドウで保存された変更が、編集中の内容と競合しています。"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Appended after the column definition in exported DDL:"
+msgstr "出力する DDL のカラム定義の後ろに追加されます:"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Appended after the column list in exported DDL:"
+msgstr "出力する DDL のカラム一覧の後ろに追加されます:"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Appended inside the column list in exported DDL:"
+msgstr "出力する DDL のカラム一覧の中に追加されます:"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "Are you sure to delete the column group {quotedGroupName} ?"
+msgstr "カラムグループ {quotedGroupName} を削除しますか？"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Are you sure to delete the DDL template {quotedTemplateName} ?"
+msgstr "DDL テンプレート {quotedTemplateName} を削除しますか？"
+
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Are you sure to delete the diagram {quotedDocumentName}?"
+msgstr "ER 図 {quotedDocumentName} を削除しますか？"
+
+#: src/features/canvas/StickyMemoView.tsx
+msgid "Are you sure to delete the memo ?"
+msgstr "メモを削除しますか？"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Are you sure to delete the relation {quotedRelationName} ?"
+msgstr "関連 {quotedRelationName} を削除しますか？"
+
+#: src/features/canvas/ErdTableView.tsx
+msgid "Are you sure to delete the table {quotedTableName} ?"
+msgstr "テーブル {quotedTableName} を削除しますか？"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Are you sure to unlink the column model ?"
+msgstr "カラムモデルの関連付けを解除しますか？"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Are you sure to unlink the struct column model ?"
+msgstr "構造体カラムモデルの関連付けを解除しますか？"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Associated with :"
+msgstr "関連付け先:"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "Attributes"
+msgstr "カラム一覧"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Authorize with Google"
+msgstr "Google で認証"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Back"
+msgstr "戻る"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Base"
+msgstr "基本"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+msgid "Base columns"
+msgstr "テーブルのカラム"
+
+#: src/features/canvas/RelationLabelOverlay.tsx
+msgid "Bold"
+msgstr "太字"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+#: src/features/canvas/ErdTableView.tsx
+#: src/features/canvas/StickyMemoView.tsx
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnGroupEditDialog.tsx
+#: src/features/editor/ColumnGroupView.tsx
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/editor/EditLockSettingView.tsx
+#: src/features/editor/ExportDdlView.tsx
+#: src/features/editor/ImportFromDdlView.tsx
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/PerspectiveSettingView.tsx
+#: src/features/editor/PerspectiveView.tsx
+#: src/features/editor/RelationEditView.tsx
+#: src/features/editor/SearchContentDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/TableEditView.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Cardinality"
+msgstr "多重度"
+
+#: src/features/editor/view-support.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Character Set"
+msgstr "文字セット"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/TableEditView.tsx
+msgid "Check"
+msgstr "CHECK 制約"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Check DDL"
+msgstr "DDL を確認"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/TableEditView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Check Expression"
+msgstr "CHECK 制約の式"
+
+#: src/features/canvas/RelationSummaryCard.tsx
+#: src/features/export/portable-viewer.ts
+msgid "CHILD"
+msgstr "子"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "child cardinality"
+msgstr "子の多重度"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "close"
+msgstr "閉じる"
+
+#: src/features/editor/ColumnGroupView.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Close"
+msgstr "閉じる"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Close dialog / Cancel"
-msgstr ""
+msgstr "ダイアログを閉じる / キャンセル"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Close keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカットを閉じる"
+
+#: src/features/editor/view-support.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Collate"
+msgstr "照合順序"
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/TableEditView.tsx
+msgid "Column"
+msgstr "カラム"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Column Group"
+msgstr "カラムグループ"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "Column Groups"
+msgstr "カラムグループ"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Column matched by \"Column name regex\", quoted if needed. Not replaced when the column regex is empty."
+msgstr "「カラム名の正規表現」に一致したカラム。必要に応じて引用符が付きます。カラム名の正規表現が空の場合は置き換えられません。"
+
+#: src/features/editor/SearchContentDialog.tsx
+msgid "column model table"
+msgstr "カラムモデルの一覧"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Column name regex"
+msgstr "カラム名の正規表現"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Column Type"
+msgstr "データ型"
+
+#: src/features/editor/ColumnGroupView.tsx
+#: src/features/editor/ColumnViewTable.tsx
+msgid "column view table"
+msgstr "カラムの一覧"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "ColumnName (logical)"
+msgstr "カラム名（論理）"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "ColumnName (physical)"
+msgstr "カラム名（物理）"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Columns Specification"
+msgstr "カラム定義"
+
+#: src/features/editor/ExportDdlView.tsx
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Comment separator :"
+msgstr "コメントの区切り文字:"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Comment Style"
+msgstr "コメントの形式"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Comments"
+msgstr "コメント"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "ConstraintName"
+msgstr "制約名"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "Contents"
+msgstr "目次"
+
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Contents of sheet"
+msgstr "目次"
+
+#: src/components/ConversionReportAlert.tsx
+msgid "Conversion report ({itemCount})"
+msgstr "変換レポート（{itemCount} 件）"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Could not determine the folder of \"{ermFileName}\". Please try opening it again from Google Drive."
+msgstr "「{ermFileName}」のフォルダを特定できませんでした。Google ドライブからもう一度開いてください。"
+
+#: src/features/start_up/CreatePanel.tsx
+msgid "Create a new diagram or import an existing schema file."
+msgstr "ER 図を新規作成するか、既存のファイルを読み込みます。"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Create memo"
-msgstr ""
+msgstr "メモを作成"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Create memo (M)"
+msgstr "メモを作成 (M)"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Create new column :"
+msgstr "カラムを新規作成:"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Create new struct column :"
+msgstr "構造体カラムを新規作成:"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Create relation"
-msgstr ""
+msgstr "関連を作成"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Create relation (R)"
+msgstr "関連を作成 (R)"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Create table"
 msgstr "テーブルを作成"
 
+#: src/features/canvas/ControlPanel.tsx
+msgid "Create table (T)"
+msgstr "テーブルを作成 (T)"
+
+#: src/features/canvas/ThemeSwitchButton.tsx
+msgid "Dark"
+msgstr "ダーク"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+msgid "Database"
+msgstr "データベース"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Database type :"
+msgstr "データベースの種類:"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "DB Schema"
+msgstr "DB スキーマ"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "DDL File Name"
+msgstr "DDL ファイル名"
+
+#: src/features/canvas/TitlePanel.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "DDL Templates"
+msgstr "DDL テンプレート"
+
+#: src/features/canvas/ThemeSwitchButton.tsx
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Default"
+msgstr "デフォルト"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Default Value"
+msgstr "デフォルト値"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+#: src/features/canvas/ErdTableView.tsx
+#: src/features/canvas/StickyMemoView.tsx
+#: src/features/editor/ColumnGroupView.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Delete"
+msgstr "削除"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "Delete column group?"
+msgstr "カラムグループの削除"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Delete DDL template?"
+msgstr "DDL テンプレートの削除"
+
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Delete ER diagram?"
+msgstr "ER 図の削除"
+
+#: src/features/canvas/StickyMemoView.tsx
+msgid "Delete memo?"
+msgstr "メモの削除"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Delete relation"
+msgstr "関連を削除"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Delete relation?"
+msgstr "関連の削除"
+
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Delete selected"
-msgstr ""
+msgstr "選択中の要素を削除"
+
+#: src/features/canvas/ErdTableView.tsx
+msgid "Delete table?"
+msgstr "テーブルの削除"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnGroupEditDialog.tsx
+#: src/features/editor/ColumnGroupView.tsx
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/PerspectiveSettingView.tsx
+#: src/features/editor/PerspectiveView.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/editor/TableEditView.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Description"
+msgstr "説明"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "Design database tables and relationships via a drag-and-drop graphical interface."
+msgstr "ドラッグ＆ドロップの GUI で、データベースのテーブルと関連を設計できます。"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "Diagram"
+msgstr "図"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+msgid "Diagram name"
+msgstr "ER 図の名前"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Display only relevant information"
+msgstr "必要な情報だけを表示"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Display Style"
+msgstr "表示形式"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Document name :"
+msgstr "ドキュメント名:"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+msgid "Double-click a column to add it or remove it."
+msgstr "カラムをダブルクリックすると、追加または解除できます。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Drag to move\n"
+"Double-click to switch layout"
+msgstr "ドラッグで移動\n"
+"ダブルクリックでレイアウトを切り替え"
+
+#: src/features/canvas/ErdTableView.tsx
+msgid "Duplicate"
+msgstr "複製"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Duplicate selected tables"
-msgstr ""
+msgstr "選択中のテーブルを複製"
+
+#: src/features/canvas/ErdTableView.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/editor/useItemListPanel.tsx
+msgid "Edit"
+msgstr "編集"
+
+#: src/components/BaseGridView.tsx
+msgid "Edit {modelName}"
+msgstr "{modelName}を編集"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Edit column"
+msgstr "カラムを編集"
+
+#: src/features/editor/ColumnGroupEditDialog.tsx
+msgid "Edit Column Group"
+msgstr "カラムグループの編集"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Edit DDL Template"
+msgstr "DDL テンプレートの編集"
+
+#: src/features/canvas/TitlePanel.tsx
+#: src/features/editor/EditLockSettingView.tsx
+msgid "Edit Lock"
+msgstr "編集ロック"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "Edit Lock prevents accidental changes on the canvas. This setting is saved in the diagram."
+msgstr "編集ロックは、キャンバスでの意図しない変更を防ぎます。この設定は ER 図に保存されます。"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Edit mode"
-msgstr ""
+msgstr "編集モード"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Edit operation"
-msgstr ""
+msgstr "編集操作"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Edit perspective"
+msgstr "Perspective を編集"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Edit Perspective"
+msgstr "Perspective の編集"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Edit relation"
+msgstr "関連を編集"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Edit Relation"
+msgstr "関連の編集"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "Edit schema"
+msgstr "スキーマを編集"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "Edit Schema"
+msgstr "スキーマの編集"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Edit single column"
+msgstr "単一カラムの編集"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Edit struct column"
+msgstr "構造体カラムの編集"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Edit style"
+msgstr "スタイルを編集"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Edit Table"
+msgstr "テーブルの編集"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Edit table column"
+msgstr "テーブルのカラムの編集"
+
+#: src/features/editor/IndexGridView.tsx
+msgid "Edit table index"
+msgstr "インデックスの編集"
+
+#: src/features/editor/UniqueKeysGridView.tsx
+msgid "Edit unique key constraint"
+msgstr "一意制約の編集"
+
+#: src/features/canvas/EditLockSwitch.tsx
+msgid "Editable\n"
+"Click to unlock editing."
+msgstr "編集可能\n"
+"クリックするとロックを解除します。"
+
+#: src/features/canvas/EditLockSwitch.tsx
+msgid "Editable (current)"
+msgstr "編集可能（現在）"
+
+#: src/features/editor/EditLockNotice.tsx
+msgid "Editing is locked, so this dialog is view-only. Unlock it with the switch next to the diagram title."
+msgstr "編集がロックされているため、このダイアログは閲覧専用です。ER 図のタイトルの横にあるスイッチで解除できます。"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Empty = all tables. The whole physical table name must match."
+msgstr "空の場合はすべてのテーブルが対象です。テーブルの物理名全体が一致する必要があります。"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Empty = any. The table must have a column whose whole physical name matches."
+msgstr "空の場合は条件なしです。物理名全体が一致するカラムを持つテーブルが対象です。"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "ER Diagram"
+msgstr "ER 図"
+
+#: src/features/LocalApplication.tsx
+msgid "ERD Designer uses IndexedDB to store the documents."
+msgstr "ERD Designer はドキュメントの保存に IndexedDB を使用します。"
+
+#: src/features/canvas/ControlPanel.tsx
+#: src/features/editor/ExportDdlView.tsx
+msgid "Export DDL"
+msgstr "DDL をエクスポート"
+
+#: src/features/start_up/CreatePanel.tsx
+#: src/features/start_up/HeroLayout.tsx
+msgid "Export diagrams & DDL"
+msgstr "ER 図と DDL の出力"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Export image as"
+msgstr "ER 図をエクスポート"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Export is only available in the default perspective."
+msgstr "エクスポートは、Perspective が (Default) のときだけ利用できます。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Export specification"
+msgstr "仕様書をエクスポート"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "Export your diagrams as PNG images or interactive HTML / SVG files, and generate ready-to-run DDL files."
+msgstr "ER 図を画像や HTML / SVG で出力し、そのまま実行できる DDL ファイルも生成できます。"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Failed to check for an existing \"{documentName}.erd\" in the destination folder."
+msgstr "保存先フォルダに「{documentName}.erd」があるかどうかを確認できませんでした。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Failed to create a new spread sheet."
+msgstr "スプレッドシートを作成できませんでした。"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Failed to import the .erm file."
+msgstr ".erm ファイルをインポートできませんでした。"
+
+#: src/features/VsCodeExtensionApplication.tsx
+msgid "Failed to load erd file."
+msgstr "erd ファイルを読み込めませんでした。"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Failed to load file."
+msgstr "ファイルを読み込めませんでした。"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Failed to load the sample diagram."
+msgstr "サンプルの ER 図を読み込めませんでした。"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Failed to save \"{documentName}.erd\" to Google Drive."
+msgstr "「{documentName}.erd」を Google ドライブに保存できませんでした。"
+
+#: src/features/export/htmlExporter.ts
+#: src/features/export/svgExporter.ts
+msgid "Fit"
+msgstr "全体表示"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Foreign column"
+msgstr "外部キーのカラム"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Foreign column (Child)"
+msgstr "外部キーのカラム（子）"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Foreign Key"
+msgstr "外部キー"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Foreign Keys"
+msgstr "外部キー"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "General"
-msgstr ""
+msgstr "全般"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Grab"
-msgstr ""
+msgstr "画面移動"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Grab (G)"
+msgstr "画面移動 (G)"
+
+#: src/features/start_up/CreatePanel.tsx
+msgid "Graphical table & relationship design"
+msgstr "GUI によるテーブルと関連の設計"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Group tables and memos by functionality"
+msgstr "テーブルとメモを機能ごとにまとめる"
+
+#: src/features/editor/ColumnGroupEditDialog.tsx
+msgid "GroupName"
+msgstr "グループ名"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Hidden"
+msgstr "非表示"
+
+#: src/features/editor/TableEditView.tsx
+msgid "If a column has an override physical name configured, specify that override name in the placeholder."
+msgstr "カラムの物理名を上書きしている場合は、上書き後の名前をプレースホルダーに指定してください。"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "If the import results differ from what you expected, please submit an issue on <0>GitHub</0> with the following information:"
+msgstr "インポート結果が期待と異なる場合は、次の情報を添えて <0>GitHub</0> で Issue を作成してください:"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "If the string specified as the Comment Separator is found in a comment, the comment will be split at the first occurrence. The part before the separator is assigned to the logical name, and the part after is assigned to the description."
+msgstr "コメントに区切り文字が含まれる場合は、最初に見つかった位置で分割します。区切り文字より前を論理名、後ろを説明に設定します。"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Import"
+msgstr "インポート"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Import \"{ermFileName}\""
+msgstr "「{ermFileName}」のインポート"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Import and open"
+msgstr "インポートして開く"
+
+#: src/features/start_up/DiagramActionButtons.tsx
+msgid "Import from .erd / .erm file"
+msgstr ".erd / .erm ファイルから読み込む"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Import from DDL"
+msgstr "DDL からインポート"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Import from DDL (Experimental)"
+msgstr "DDL からインポート（試験的機能）"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Import processing is limited to the DDL statements in itself. References to existing tables that are not defined in the imported DDL are not supported."
+msgstr "入力した DDL の内容だけを取り込みます。DDL に定義されていない既存テーブルへの参照には対応していません。"
+
+#: src/features/editor/IndexGridView.tsx
+msgid "index"
+msgstr "インデックス"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Index ({indexCount})"
+msgstr "インデックス ({indexCount})"
+
+#: src/features/editor/IndexGridView.tsx
+msgid "Index Type"
+msgstr "インデックスの種類"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+msgid "Indexed columns"
+msgstr "インデックスのカラム"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Indexed Columns"
+msgstr "インデックスのカラム"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Indexes"
+msgstr "インデックス"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Indexes Specification"
+msgstr "インデックス定義"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "IndexName"
+msgstr "インデックス名"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "IndexType"
+msgstr "インデックスの種類"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Input DDL to import tables, columns and relations."
+msgstr "テーブル、カラム、関連を取り込む DDL を入力してください。"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+msgid "Input ER Diagram name."
+msgstr "ER 図の名前を入力してください。"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+msgid "Input ER Diagram settings."
+msgstr "ER 図の設定を入力してください。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "interactive HTML"
+msgstr "インタラクティブ HTML"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "interactive SVG"
+msgstr "インタラクティブ SVG"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Invalid access. Please open the file from the Google Drive."
+msgstr "不正なアクセスです。Google ドライブからファイルを開いてください。"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Invalid regular expression: {patternMessage}"
+msgstr "正規表現が正しくありません: {patternMessage}"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "isArray"
+msgstr "配列"
+
+#: src/features/canvas/RelationLabelOverlay.tsx
+msgid "Italic"
+msgstr "斜体"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Keyboard shortcuts"
-msgstr ""
+msgstr "キーボードショートカット"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Keyboard shortcuts (/)"
+msgstr "キーボードショートカット (/)"
+
+#: src/features/editor/SearchContentDialog.tsx
+msgid "keywords"
+msgstr "キーワード"
+
+#: src/features/canvas/ThemeSwitchButton.tsx
+msgid "Light"
+msgstr "ライト"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "List"
+msgstr "一覧"
+
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "List of attributes"
+msgstr "カラム一覧"
+
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "List of tables"
+msgstr "テーブル一覧"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Load ER Diagram from .erd / .erm file."
+msgstr ".erd / .erm ファイルから ER 図を読み込みます。"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Logical"
+msgstr "論理名"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Logical / Physical"
+msgstr "論理名 / 物理名"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Logical Field Name"
+msgstr "フィールドの論理名"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnViewTable.tsx
+#: src/features/editor/ExportDdlView.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/editor/view-support.tsx
+msgid "Logical Name"
+msgstr "論理名"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Logical Name + Description"
+msgstr "論理名 + 説明"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Logical Struct Name"
+msgstr "構造体の論理名"
+
+#: src/features/editor/TableEditView.tsx
+msgid "LogicalName"
+msgstr "論理名"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Manage multiple views of your design"
+msgstr "ER 図を複数の視点で管理する"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Mark"
+msgstr "マーク"
+
+#: src/features/editor/PerspectiveView.tsx
+msgctxt "kind"
+msgid "memo"
+msgstr "メモ"
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+msgid "Memo"
+msgstr "メモ"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Message"
+msgstr "メッセージ"
+
+#: src/components/BaseGridView.tsx
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/editor/PerspectiveView.tsx
+msgid "Move backward"
+msgstr "後ろへ移動"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Move between tables"
-msgstr ""
+msgstr "テーブル間を移動"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Move down"
+msgstr "下へ移動"
+
+#: src/components/BaseGridView.tsx
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/editor/PerspectiveView.tsx
+msgid "Move forward"
+msgstr "前へ移動"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Move up"
+msgstr "上へ移動"
+
+#: src/features/editor/PerspectiveSettingView.tsx
+#: src/features/editor/PerspectiveView.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Name"
+msgstr "名前"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Name Style :"
+msgstr "列名の表示:"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Need to authorize to edit the ERD file on the Google Drive."
+msgstr "Google ドライブの ERD ファイルを編集するには認証が必要です。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Need to re-authorize to edit the ERD file on the Google Drive."
+msgstr "Google ドライブの ERD ファイルを編集するには再認証が必要です。"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "No Columns"
+msgstr "カラムなし"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "No columns can be associated."
+msgstr "関連付けられるカラムがありません。"
+
+#: src/features/editor/SearchContentDialog.tsx
+msgid "No Contents."
+msgstr "該当する項目がありません。"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "No perspectives."
+msgstr "Perspective がありません。"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Not a supported file."
+msgstr "対応していないファイルです。"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Not all DDL statements are currently supported."
+msgstr "一部の DDL 文には対応していません。"
+
+#: src/features/canvas/EditLockSwitch.tsx
+msgid "Not editable\n"
+"Click to lock editing."
+msgstr "編集不可\n"
+"クリックすると編集をロックします。"
+
+#: src/features/canvas/EditLockSwitch.tsx
+msgid "Not editable (current)"
+msgstr "編集不可（現在）"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Not Null"
+msgstr "NotNull"
+
+#: src/features/editor/ColumnViewTable.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "NotNull"
+msgstr "NotNull"
+
+#: src/features/editor/IndexGridView.tsx
+msgid "Null order"
+msgstr "Null order"
+
+#: src/features/editor/IndexGridView.tsx
+msgid "Nulls Order"
+msgstr "Nulls Order"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "NULLS Order"
+msgstr "NULLS Order"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Numbered"
+msgstr "番号付き"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "Off"
+msgstr "オフ"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "On"
+msgstr "オン"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Only PK Columns"
+msgstr "PK のカラムのみ"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Open"
+msgstr "開く"
+
+#: src/features/start_up/DiagramActionButtons.tsx
+msgid "Open sample diagram"
+msgstr "サンプルの ER 図を開く"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Open search"
-msgstr ""
+msgstr "検索を開く"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Option"
+msgstr "オプション"
+
+#: src/features/editor/TableEditView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Other Definition Expression"
+msgstr "その他の定義（テーブル）"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/TableEditView.tsx
+msgid "Other Option"
+msgstr "その他"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Other Option Expression"
+msgstr "その他の定義（カラム）"
+
+#: src/features/editor/TableEditView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Other Table Option Expression"
+msgstr "テーブルオプション"
+
+#: src/features/editor/view-support.tsx
+msgid "Override Names (optional)"
+msgstr "名前の上書き（任意）"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "Overwrite and open"
+msgstr "上書きして開く"
+
+#: src/features/canvas/RelationSummaryCard.tsx
+#: src/features/export/portable-viewer.ts
+msgid "PARENT"
+msgstr "親"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "parent cardinality"
+msgstr "親の多重度"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Per-table query"
+msgstr "テーブルごとのクエリ"
+
+#: src/features/canvas/ErdTableView.tsx
+#: src/features/canvas/StickyMemoView.tsx
+#: src/features/canvas/TitlePanel.tsx
+#: src/features/editor/PerspectiveView.tsx
+#: src/features/export/htmlExporter.ts
+#: src/features/export/svgExporter.ts
+msgid "Perspective"
+msgstr "Perspective"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Perspective Name"
+msgstr "Perspective 名"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Perspectives help you:"
+msgstr "Perspective でできること:"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Physical"
+msgstr "物理名"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Physical Field Name"
+msgstr "フィールドの物理名"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnViewTable.tsx
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/editor/view-support.tsx
+msgid "Physical Name"
+msgstr "物理名"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Physical name only: no schema, never quoted. Use it to build names, e.g. {TRIGGER_NAME_EXAMPLE}."
+msgstr "物理名のみ。スキーマも引用符も付きません。{TRIGGER_NAME_EXAMPLE} のような名前の組み立てに使います。"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Physical Struct Name"
+msgstr "構造体の物理名"
+
+#: src/features/editor/TableEditView.tsx
+msgid "PhysicalName"
+msgstr "物理名"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "PK or FK Columns"
+msgstr "PK または FK のカラム"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Placeholders"
+msgstr "プレースホルダー"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Placeholders apply to Per-table query only."
+msgstr "プレースホルダーは「テーブルごとのクエリ」でのみ使えます。"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Placeholders are resolved at export time, so this expression always reflects the column's current physical name. Renaming a column — or updating a shared column definition used across multiple tables — is automatically reflected without any manual edits."
+msgstr "プレースホルダーはエクスポート時に置き換えられるため、式には常にカラムの現在の物理名が使われます。カラム名の変更や、複数のテーブルで共有しているカラム定義の更新も自動で反映され、手作業での修正は不要です。"
+
+#: src/features/LocalApplication.tsx
+msgid "Please allow the use of IndexedDB. If you do not allow it, you can use ERD Designer, but the documents you are working on will not be saved automatically."
+msgstr "IndexedDB の使用を許可してください。許可しない場合も ERD Designer は使えますが、作業中のドキュメントは自動保存されません。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Please reauthorize your Google account\n"
+"to continue using the service without interruption."
+msgstr "中断せずに使い続けるには、Google アカウントを再認証してください。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Please reauthorize your Google account to resume saving."
+msgstr "保存を再開するには、Google アカウントを再認証してください。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+#: src/features/LocalApplication.tsx
+msgid "Please reload the latest version of the content."
+msgstr "最新の内容を再読み込みしてください。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "PNG (All perspectives)"
+msgstr "PNG（すべての Perspective）"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "PNG (Current canvas)"
+msgstr "PNG（現在のキャンバス）"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Precision"
+msgstr "Precision"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Preferences"
+msgstr "設定"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Primary Key"
+msgstr "Primary Key"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Prologue (output once per template; placeholders are not replaced)"
+msgstr "プロローグ（テンプレートごとに 1 回だけ出力。プレースホルダーは置き換えられません）"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Prologue (output once)"
+msgstr "プロローグ（1 回だけ出力）"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Reauthorize"
+msgstr "再認証"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Redo"
-msgstr ""
+msgstr "やり直す"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Reference column (Parent)"
+msgstr "参照先のカラム（親）"
+
+#: src/features/canvas/RelationSummaryCard.tsx
+#: src/features/export/portable-viewer.ts
+msgid "references"
+msgstr "参照"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "References"
+msgstr "参照"
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+msgid "Relation"
+msgstr "関連"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "Relation Name"
+msgstr "関連名"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+#: src/features/LocalApplication.tsx
+msgid "Reload"
+msgstr "再読み込み"
+
+#: src/components/BaseGridView.tsx
+msgid "Remove {modelName}"
+msgstr "{modelName}を削除"
+
+#: src/features/editor/ColumnViewTable.tsx
+msgid "Remove column"
+msgstr "カラムを削除"
+
+#: src/features/editor/ColumnTransferPanel.tsx
+msgid "Remove from index"
+msgstr "インデックスから解除"
+
+#: src/features/editor/PerspectiveView.tsx
+msgid "Remove perspective"
+msgstr "Perspective を削除"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "Remove schema"
+msgstr "スキーマを削除"
+
+#: src/features/canvas/ErdRelationPathView.tsx
+msgid "Reset label"
+msgstr "ラベルをリセット"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Result"
+msgstr "結果"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "Reusable models"
+msgstr "再利用できるモデル"
+
+#: src/features/start_up/CreatePanel.tsx
+msgid "Reusable, shareable column models"
+msgstr "カラムモデルの再利用と共有"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "Reuse and share column models across tables for consistent schema design."
+msgstr "カラムモデルを複数のテーブルで再利用、共有し、一貫したスキーマを設計できます。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Save to ERD file"
+msgstr "ERD ファイルに保存"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Scale"
+msgstr "Scale"
+
+#: src/features/editor/DbSchemaView.tsx
+#: src/features/editor/TableEditView.tsx
+msgid "Schema"
+msgstr "スキーマ"
+
+#: src/features/editor/DbSchemaView.tsx
+msgid "Schema Name"
+msgstr "スキーマ名"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Schema name, quoted if needed. Empty when the table has no schema."
+msgstr "スキーマ名。必要に応じて引用符が付きます。テーブルにスキーマがない場合は空になります。"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Schemas"
+msgstr "スキーマ"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Scroll horizontally"
-msgstr ""
+msgstr "横にスクロール"
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+msgid "search"
+msgstr "検索"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Search column model"
+msgstr "カラムモデルを検索"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Search for column model to be associated"
+msgstr "関連付けるカラムモデルの検索"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Search struct column model"
+msgstr "構造体カラムモデルを検索"
+
+#: src/features/export/htmlExporter.ts
+#: src/features/export/svgExporter.ts
+msgid "Search tables..."
+msgstr "テーブルを検索..."
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+msgid "Search..."
+msgstr "検索..."
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Select"
-msgstr ""
+msgstr "選択"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Select .erd or .erm file."
+msgstr ".erd または .erm ファイルを選択してください。"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "Select (Esc)"
+msgstr "選択 (Esc)"
+
+#: src/components/ColorSelector.tsx
+msgid "Select color"
+msgstr "色を選択"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "Select Column Group"
+msgstr "カラムグループの選択"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "Select column group."
+msgstr "カラムグループを選択してください。"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+msgid "Select database type."
+msgstr "データベースの種類を選択してください。"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Select DDL template."
+msgstr "DDL テンプレートを選択してください。"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Select file"
+msgstr "ファイルを選択"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Selection"
-msgstr ""
+msgstr "選択"
+
+#: src/features/canvas/StickyMemoView.tsx
+msgid "Set align"
+msgstr "文字の配置"
+
+#: src/features/editor/PerspectiveSettingView.tsx
+msgid "Setting Perspective"
+msgstr "Perspective の設定"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "Sheet Name"
+msgstr "シート名"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Show / hide this help"
-msgstr ""
+msgstr "このヘルプの表示 / 非表示"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Show Columns :"
+msgstr "テーブルのカラム表示:"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Show Relation Names"
+msgstr "関連名を表示"
+
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+msgid "Sort order"
+msgstr "Sort order"
+
+#: src/features/editor/IndexGridView.tsx
+#: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Sort Order"
+msgstr "Sort Order"
+
+#: src/features/start_up/GitHubLinkButton.tsx
+msgid "Star on GitHub"
+msgstr "GitHub"
+
+#: src/features/start_up/InitializeDatabaseDialog.tsx
+#: src/features/start_up/StartUp.tsx
+msgid "Start design ER Diagram."
+msgstr "ER 図を開く"
+
+#: src/features/start_up/CreatePanel.tsx
+msgid "Start designing"
+msgstr "新規作成"
+
+#: src/features/canvas/RelationLabelOverlay.tsx
+msgid "Strikethrough"
+msgstr "取り消し線"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Succeed to load file."
+msgstr "ファイルを読み込みました。"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "Sync Google Drive"
+msgstr "Google ドライブと同期"
+
+#: src/features/editor/PerspectiveView.tsx
+msgctxt "kind"
+msgid "table"
+msgstr "テーブル"
+
+#: src/features/canvas/CanvasSearchPanel.tsx
+#: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "Table"
+msgstr "テーブル"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Table \"{tableName}\" has no columns."
+msgstr "テーブル「{tableName}」にカラムがありません。"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Table name regex"
+msgstr "テーブル名の正規表現"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Table Options Specification"
+msgstr "テーブルオプション定義"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Table reference with schema, quoted if needed."
+msgstr "スキーマ付きのテーブル名。必要に応じて引用符が付きます。"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Table templates"
+msgstr "DDL テンプレート"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "TableName (logical)"
+msgstr "テーブル名（論理）"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "TableName (physical)"
+msgstr "テーブル名（物理）"
+
+#: src/features/editor/ExportDdlView.tsx
+msgid "Tables"
+msgstr "テーブル"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgctxt "sheet name"
+msgid "Tables"
+msgstr "テーブル一覧"
+
+#: src/features/start_up/StartUp.tsx
+msgid "The count of relations :"
+msgstr "関連の数:"
+
+#: src/features/start_up/StartUp.tsx
+msgid "The count of tables :"
+msgstr "テーブル数:"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "The DDL you attempted to import"
+msgstr "インポートしようとした DDL"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "The diagram can always be edited."
+msgstr "ER 図をいつでも編集できます。"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "The diagram of entity relation."
+msgstr "ER 図です。"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "The diagram opens locked. To edit it, unlock it with the switch next to the title. Unlocking is temporary and is not saved: reopening the diagram locks it again."
+msgstr "ER 図はロックされた状態で開きます。編集するには、タイトルの横にあるスイッチで解除してください。解除は一時的なもので保存されず、ER 図を開き直すと再びロックされます。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "The latest changes on Google Drive have been imported."
+msgstr "Google ドライブの最新の変更を取り込みました。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "The latest content will be synced automatically in a few seconds."
+msgstr "数秒後に最新の内容が自動で同期されます。"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "The list of all columns."
+msgstr "すべてのカラムの一覧です。"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+msgid "The list of all tables."
+msgstr "すべてのテーブルの一覧です。"
+
+#: src/features/canvas/ThemeSwitchButton.tsx
+msgid "theme"
+msgstr "テーマ"
+
+#: src/features/export/portable-viewer.ts
+msgid "Theme"
+msgstr "テーマ"
+
+#: src/features/export/portable-viewer.ts
+msgid "Theme: Dark"
+msgstr "テーマ: ダーク"
+
+#: src/features/export/portable-viewer.ts
+msgid "Theme: Default"
+msgstr "テーマ: デフォルト"
+
+#: src/features/export/portable-viewer.ts
+msgid "Theme: Light"
+msgstr "テーマ: ライト"
+
+#: src/features/editor/TableEditView.tsx
+msgid "These expressions are embedded directly into the exported DDL without any validation or evaluation. This is an advanced feature — please verify that the expressions are syntactically correct for your database before use."
+msgstr "これらの式は、検証や評価をせずに、出力する DDL へそのまま埋め込まれます。上級者向けの機能のため、使用するデータベースで構文が正しいことを事前に確認してください。"
+
+#: src/features/editor/ColumnGroupView.tsx
+msgid "This action will also remove its definitions from related tables."
+msgstr "このグループを使用しているテーブルからも、グループの定義が削除されます。"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "This expression is embedded directly into the exported DDL without any validation or evaluation. This is an advanced feature — please verify that the expression is syntactically correct for your database before use."
+msgstr "この式は、検証や評価をせずに、出力する DDL へそのまま埋め込まれます。上級者向けの機能のため、使用するデータベースで構文が正しいことを事前に確認してください。"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "This is an experimental feature. Please note the following limitations:"
+msgstr "これは試験的機能です。次の制限事項に注意してください:"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "This will create a new \"{documentName}.erd\" in the same folder."
+msgstr "同じフォルダに「{documentName}.erd」を新規作成します。"
+
+#: src/features/gdrive/GoogleDriveInitializer.tsx
+msgid "This will overwrite the existing \"{documentName}.erd\" in the same folder."
+msgstr "同じフォルダにある既存の「{documentName}.erd」を上書きします。"
+
+#: src/features/canvas/StickyMemoView.tsx
+msgid "To back"
+msgstr "背面へ移動"
+
+#: src/features/editor/RelationEditView.tsx
+msgid "To create a self-referencing relation, add the child column to this table first, then link it here."
+msgstr "自己参照の関連を作成するには、先にこのテーブルへ子カラムを追加してから、ここで関連付けてください。"
+
+#: src/features/canvas/StickyMemoView.tsx
+msgid "To front"
+msgstr "前面へ移動"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnViewTable.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Type"
+msgstr "データ型"
+
+#: src/features/editor/PerspectiveView.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+msgctxt "kind"
+msgid "Type"
+msgstr "種類"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Undo"
-msgstr ""
+msgstr "元に戻す"
+
+#: src/features/start_up/StartUp.tsx
+msgid "Unexpected error occurred."
+msgstr "予期しないエラーが発生しました。"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/ColumnViewTable.tsx
+#: src/features/editor/useItemListPanel.tsx
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Unique"
+msgstr "Unique"
+
+#: src/features/editor/UniqueKeysGridView.tsx
+msgid "unique constraint"
+msgstr "一意制約"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Unique constraint ({uniqueKeyCount})"
+msgstr "一意制約 ({uniqueKeyCount})"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Unique Keys Specification"
+msgstr "一意制約定義"
+
+#: src/features/canvas/TitlePanel.tsx
+msgid "UniqueKey / Index :"
+msgstr "一意制約 / インデックス:"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "UniqueKey Columns"
+msgstr "一意制約のカラム"
+
+#: src/features/editor/view-support.tsx
+msgid "Unknown Column"
+msgstr "不明なカラム"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Unlink"
+msgstr "関連付けを解除"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Unlink column model?"
+msgstr "カラムモデルの関連付けの解除"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "unsigned"
+msgstr "unsigned"
+
+#: src/features/spec/ExcelFormatSpecification.ts
+#: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
+msgid "Unsigned"
+msgstr "Unsigned"
+
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Updated at : {lastUpdatedAt}"
+msgstr "更新日時: {lastUpdatedAt}"
+
+#: src/features/editor/TableDdlTemplateView.tsx
+msgid "Use"
+msgstr "有効"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Use {COLUMN_PLACEHOLDER} as a placeholder for this column's physical name. When exporting DDL, it is replaced with the actual column name — so the expression stays correct even if the column is renamed."
+msgstr "{COLUMN_PLACEHOLDER} は、このカラムの物理名を表すプレースホルダーです。DDL のエクスポート時に実際のカラム名へ置き換えられるため、カラム名を変更しても式は正しいまま保たれます。"
+
+#: src/features/editor/TableEditView.tsx
+msgid "Use {COLUMN_PLACEHOLDER} to reference a column's physical name (e.g., {EXPRESSION_EXAMPLE})."
+msgstr "カラムの物理名を参照するには {COLUMN_PLACEHOLDER} を使います（例: {EXPRESSION_EXAMPLE}）。"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "View"
-msgstr ""
+msgstr "表示"
 
+#: src/features/editor/RelationEditView.tsx
+msgid "Virtual"
+msgstr "仮想"
+
+#: src/features/canvas/RelationSummaryCard.tsx
+#: src/features/export/portable-viewer.ts
+msgid "Virtual (no FK constraint)"
+msgstr "仮想（FK 制約なし）"
+
+#: src/features/editor/PerspectiveSettingView.tsx
+msgid "Visible"
+msgstr "表示"
+
+#: src/features/start_up/HeroLayout.tsx
+msgid "Visual table design"
+msgstr "GUI でテーブルを設計"
+
+#: src/features/canvas/ControlPanel.tsx
+msgid "When the switch is active, show relations\n"
+"even if one table is hidden."
+msgstr "オンにすると、片方のテーブルが\n"
+"非表示でも関連を表示します。"
+
+#: src/features/editor/EditLockSettingView.tsx
+msgid "While locked, you can still view, search and export. Changes made outside this canvas, such as by the CLI, are applied regardless of the lock."
+msgstr "ロック中も、閲覧、検索、エクスポートはできます。CLI など、このキャンバスの外で行われた変更は、ロックに関係なく反映されます。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "You can continue editing and saving to Google Drive."
+msgstr "引き続き編集し、Google ドライブに保存できます。"
+
+#: src/features/start_up/ErdDocumentListPanel.tsx
+msgid "Your documents"
+msgstr "マイドキュメント"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Your edits are kept in this tab but are no longer saved to Google Drive."
+msgstr "編集内容はこのタブに残っていますが、Google ドライブには保存されなくなっています。"
+
+#: src/features/editor/ImportFromDdlView.tsx
+msgid "Your expected results and the actual outcome or error messages that occurred"
+msgstr "期待した結果と、実際の結果または表示されたエラーメッセージ"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Your Google authorization has been renewed automatically."
+msgstr "Google の認証が自動で更新されました。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Your session has expired."
+msgstr "セッションの有効期限が切れました。"
+
+#: src/features/gdrive/GoogleDriveFile.tsx
+msgid "Your session is about to expire in less than a few minutes."
+msgstr "まもなくセッションの有効期限が切れます。"
+
+#: src/features/canvas/DisplayScalePanel.tsx
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Zoom"
-msgstr ""
+msgstr "拡大 / 縮小"
+
+#: src/features/canvas/DisplayScalePanel.tsx
+msgid "zoom in"
+msgstr "拡大"
+
+#: src/features/canvas/DisplayScalePanel.tsx
+msgid "zoom out"
+msgstr "縮小"

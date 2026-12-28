@@ -6,6 +6,7 @@ import {
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography
 } from "@mui/material";
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -37,6 +38,7 @@ type RelationEditViewProps = {
 const RelationEditView = ({
     isOpen, relationViewModel, parentTableModel, childTableModel, onClose
 }: RelationEditViewProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode, dispatchEditMode } = React.useContext(EditModeContext);
     const erdDocument = documentsHolder.current();
@@ -142,14 +144,14 @@ const RelationEditView = ({
         <DraggableDialog layoutName="relation-edit" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Edit Relation</DialogTitle>
+            <DialogTitle><Trans>Edit Relation</Trans></DialogTitle>
             <DialogContent>
                 <Stack direction="column" spacing={3}>
                     <Divider />
                     <EditLockNotice />
                     <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                         <TextField id="relationName" inputRef={autoFocusRef} variant="outlined"
-                            label="Relation Name" value={relationName} disabled={isLocked} sx={{ flexGrow: 1 }}
+                            label={t`Relation Name`} value={relationName} disabled={isLocked} sx={{ flexGrow: 1 }}
                             onChange={initHandleChangePhysicalName(setRelationName)} />
                         <RelationTypeSwitch relationType={relationType} disabled={isLocked}
                             onUpdateRelationType={setRelationType} />
@@ -163,8 +165,10 @@ const RelationEditView = ({
                         updateRelationPairs={setRelationPairs} />
                     {(parentTableModel.tableModelId === childTableModel.tableModelId) && (
                         <Alert>
-                            To create a self-referencing relation,
-                            add the child column to this table first, then link it here.
+                            <Trans>
+                                To create a self-referencing relation,
+                                add the child column to this table first, then link it here.
+                            </Trans>
                         </Alert>
                     )}
                     <RelationCardinalityPanel disabled={isLocked}
@@ -176,7 +180,7 @@ const RelationEditView = ({
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
@@ -196,13 +200,14 @@ type RelationTypeSwitchProps = {
 };
 
 const RelationTypeSwitch = ({ relationType, disabled, onUpdateRelationType }: RelationTypeSwitchProps) => {
+    const { t } = useLingui();
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         onUpdateRelationType(event.target.checked ? "virtual" : "real");
     };
 
     return (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexShrink: 0 }}>
-            <FormControlLabel label="Virtual" sx={{ marginRight: 0 }} control={
+            <FormControlLabel label={t`Virtual`} sx={{ marginRight: 0 }} control={
                 <Switch checked={relationType === "virtual"} disabled={disabled} onChange={handleChange} />
             } />
             <Tooltip placement="left" arrow title={messageForVirtualRelation}>
@@ -213,9 +218,11 @@ const RelationTypeSwitch = ({ relationType, disabled, onUpdateRelationType }: Re
 };
 
 const messageForVirtualRelation = (<>
-    A virtual relation is drawn on the canvas as a dashed line,
-    but is not output as a foreign key constraint in DDL and is ignored in schema comparison.
-    ON UPDATE / ON DELETE cannot be edited while it is virtual.
+    <Trans>
+        A virtual relation is drawn on the canvas as a dashed line,
+        but is not output as a foreign key constraint in DDL and is ignored in schema comparison.
+        ON UPDATE / ON DELETE cannot be edited while it is virtual.
+    </Trans>
 </>);
 
 type RelationReferencesPanelProps = {
@@ -232,7 +239,7 @@ const RelationReferencesPanel = ({
     erdDocument, parentTableModel, childTableModel, parentPrimaryColumns, relationPairs, disabled,
     updateRelationPairs
 }: RelationReferencesPanelProps) => {
-
+    const { t } = useLingui();
     const displayNameStyle = erdDocument.getDisplayNameStyle();
     const childColumnDetails = erdDocument.toAllColumnsExceptStruct(childTableModel)
         .map(columnModel => {
@@ -289,12 +296,12 @@ const RelationReferencesPanel = ({
 
         const selector = (creatableNewColumn || (foreignDetails.length > 0)) ? (
             <FormControl fullWidth disabled={disabled}>
-                <InputLabel id={labelId} required>Foreign column</InputLabel>
+                <InputLabel id={labelId} required><Trans>Foreign column</Trans></InputLabel>
                 <Select size="small" labelId={labelId} id={`selector-${primaryColumn.columnShareModelId}`}
-                    label="Foreign column" value={relationPairs[targetIndex].childColumnModelId}
+                    label={t`Foreign column`} value={relationPairs[targetIndex].childColumnModelId}
                     sx={{ fontSize: "0.95em" }} onChange={handleChangeForeign}>
                     {creatableNewColumn &&
-                        <MenuItem value={INDICATING_FOR_NEW_COLUMN}>(Create new column)</MenuItem>
+                        <MenuItem value={INDICATING_FOR_NEW_COLUMN}><Trans>(Create new column)</Trans></MenuItem>
                     }
                     {foreignDetails.map(childColumn => (
                         <MenuItem key={childColumn.columnModel.columnModelId}
@@ -305,7 +312,7 @@ const RelationReferencesPanel = ({
                     ))}
                 </Select>
             </FormControl>
-        ) : (<Alert severity="warning">No columns can be associated.</Alert>);
+        ) : (<Alert severity="warning"><Trans>No columns can be associated.</Trans></Alert>);
 
         return (
             <TableRow key={primaryColumn.columnShareModelId}>
@@ -320,7 +327,7 @@ const RelationReferencesPanel = ({
     return (
         <Box>
             <Stack direction="column">
-                <Typography variant="subtitle1" gutterBottom>References</Typography>
+                <Typography variant="subtitle1" gutterBottom><Trans>References</Trans></Typography>
                 <Grid container>
                     <Grid size={{ xs: 6 }}>
                         <Typography variant="body2" gutterBottom>
@@ -337,8 +344,8 @@ const RelationReferencesPanel = ({
                     <Table stickyHeader size="small" style={{ tableLayout: "fixed" }}>
                         <TableHead>
                             <TableRow>
-                                <TableCell>Reference column (Parent)</TableCell>
-                                <TableCell>Foreign column (Child)</TableCell>
+                                <TableCell><Trans>Reference column (Parent)</Trans></TableCell>
+                                <TableCell><Trans>Foreign column (Child)</Trans></TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -366,18 +373,20 @@ type RelationCardinalityPanelProps = {
 const RelationCardinalityPanel = ({
     disabled, parentCardinality, onUpdateParentCardinality, childCardinality, onUpdateChildCardinality
 }: RelationCardinalityPanelProps) => {
+    const { t } = useLingui();
+
     return (
         <Paper elevation={4} sx={{ p: 2 }}>
             <Stack direction="column">
-                <Typography variant="subtitle1" gutterBottom>Cardinality</Typography>
+                <Typography variant="subtitle1" gutterBottom><Trans>Cardinality</Trans></Typography>
                 <Grid container spacing={2} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 6 }}>
-                        <CardinalitySelector sourceName="parent" disabled={disabled}
+                        <CardinalitySelector sourceName="parent" label={t`parent cardinality`} disabled={disabled}
                             cardinalityType={parentCardinality}
                             setCardinalityType={onUpdateParentCardinality} />
                     </Grid>
                     <Grid size={{ xs: 6 }}>
-                        <CardinalitySelector sourceName="child" disabled={disabled}
+                        <CardinalitySelector sourceName="child" label={t`child cardinality`} disabled={disabled}
                             cardinalityType={childCardinality}
                             setCardinalityType={onUpdateChildCardinality} />
                     </Grid>
@@ -389,6 +398,7 @@ const RelationCardinalityPanel = ({
 
 type CardinalitySelectorProps = {
     sourceName: "parent" | "child",
+    label: string,
     disabled: boolean,
     cardinalityType: CardinalityType,
     setCardinalityType: (value: CardinalityType) => void
@@ -397,16 +407,15 @@ type CardinalitySelectorProps = {
 const CARDINALITY_TYPES: CardinalityType[] = ["1", "0..1", "0..N", "1..N"];
 
 const CardinalitySelector = ({
-    sourceName, disabled, cardinalityType, setCardinalityType
+    sourceName, label, disabled, cardinalityType, setCardinalityType
 }: CardinalitySelectorProps) => {
     const labelId = `cardinality-label-${sourceName}`;
-    const labelValue = `${sourceName} cardinality`;
 
     return (
         <FormControl fullWidth disabled={disabled}>
-            <InputLabel id={labelId}>{labelValue}</InputLabel>
+            <InputLabel id={labelId}>{label}</InputLabel>
             <Select size="small" labelId={labelId} id={`cardinality-selector-${sourceName}`}
-                label={labelValue} value={cardinalityType}
+                label={label} value={cardinalityType}
                 onChange={(event) => setCardinalityType(event.target.value as CardinalityType)}>
                 {CARDINALITY_TYPES.map((cardinality) => (
                     <MenuItem key={cardinality} value={cardinality}>{cardinality}</MenuItem>
@@ -431,7 +440,7 @@ const RelationActionPanel = ({
     return (
         <Paper elevation={4} sx={{ p: 2 }}>
             <Stack direction="column">
-                <Typography variant="subtitle1" gutterBottom>Actions</Typography>
+                <Typography variant="subtitle1" gutterBottom><Trans>Actions</Trans></Typography>
                 <Grid container spacing={2} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 6 }}>
                         <Typography variant="body2" gutterBottom>ON UPDATE</Typography>

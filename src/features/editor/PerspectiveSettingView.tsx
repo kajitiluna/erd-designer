@@ -3,6 +3,7 @@ import {
     Button, Checkbox, DialogActions, DialogContent, DialogTitle, Divider, Stack,
     Table, TableBody, TableCell, TableContainer, TableHead, TableRow
 } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
@@ -77,10 +78,10 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
             <Table stickyHeader size="small" style={{ tableLayout: "fixed" }}>
                 <TableHead>
                     <TableRow>
-                        <TableCell>Name</TableCell>
-                        <TableCell>Description</TableCell>
+                        <TableCell><Trans>Name</Trans></TableCell>
+                        <TableCell><Trans>Description</Trans></TableCell>
                         <TableCell align="center">
-                            <Checkbox disabled={isLocked} onChange={handleChangedAll} /> Visible
+                            <Checkbox disabled={isLocked} onChange={handleChangedAll} /> <Trans>Visible</Trans>
                         </TableCell>
                     </TableRow>
                 </TableHead>
@@ -122,7 +123,7 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
         <DraggableDialog layoutName="perspective-setting" fullWidth maxWidth="md" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Setting Perspective</DialogTitle>
+            <DialogTitle><Trans>Setting Perspective</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -131,7 +132,7 @@ const PerspectiveSettingView = ({ isOpen, targetId, onClose }: PerspectiveSettin
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked} onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>

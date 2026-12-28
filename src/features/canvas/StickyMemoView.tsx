@@ -15,6 +15,7 @@ import FormatAlignLeftIcon from "@mui/icons-material/FormatAlignLeft";
 import FormatAlignCenterIcon from "@mui/icons-material/FormatAlignCenter";
 import FormatAlignRightIcon from "@mui/icons-material/FormatAlignRight";
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import ColorSelector from "~/components/ColorSelector";
 import useStateRef from "~/components/useStateRef";
@@ -461,6 +462,7 @@ type StickyControlPaneProps = {
 };
 
 const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: StickyControlPaneProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode } = React.useContext(EditModeContext);
     const { dispatchSelectAction } = React.useContext(SelectEntityContext);
@@ -628,14 +630,14 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
     const deleteDialog = (
         <div onMouseDown={handlePreventMouseEvent} onMouseUp={handlePreventMouseEvent}>
             <Dialog open={isOpenDeleteDialog} onClose={handleCloseConfirmationDialog}>
-                <DialogTitle>Delete memo?</DialogTitle>
+                <DialogTitle><Trans>Delete memo?</Trans></DialogTitle>
                 <DialogContent>
-                    <DialogContentText>Are you sure to delete the memo ?</DialogContentText>
+                    <DialogContentText><Trans>Are you sure to delete the memo ?</Trans></DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseConfirmationDialog}>Cancel</Button>
+                    <Button onClick={handleCloseConfirmationDialog}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
-                        onClick={handleDeleteMemo}>Delete</Button>
+                        onClick={handleDeleteMemo}><Trans>Delete</Trans></Button>
                 </DialogActions>
             </Dialog>
         </div>
@@ -673,7 +675,7 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
                     </Select>
                 </FormControl>
                 <div style={{ position: "relative", display: "inline-block" }}>
-                    <Tooltip title="Set align" placement="top-end">
+                    <Tooltip title={t`Set align`} placement="top-end">
                         <ToggleButton size="small" selected={showAlignPanel} value="check"
                             onChange={() => setShowAlignPanel(!showAlignPanel)}>
                             <FormatAlignJustifyIcon />
@@ -682,29 +684,29 @@ const StickyControlPane = ({ memoViewModel, stickyDom, onSettingAction }: Sticky
                     {alignPanel}
                 </div>
                 {(perspectives.length > 0) && (
-                    <Tooltip title="Perspective" placement="top-end">
+                    <Tooltip title={t`Perspective`} placement="top-end">
                         <IconButton onClick={handleSettingPerspectiveDialog}>
                             <VisibilityIcon />
                         </IconButton>
                     </Tooltip>
                 )}
-                <Tooltip title="To back" placement="top-end">
+                <Tooltip title={t`To back`} placement="top-end">
                     <span>
-                        <IconButton aria-label="To back" disabled={isLocked} onClick={handleBackPosition}>
+                        <IconButton aria-label={t`To back`} disabled={isLocked} onClick={handleBackPosition}>
                             <FlipToBackIcon />
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Tooltip title="To front" placement="top-end">
+                <Tooltip title={t`To front`} placement="top-end">
                     <span>
-                        <IconButton aria-label="To front" disabled={isLocked} onClick={handleFrontPosition}>
+                        <IconButton aria-label={t`To front`} disabled={isLocked} onClick={handleFrontPosition}>
                             <FlipToFrontIcon />
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Tooltip title="Delete" placement="top-end">
+                <Tooltip title={t`Delete`} placement="top-end">
                     <span>
-                        <IconButton aria-label="Delete" disabled={isLocked} onClick={() => setOpenDeleteDialog(true)}>
+                        <IconButton aria-label={t`Delete`} disabled={isLocked} onClick={() => setOpenDeleteDialog(true)}>
                             <DeleteIcon />
                         </IconButton>
                     </span>
