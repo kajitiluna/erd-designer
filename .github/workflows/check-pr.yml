@@ -37,6 +37,12 @@ jobs:
       - name: Run lint
         run: npm run lint
 
+      # 再抽出で差分が出るのは、文言の変更が翻訳ファイルに反映されていないとき
+      - name: Check translation catalog is up to date
+        run: |
+          npm run i18n:extract
+          git diff --exit-code -- src/locales
+
       - name: Bundle
         run: npm run bundle
 

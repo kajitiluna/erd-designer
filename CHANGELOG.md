@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20261228] - 2026-12-28
+
+### Added
+
+- **Japanese display**:
+
+  The screens are now shown in Japanese when the environment is Japanese, and in English otherwise.
+  The browser editions follow the browser language, and the VS Code extension follows the display language of VS Code.
+  Adding `?lang=ja` or `?lang=en` to the URL overrides the browser language.
+  Exported specifications (Excel / Google Sheets) and interactive HTML / SVG files use the same language as the screen.
+  Button names on the canvas operation menu, import result details, VS Code notifications, the CLI
+  and the MCP server remain in English.
+
+### Fixed
+
+- **VS Code extension**:
+
+  Opening a broken `.erd` file now shows an error message instead of a loading indicator that never ends.
+
+- **Index and unique key editing**:
+
+  Long column names now wrap instead of overlapping the data type and the sort order.
+  For PostgreSQL, the dialog is wider so that Sort Order and Nulls Order are no longer cut off.
+
+
 ## [0.20261226] - 2026-12-26
 
 ### Added
