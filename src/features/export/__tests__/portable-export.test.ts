@@ -294,4 +294,18 @@ describe('exported files in Japanese', () => {
 
         expect(buildCard(relation)).toContain('>親 (1)</div>');
     });
+
+    test('the dialogs built in the exported file are translated', () => {
+        DisplayMessages.activate('ja');
+        const { tables: [table], relations: [relation] } = PortableData.of(initDisplayFixture());
+        const buildDialogs = new Function('table', 'relation', `${PortableViewer.runtimeScript()};
+            return erdBuildTableDialog(table) + erdBuildRelationDialog(relation);`);
+        const dialogs = buildDialogs(table, relation);
+
+        expect(dialogs).toContain('aria-label="テーブル"');
+        expect(dialogs).toContain('<th>物理名</th>');
+        expect(dialogs).toContain('>親テーブル</div>');
+        expect(dialogs).toContain('>閉じる</button>');
+        expect(dialogs).not.toContain('undefined');
+    });
 });

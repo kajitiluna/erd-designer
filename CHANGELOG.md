@@ -56,6 +56,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
   The search icon in the column and struct dialogs is now a labeled button: "Reuse existing column"
   ("Reuse existing struct") for a new column, and "Change" for one that already uses a shared definition.
+### Added
+
+- **View-only dialogs in HTML / SVG exports**:
+
+  Double-clicking a table or a relation line in an exported file opens a dialog with its full definition,
+  and double-clicking a column in the table dialog opens the column's. Nothing can be edited.
+  Close a dialog with Esc or the Close button.
+  Exported files now always contain these definitions, including default values, check expressions,
+  unique keys, indexes and other DDL options, so review them before sharing a file outside your team.
+
+### Fixed
+
+- **SVG export with control characters**:
+
+  An exported SVG file can now be opened even when a name or description contains an invisible control character.
 
 ## [0.20261226] - 2026-12-26
 

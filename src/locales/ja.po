@@ -18,6 +18,7 @@ msgstr "（新しいカラムを作成）"
 #: src/features/editor/IndexGridView.tsx
 #: src/features/editor/TableEditView.tsx
 #: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "(Default)"
 msgstr "（デフォルト）"
 
@@ -29,6 +30,10 @@ msgstr "（カラムなし）"
 #: src/features/editor/useItemListPanel.tsx
 msgid "(No items)"
 msgstr "（項目なし）"
+
+#: src/features/export/portable-dialog.ts
+msgid "(No name)"
+msgstr "（名前なし）"
 
 #: src/features/editor/DbSchemaView.tsx
 msgid "(No schemas)"
@@ -194,6 +199,7 @@ msgid "Back"
 msgstr "戻る"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Base"
 msgstr "基本"
 
@@ -245,6 +251,7 @@ msgstr "共有したカラムの名前や型を変えると、使っているす
 
 #: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/view-support.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Character Set"
@@ -252,6 +259,7 @@ msgstr "文字セット"
 
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Check"
 msgstr "CHECK 制約"
 
@@ -262,6 +270,7 @@ msgstr "DDL を確認"
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Check Expression"
@@ -276,12 +285,21 @@ msgstr "子"
 msgid "child cardinality"
 msgstr "子の多重度"
 
+#: src/features/export/portable-dialog.ts
+msgid "Child Cardinality"
+msgstr "子の多重度"
+
+#: src/features/export/portable-dialog.ts
+msgid "Child Table"
+msgstr "子テーブル"
+
 #: src/features/gdrive/GoogleDriveFile.tsx
 msgid "close"
 msgstr "閉じる"
 
 #: src/features/editor/ColumnGroupView.tsx
 #: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Close"
 msgstr "閉じる"
 
@@ -295,6 +313,7 @@ msgstr "キーボードショートカットを閉じる"
 
 #: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/view-support.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Collate"
@@ -303,6 +322,7 @@ msgstr "照合順序"
 #: src/features/canvas/CanvasSearchPanel.tsx
 #: src/features/editor/TableDdlTemplateView.tsx
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Column"
 msgstr "カラム"
 
@@ -327,6 +347,7 @@ msgid "Column name regex"
 msgstr "カラム名の正規表現"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Column Type"
 msgstr "データ型"
 
@@ -445,6 +466,7 @@ msgid "Default"
 msgstr "デフォルト"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Default Value"
 msgstr "デフォルト値"
 
@@ -505,6 +527,7 @@ msgstr "テーブルの削除"
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/TableEditView.tsx
 #: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Description"
@@ -737,6 +760,7 @@ msgid "Foreign column"
 msgstr "外部キーのカラム"
 
 #: src/features/editor/RelationEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Foreign column (Child)"
 msgstr "外部キーのカラム（子）"
 
@@ -833,6 +857,10 @@ msgstr "入力した DDL の内容だけを取り込みます。DDL に定義さ
 msgid "index"
 msgstr "インデックス"
 
+#: src/features/export/portable-dialog.ts
+msgid "Index"
+msgstr "インデックス"
+
 #: src/features/editor/TableEditView.tsx
 msgid "Index ({indexCount})"
 msgstr "インデックス ({indexCount})"
@@ -899,6 +927,7 @@ msgstr "正規表現が正しくありません: {patternMessage}"
 
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/export/portable-detail.ts
 msgid "isArray"
 msgstr "配列"
 
@@ -957,6 +986,7 @@ msgstr "フィールドの論理名"
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/useItemListPanel.tsx
 #: src/features/editor/view-support.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Logical Name"
 msgstr "論理名"
 
@@ -1045,6 +1075,10 @@ msgstr "新しいカラム定義"
 msgid "New struct definition"
 msgstr "新しい構造体定義"
 
+#: src/features/export/portable-dialog.ts
+msgid "No columns"
+msgstr "カラムがありません"
+
 #: src/features/canvas/TitlePanel.tsx
 msgid "No Columns"
 msgstr "カラムなし"
@@ -1060,6 +1094,10 @@ msgstr "該当する項目がありません。"
 #: src/features/editor/PerspectiveView.tsx
 msgid "No perspectives."
 msgstr "Perspective がありません。"
+
+#: src/features/export/portable-dialog.ts
+msgid "None"
+msgstr "なし"
 
 #: src/features/start_up/StartUp.tsx
 msgid "Not a supported file."
@@ -1081,11 +1119,13 @@ msgstr "編集不可（現在）"
 
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
+#: src/features/export/portable-detail.ts
 msgid "Not Null"
 msgstr "NotNull"
 
 #: src/features/editor/ColumnViewTable.tsx
 #: src/features/editor/useItemListPanel.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "NotNull"
@@ -1096,6 +1136,7 @@ msgid "Null order"
 msgstr "Null order"
 
 #: src/features/editor/IndexGridView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Nulls Order"
 msgstr "Nulls Order"
 
@@ -1138,6 +1179,7 @@ msgid "Option"
 msgstr "オプション"
 
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Other Definition Expression"
@@ -1146,24 +1188,35 @@ msgstr "その他の定義（テーブル）"
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Other Option"
 msgstr "その他"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Other Option Expression"
 msgstr "その他の定義（カラム）"
 
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Other Table Option Expression"
 msgstr "テーブルオプション"
 
+#: src/features/export/portable-dialog.ts
+msgid "Override Logical Name"
+msgstr "論理名（上書き）"
+
 #: src/features/editor/view-support.tsx
 msgid "Override Names (optional)"
 msgstr "名前の上書き（任意）"
+
+#: src/features/export/portable-dialog.ts
+msgid "Override Physical Name"
+msgstr "物理名（上書き）"
 
 #: src/features/gdrive/GoogleDriveInitializer.tsx
 msgid "Overwrite and open"
@@ -1177,6 +1230,14 @@ msgstr "親"
 #: src/features/editor/RelationEditView.tsx
 msgid "parent cardinality"
 msgstr "親の多重度"
+
+#: src/features/export/portable-dialog.ts
+msgid "Parent Cardinality"
+msgstr "親の多重度"
+
+#: src/features/export/portable-dialog.ts
+msgid "Parent Table"
+msgstr "親テーブル"
 
 #: src/features/editor/TableDdlTemplateView.tsx
 msgid "Per-table query"
@@ -1214,6 +1275,7 @@ msgstr "フィールドの物理名"
 #: src/features/editor/UniqueKeysGridView.tsx
 #: src/features/editor/useItemListPanel.tsx
 #: src/features/editor/view-support.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Physical Name"
 msgstr "物理名"
 
@@ -1272,6 +1334,7 @@ msgid "PNG (Current canvas)"
 msgstr "PNG（現在のキャンバス）"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Precision"
@@ -1282,6 +1345,7 @@ msgid "Preferences"
 msgstr "設定"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-detail.ts
 msgid "Primary Key"
 msgstr "Primary Key"
 
@@ -1306,6 +1370,7 @@ msgid "Redo"
 msgstr "やり直す"
 
 #: src/features/editor/RelationEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Reference column (Parent)"
 msgstr "参照先のカラム（親）"
 
@@ -1323,10 +1388,12 @@ msgid "Register separately"
 msgstr "別のカラムとして登録"
 
 #: src/features/canvas/CanvasSearchPanel.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Relation"
 msgstr "関連"
 
 #: src/features/editor/RelationEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Relation Name"
 msgstr "関連名"
 
@@ -1388,6 +1455,7 @@ msgid "Save to ERD file"
 msgstr "ERD ファイルに保存"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Scale"
@@ -1395,6 +1463,7 @@ msgstr "Scale"
 
 #: src/features/editor/DbSchemaView.tsx
 #: src/features/editor/TableEditView.tsx
+#: src/features/export/portable-dialog.ts
 msgid "Schema"
 msgstr "スキーマ"
 
@@ -1511,6 +1580,7 @@ msgstr "Sort order"
 
 #: src/features/editor/IndexGridView.tsx
 #: src/features/editor/UniqueKeysGridView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Sort Order"
@@ -1533,6 +1603,10 @@ msgstr "新規作成"
 msgid "Strikethrough"
 msgstr "取り消し線"
 
+#: src/features/export/portable-dialog.ts
+msgid "Struct Column"
+msgstr "構造体カラム"
+
 #: src/features/start_up/StartUp.tsx
 msgid "Succeed to load file."
 msgstr "ファイルを読み込みました。"
@@ -1548,6 +1622,7 @@ msgstr "テーブル"
 
 #: src/features/canvas/CanvasSearchPanel.tsx
 #: src/features/editor/TableDdlTemplateView.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 msgid "Table"
 msgstr "テーブル"
@@ -1696,6 +1771,7 @@ msgstr "1か所だけ名前を変えたいときは「名前の上書き」に�
 #: src/features/editor/ColumnViewTable.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/useItemListPanel.tsx
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Type"
@@ -1718,6 +1794,8 @@ msgstr "予期しないエラーが発生しました。"
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/ColumnViewTable.tsx
 #: src/features/editor/useItemListPanel.tsx
+#: src/features/export/portable-detail.ts
+#: src/features/export/portable-dialog.ts
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
 msgid "Unique"
@@ -1725,6 +1803,10 @@ msgstr "Unique"
 
 #: src/features/editor/UniqueKeysGridView.tsx
 msgid "unique constraint"
+msgstr "一意制約"
+
+#: src/features/export/portable-dialog.ts
+msgid "Unique constraint"
 msgstr "一意制約"
 
 #: src/features/editor/TableEditView.tsx
@@ -1760,6 +1842,7 @@ msgid "Unlink column model?"
 msgstr "カラムモデルの関連付けの解除"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/export/portable-detail.ts
 msgid "unsigned"
 msgstr "unsigned"
 
