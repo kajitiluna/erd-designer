@@ -71,6 +71,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **SVG export with control characters**:
 
   An exported SVG file can now be opened even when a name or description contains an invisible control character.
+### Fixed
+
+- **Window size of the Excel specification**:
+
+  The exported Excel file now records an initial window size, so that it no longer relies on the default size of Excel,
+  which could fill the whole display on macOS.
 
 ## [0.20261226] - 2026-12-26
 
