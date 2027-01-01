@@ -77,12 +77,18 @@ const withPage = async (
 
     try {
         context.setDefaultTimeout(DEFAULT_TIMEOUT_MS);
+        await context.addInitScript(markTutorialsSeen);
         const page = await context.newPage();
         await page.goto(environment.baseUrl);
         await body(page);
     } finally {
         await context.close();
     }
+};
+
+// 初回だけ自動で開くチュートリアルが画面を覆うため、既読にしてから操作する。ブラウザ内で評価される
+const markTutorialsSeen = (): void => {
+    localStorage.setItem("erdDesigner.tutorialProgress", "shared-column");
 };
 
 const openSampleDiagram = async (page: Page): Promise<void> => {
@@ -331,5 +337,5 @@ const DIALOG_VIEWPORT: Viewport = { width: 944, height: 900 };
 // 背景ごと撮る既存画像 (1198x899 前後) に合わせる
 const BACKDROP_VIEWPORT: Viewport = { width: 1200, height: 900 };
 
-export { VIEWER_VIEWPORT, WIDE_VIEWPORT, TALL_VIEWPORT, DIALOG_VIEWPORT, BACKDROP_VIEWPORT };
+export { markTutorialsSeen, VIEWER_VIEWPORT, WIDE_VIEWPORT, TALL_VIEWPORT, DIALOG_VIEWPORT, BACKDROP_VIEWPORT };
 export default CaptureSupport;

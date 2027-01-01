@@ -31,7 +31,8 @@
     "src/features/storage/**/*",
     "src/models/**/*",
     "src/css-modules.d.ts",
-    "src/po-modules.d.ts"
+    "src/po-modules.d.ts",
+    "src/vite-env.d.ts"
   ],
   "exclude": [
     "node_modules",

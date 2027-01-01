@@ -3,7 +3,7 @@ import React from "react";
 import {
     Alert, Autocomplete, Box, Button, Checkbox, Chip,
     Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
-    type FilterOptionsState, FormControlLabel, Grid, Paper,
+    type FilterOptionsState, FormControlLabel, Grid, IconButton, Paper,
     Stack, Tab, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -25,12 +25,14 @@ import { ColumnShareModelStorageContext } from '~/context/ColumnShareModelStorag
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from '~/context/ErdDocumentsHolderContext';
 import useEditLocked from "~/context/useEditLocked";
 import {
-    ColumnWrapModel, initHandleChangeWithSyncPhysicalName, initHandleCloseDialog
+    ColumnWrapModel, findSameDefinition, initHandleChangeWithSyncPhysicalName, initHandleCloseDialog
 } from "~/features/editor/support";
 import { initOptionCollatePanel, useOverrideNamePanel } from '~/features/editor/view-support';
 import { overrideColumnName } from '~/models/database/support';
 import EditLockNotice from "~/features/editor/EditLockNotice";
+import SameDefinitionConfirmDialog from "~/features/editor/SameDefinitionConfirmDialog";
 import { useInitializeSearchDialog } from '~/features/editor/SearchContentDialog';
+import useTutorial from "~/features/tutorial/useTutorial";
 
 type ColumnEditDialogProps = {
     isOpen: boolean,
@@ -54,6 +56,8 @@ type ColumnTypeAttribute = {
     collate: string,
     optionExpression: string
 }
+
+type ConfirmingDefinitions = { input: ColumnShareModel, existing: ColumnShareModel };
 
 const ColumnEditDialog = ({
     isOpen, columnModel, availableKeyConstraints,
@@ -82,6 +86,9 @@ const ColumnEditDialog = ({
     const [logicalName, setLogicalName] = React.useState<string>(columnShareModel ? columnShareModel.logicalName : "");
     const [columnTypeAttribute, setColumnTypeAttribute] =
         React.useState<ColumnTypeAttribute>(toColumnTypeAttribute(columnShareModel, database));
+    // Unlink の確認で「分ける」と答えた定義は、登録時に再び勧めない。
+    const [unlinkedShareModelId, setUnlinkedShareModelId] = React.useState<string>("");
+    const [confirmingDefinitions, setConfirmingDefinitions] = React.useState<ConfirmingDefinitions | null>(null);
     const focusRef = useAutoFocus<HTMLInputElement>(isOpen);
     const isLocked = useEditLocked();
 
@@ -110,15 +117,34 @@ const ColumnEditDialog = ({
     const validatedValue = (physicalName.length > 0) && (logicalName.length > 0)
         && validateColumnTypeAttribute(columnTypeAttribute);
 
-    const handleCompleted = (overriddenName: { physical: string, logical: string }) => {
+    const { overriddenPanel, overriddenName } = useOverrideNamePanel({
+        physicalName: columnModel.physicalName,
+        logicalName: columnModel.logicalName
+    });
+
+    const handleCompleted = () => {
         const columnType = columnTypeAttribute.columnType;
         if ((columnType == null) || (validatedValue === false)) {
             return;
         }
 
+        const inputShareModel = initInputShareModel(columnType);
+        if (columnShareModelId === "") {
+            const foundDefinition = findSameDefinition(
+                erdDocument, columnShareStorage, inputShareModel, unlinkedShareModelId);
+            if (foundDefinition != null) {
+                setConfirmingDefinitions({ input: inputShareModel, existing: foundDefinition });
+                return;
+            }
+        }
+
+        registerColumn(inputShareModel);
+    };
+
+    const initInputShareModel = (columnType: ColumnType): ColumnShareModel => {
         const availableCollate = (columnType.category === "text");
 
-        const updatedShareModel = new ColumnShareModel({
+        return new ColumnShareModel({
             columnShareModelId: columnShareModelId ? columnShareModelId : uuidV4(),
             physicalName: physicalName,
             logicalName: logicalName,
@@ -127,6 +153,9 @@ const ColumnEditDialog = ({
             characterSet: (availableCollate && database.editableCharacterSet) ? columnTypeAttribute.characterSet : "",
             collate: availableCollate ? columnTypeAttribute.collate : "",
         });
+    };
+
+    const registerColumn = (updatedShareModel: ColumnShareModel) => {
         const nextShareModelStorage = columnShareStorage.addColumnShare(updatedShareModel);
 
         const updatedModel = new SimpleColumnModel({
@@ -137,7 +166,7 @@ const ColumnEditDialog = ({
             primaryKey: checkedPrimaryKey,
             notNull: checkedNotNull,
             unique: checkedUnique,
-            autoIncrement: columnType.withAutoIncrement ? checkAutoIncrement : false,
+            autoIncrement: updatedShareModel.columnType.withAutoIncrement ? checkAutoIncrement : false,
             defaultValue: defaultValue
         });
 
@@ -175,11 +204,6 @@ const ColumnEditDialog = ({
         onClose();
     };
 
-    const { overriddenPanel, overriddenName } = useOverrideNamePanel({
-        physicalName: columnModel.physicalName,
-        logicalName: columnModel.logicalName
-    });
-
     const handleCloseDialog = (event: React.MouseEvent) => {
         event.stopPropagation();
         onClose();
@@ -216,13 +240,18 @@ const ColumnEditDialog = ({
         setLogicalName(columnShareModel.logicalName);
         setColumnTypeAttribute(columnTypeAttribute);
     };
+    const unlinkColumnModel = () => {
+        setUnlinkedShareModelId(columnShareModelId);
+        setColumnShareModelId("");
+    };
+
     const attributePanel = (
         <Paper elevation={4} sx={{ p: 2 }}>
             <Stack useFlexGap spacing={3}>
                 <ColumnModelPanel
                     columnShareModelId={columnShareModelId}
                     associateColumnModel={associateColumnModel}
-                    unlinkColumnModel={() => setColumnShareModelId("")} />
+                    unlinkColumnModel={unlinkColumnModel} />
                 <Stack direction="row" spacing={1}>
                     <TextField inputRef={focusRef} label={t`Physical Name`} required fullWidth variant="outlined"
                         disabled={isLocked}
@@ -241,13 +270,21 @@ const ColumnEditDialog = ({
         </Paper>
     );
 
+    const confirmDialog = (confirmingDefinitions != null) && (
+        <SameDefinitionConfirmDialog
+            inputDefinition={confirmingDefinitions.input} existingDefinition={confirmingDefinitions.existing}
+            onUseShared={() => registerColumn(confirmingDefinitions.existing)}
+            onRegisterSeparately={() => registerColumn(confirmingDefinitions.input)}
+            onCancel={() => setConfirmingDefinitions(null)} />
+    );
+
     const defaultValueCandidates = initDefaultValueCandidates(columnTypeAttribute)
 
     return (
         <DraggableDialog layoutName="column-edit"
             fullWidth maxWidth={withLogicalName ? "md" : "sm"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
-            onSubmitRequest={isLocked ? undefined : (() => handleCompleted(overriddenName))}>
+            onSubmitRequest={isLocked ? undefined : handleCompleted}>
             <DialogTitle>
                 {database.supportsStructType ? <Trans>Edit single column</Trans> : <Trans>Edit table column</Trans>}
             </DialogTitle>
@@ -269,8 +306,9 @@ const ColumnEditDialog = ({
             <DialogActions>
                 <Button onClick={handleCloseDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (validatedValue === false)}
-                    onClick={() => handleCompleted(overriddenName)}>OK</Button>
+                    onClick={handleCompleted}>OK</Button>
             </DialogActions>
+            {confirmDialog}
         </DraggableDialog>
     );
 };
@@ -379,9 +417,12 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
         initRecord: initRecord
     });
 
+    const columnShare = columnShareStorage.findColumnShare(columnShareModelId);
+
     const searchButton = (<>
-        <EdgedIconButton
-            tooltip={t`Search for column model to be associated`} disabled={isLocked}
+        <EdgedIconButton withText
+            tooltip={(columnShare == null) ? t`Reuse existing column` : t`Change`}
+            disabled={isLocked || (columnShareModels.length === 0)}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -392,12 +433,27 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
         })}
     </>);
 
-    const columnShare = columnShareStorage.findColumnShare(columnShareModelId);
+    // 図に再利用できる定義がまだ無いうちは、見せても試せないので自動では開かない。
+    const savedColumnShares = documentsHolder.current().getColumnShareModelStorage().getColumnShareModels();
+    const { tutorialDialog, openTutorial } = useTutorial({
+        tutorialId: "shared-column",
+        autoOpen: (isLocked === false) && (savedColumnShares.length > 0) && (isOpenDialog === "")
+    });
+    const tutorialPanel = (<>
+        <Tooltip placement="top" arrow title={t`How shared columns work`}>
+            <IconButton size="small" onClick={openTutorial}>
+                <HelpOutlineOutlinedIcon fontSize="small" />
+            </IconButton>
+        </Tooltip>
+        {tutorialDialog}
+    </>);
+
     if (columnShare == null) {
         return (
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Typography variant="body2"><Trans>Create new column :</Trans></Typography>
+                <Typography variant="body2"><Trans>New column definition</Trans></Typography>
                 {searchButton}
+                {tutorialPanel}
             </Stack>
         );
     }
@@ -440,13 +496,47 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
     const associatedName = withLogicalName ? columnShare.logicalName : columnShare.physicalName;
 
     return (
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2"><Trans>Associated with :</Trans></Typography>
-            <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
-                onDelete={handleOpenUnlinkDialog} />
-            {searchButton}
-            {unlinkDialog}
+        <Stack spacing={1}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+                <Typography variant="body2"><Trans>Shared definition :</Trans></Typography>
+                <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
+                    onDelete={handleOpenUnlinkDialog} />
+                {searchButton}
+                {tutorialPanel}
+                {unlinkDialog}
+            </Stack>
+            <ColumnShareUsageNotice columnShareModelId={columnShareModelId} />
         </Stack>
+    );
+};
+
+/** Warns that edits reach other tables. Renders nothing while no other table uses the definition. */
+const ColumnShareUsageNotice = ({ columnShareModelId }: { columnShareModelId: string }) => {
+    const documentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const { editingTableModelId } = React.useContext(ColumnShareModelStorageContext);
+
+    // 編集中のテーブルは、未保存の関連付けが図に現れず保存の前後で数が変わるため、数に含めない。
+    const otherTables = documentsHolder.current().findTablesUsingColumnShare(columnShareModelId)
+        .filter(tableModel => (tableModel.tableModelId !== editingTableModelId));
+    if (otherTables.length === 0) {
+        return null;
+    }
+
+    const tableCount = otherTables.length;
+    const tableNames = otherTables.map(tableModel => tableModel.physicalName).join(", ");
+
+    return (
+        <Alert severity="info" variant="outlined">
+            <Trans>
+                <Tooltip placement="top" arrow title={tableNames}>
+                    <Box component="span" tabIndex={0} sx={{ textDecoration: "underline dotted" }}>
+                        Other tables using this definition: {tableCount}
+                    </Box>
+                </Tooltip>
+                . Changes to the name, type or description apply to all of them.<br />
+                To rename only this column, use Override Names.
+            </Trans>
+        </Alert>
     );
 };
 

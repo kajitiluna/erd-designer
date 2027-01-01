@@ -309,6 +309,8 @@ const initWebViewHtml = (
         `style-src ${webview.cspSource} 'unsafe-inline'`,
         `font-src ${webview.cspSource}`,
         `img-src ${webview.cspSource} data:`,
+        // チュートリアル動画は拡張に同梱せず、公開サイトから読み込む
+        `media-src https://kajitiluna.github.io/erd-designer/tutorial/`,
         `script-src 'nonce-${nonce}'`
     ].join('; ');
 

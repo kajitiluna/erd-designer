@@ -2,6 +2,7 @@ import { v4 as uuidV4 } from 'uuid';
 
 import ColorValue from '~/models/ColorValue';
 import ColumnShareModelStorage from '~/models/ColumnShareModelStorage';
+import { expandColumnRows } from '~/models/column-row-expansion';
 import { Database } from '~/models/database';
 import ColumnEntry from '~/models/database/ColumnEntry';
 import ColumnGroupModel from '~/models/database/ColumnGroupModel';
@@ -327,6 +328,19 @@ export default class ErdDocument {
                 }
 
                 return first.columnModelId.localeCompare(second.columnModelId, "en");
+            });
+    }
+
+    /** Returns the tables that contain the shared definition directly, through a column group, or inside a struct. */
+    public findTablesUsingColumnShare(columnShareModelId: string): TableModel[] {
+        return this.getTableViewModels()
+            .map(tableView => tableView.tableModel)
+            .filter(tableModel => {
+                const columnModels = this.toAllColumnsWithStruct(tableModel);
+                return expandColumnRows(this, columnModels)
+                    .map(row => row.columnModel)
+                    .filter(ColumnModel.isSimpleColumn)
+                    .some(columnModel => (columnModel.columnShareModelId === columnShareModelId));
             });
     }
 

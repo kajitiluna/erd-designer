@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: ja\n"
 
+#: src/features/tutorial/TutorialContent.ts
+msgid "\"Reuse existing column\" lets you pick a column you already made in another table."
+msgstr "「既存のカラムを再利用」から、他のテーブルで作ったカラムを選べます。"
+
 #: src/features/editor/RelationEditView.tsx
 msgid "(Create new column)"
 msgstr "（新しいカラムを作成）"
@@ -42,9 +46,17 @@ msgstr "全 {documentCount} 件"
 msgid "+ Create New ER Diagram"
 msgstr "+ ER 図を新規作成"
 
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "<0><1>Other tables using this definition: {tableCount}</1></0>. Changes to the name, type or description apply to all of them.<2/>To rename only this column, use Override Names."
+msgstr "<0><1>他に {tableCount} 個のテーブルで使用中</1></0>です。名前、型、説明の変更は、そのすべてに反映されます。<2/>このカラムの名前だけを変えるには「名前の上書き」を使ってください。"
+
 #: src/features/start_up/HeroLayout.tsx
 msgid "A browser-based tool for designing database tables and relationships through a graphical interface."
 msgstr "データベースのテーブルと関連を、ブラウザ上の GUI で設計できるツールです。"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "A column with the same name and type already exists. If you share it, later changes to its name or type apply to every table that uses it."
+msgstr "名前と型が同じカラムがすでにあります。共有すると、以後の名前や型の変更は、使っているすべてのテーブルに反映されます。"
 
 #: src/features/gdrive/GoogleDriveFile.tsx
 msgid "A new specification file has been created in your My Drive."
@@ -53,6 +65,10 @@ msgstr "マイドライブに仕様書ファイルを作成しました。"
 #: src/features/editor/RelationEditView.tsx
 msgid "A virtual relation is drawn on the canvas as a dashed line, but is not output as a foreign key constraint in DDL and is ignored in schema comparison. ON UPDATE / ON DELETE cannot be edited while it is virtual."
 msgstr "仮想の関連はキャンバスに破線で表示されますが、DDL に外部キー制約として出力されず、スキーマ比較の対象にもなりません。仮想の間は ON UPDATE / ON DELETE を編集できません。"
+
+#: src/features/tutorial/TutorialContent.ts
+msgid "About shared column definitions"
+msgstr "カラムの共有定義について"
 
 #: src/features/editor/RelationEditView.tsx
 msgid "Actions"
@@ -164,11 +180,6 @@ msgstr "カラムモデルの関連付けを解除しますか？"
 msgid "Are you sure to unlink the struct column model ?"
 msgstr "構造体カラムモデルの関連付けを解除しますか？"
 
-#: src/features/editor/ColumnEditDialog.tsx
-#: src/features/editor/StructColumnEditDialog.tsx
-msgid "Associated with :"
-msgstr "関連付け先:"
-
 #: src/features/spec/ExcelFormatSpecification.ts
 msgid "Attributes"
 msgstr "カラム一覧"
@@ -208,6 +219,7 @@ msgstr "太字"
 #: src/features/editor/PerspectiveSettingView.tsx
 #: src/features/editor/PerspectiveView.tsx
 #: src/features/editor/RelationEditView.tsx
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/SearchContentDialog.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/TableDdlTemplateView.tsx
@@ -222,6 +234,16 @@ msgstr "キャンセル"
 msgid "Cardinality"
 msgstr "多重度"
 
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Change"
+msgstr "変更"
+
+#: src/features/tutorial/TutorialContent.ts
+msgid "Changing the name or type of a shared column updates every table that uses it."
+msgstr "共有したカラムの名前や型を変えると、使っているすべてのテーブルに反映されます。"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/view-support.tsx
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
@@ -238,6 +260,7 @@ msgid "Check DDL"
 msgstr "DDL を確認"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/TableEditView.tsx
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
@@ -270,6 +293,7 @@ msgstr "ダイアログを閉じる / キャンセル"
 msgid "Close keyboard shortcuts"
 msgstr "キーボードショートカットを閉じる"
 
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/view-support.tsx
 #: src/features/spec/ExcelFormatSpecification.ts
 #: src/features/spec/GoogleSpreadSheetFormatSpecification.ts
@@ -372,14 +396,6 @@ msgstr "メモを作成"
 msgid "Create memo (M)"
 msgstr "メモを作成 (M)"
 
-#: src/features/editor/ColumnEditDialog.tsx
-msgid "Create new column :"
-msgstr "カラムを新規作成:"
-
-#: src/features/editor/StructColumnEditDialog.tsx
-msgid "Create new struct column :"
-msgstr "構造体カラムを新規作成:"
-
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Create relation"
 msgstr "関連を作成"
@@ -432,6 +448,10 @@ msgstr "デフォルト"
 msgid "Default Value"
 msgstr "デフォルト値"
 
+#: src/features/tutorial/TutorialContent.ts
+msgid "Define a column once, reuse it everywhere."
+msgstr "同じカラムは、共有して使い回せます。"
+
 #: src/features/canvas/ErdRelationPathView.tsx
 #: src/features/canvas/ErdTableView.tsx
 #: src/features/canvas/StickyMemoView.tsx
@@ -481,6 +501,7 @@ msgstr "テーブルの削除"
 #: src/features/editor/IndexGridView.tsx
 #: src/features/editor/PerspectiveSettingView.tsx
 #: src/features/editor/PerspectiveView.tsx
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/TableEditView.tsx
 #: src/features/editor/UniqueKeysGridView.tsx
@@ -732,6 +753,10 @@ msgstr "外部キー"
 msgid "General"
 msgstr "全般"
 
+#: src/features/tutorial/TutorialDialog.tsx
+msgid "Got it"
+msgstr "閉じる"
+
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "Grab"
 msgstr "画面移動"
@@ -756,6 +781,10 @@ msgstr "グループ名"
 msgid "Hidden"
 msgstr "非表示"
 
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "How shared columns work"
+msgstr "カラムの共有について"
+
 #: src/features/editor/TableEditView.tsx
 msgid "If a column has an override physical name configured, specify that override name in the placeholder."
 msgstr "カラムの物理名を上書きしている場合は、上書き後の名前をプレースホルダーに指定してください。"
@@ -767,6 +796,10 @@ msgstr "インポート結果が期待と異なる場合は、次の情報を添
 #: src/features/editor/ImportFromDdlView.tsx
 msgid "If the string specified as the Comment Separator is found in a comment, the comment will be split at the first occurrence. The part before the separator is assigned to the logical name, and the part after is assigned to the description."
 msgstr "コメントに区切り文字が含まれる場合は、最初に見つかった位置で分割します。区切り文字より前を論理名、後ろを説明に設定します。"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "If you share it, the values you entered for {replacedLabels} are replaced by those of the existing definition."
+msgstr "共有すると、入力した次の項目は既存の定義の値に置き換わります: {replacedLabels}"
 
 #: src/features/editor/ImportFromDdlView.tsx
 msgid "Import"
@@ -920,6 +953,7 @@ msgstr "フィールドの論理名"
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/ColumnViewTable.tsx
 #: src/features/editor/ExportDdlView.tsx
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
 #: src/features/editor/useItemListPanel.tsx
 #: src/features/editor/view-support.tsx
@@ -1002,6 +1036,14 @@ msgstr "Google ドライブの ERD ファイルを編集するには認証が必
 #: src/features/gdrive/GoogleDriveFile.tsx
 msgid "Need to re-authorize to edit the ERD file on the Google Drive."
 msgstr "Google ドライブの ERD ファイルを編集するには再認証が必要です。"
+
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "New column definition"
+msgstr "新しいカラム定義"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "New struct definition"
+msgstr "新しい構造体定義"
 
 #: src/features/canvas/TitlePanel.tsx
 msgid "No Columns"
@@ -1102,6 +1144,7 @@ msgid "Other Definition Expression"
 msgstr "その他の定義（テーブル）"
 
 #: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
 #: src/features/editor/TableEditView.tsx
 msgid "Other Option"
 msgstr "その他"
@@ -1250,6 +1293,10 @@ msgstr "プロローグ（テンプレートごとに 1 回だけ出力。プレ
 msgid "Prologue (output once)"
 msgstr "プロローグ（1 回だけ出力）"
 
+#: src/features/tutorial/TutorialDialog.tsx
+msgid "Read more in the manual"
+msgstr "マニュアルで詳しく見る"
+
 #: src/features/gdrive/GoogleDriveFile.tsx
 msgid "Reauthorize"
 msgstr "再認証"
@@ -1270,6 +1317,10 @@ msgstr "参照"
 #: src/features/editor/RelationEditView.tsx
 msgid "References"
 msgstr "参照"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "Register separately"
+msgstr "別のカラムとして登録"
 
 #: src/features/canvas/CanvasSearchPanel.tsx
 msgid "Relation"
@@ -1324,6 +1375,14 @@ msgstr "カラムモデルの再利用と共有"
 msgid "Reuse and share column models across tables for consistent schema design."
 msgstr "カラムモデルを複数のテーブルで再利用、共有し、一貫したスキーマを設計できます。"
 
+#: src/features/editor/ColumnEditDialog.tsx
+msgid "Reuse existing column"
+msgstr "既存のカラムを再利用"
+
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Reuse existing struct"
+msgstr "既存の構造体を再利用"
+
 #: src/features/canvas/ControlPanel.tsx
 msgid "Save to ERD file"
 msgstr "ERD ファイルに保存"
@@ -1362,11 +1421,6 @@ msgstr "検索"
 #: src/features/editor/ColumnEditDialog.tsx
 msgid "Search column model"
 msgstr "カラムモデルを検索"
-
-#: src/features/editor/ColumnEditDialog.tsx
-#: src/features/editor/StructColumnEditDialog.tsx
-msgid "Search for column model to be associated"
-msgstr "関連付けるカラムモデルの検索"
 
 #: src/features/editor/StructColumnEditDialog.tsx
 msgid "Search struct column model"
@@ -1428,6 +1482,11 @@ msgstr "文字の配置"
 #: src/features/editor/PerspectiveSettingView.tsx
 msgid "Setting Perspective"
 msgstr "Perspective の設定"
+
+#: src/features/editor/ColumnEditDialog.tsx
+#: src/features/editor/StructColumnEditDialog.tsx
+msgid "Shared definition :"
+msgstr "共有定義:"
 
 #: src/features/spec/ExcelFormatSpecification.ts
 msgid "Sheet Name"
@@ -1629,6 +1688,10 @@ msgstr "自己参照の関連を作成するには、先にこのテーブルへ
 msgid "To front"
 msgstr "前面へ移動"
 
+#: src/features/tutorial/TutorialContent.ts
+msgid "To rename it in one place only, fill in \"Override Names\"."
+msgstr "1か所だけ名前を変えたいときは「名前の上書き」に入力します。"
+
 #: src/features/editor/ColumnEditDialog.tsx
 #: src/features/editor/ColumnViewTable.tsx
 #: src/features/editor/StructColumnEditDialog.tsx
@@ -1720,6 +1783,18 @@ msgstr "{COLUMN_PLACEHOLDER} は、このカラムの物理名を表すプレー
 #: src/features/editor/TableEditView.tsx
 msgid "Use {COLUMN_PLACEHOLDER} to reference a column's physical name (e.g., {EXPRESSION_EXAMPLE})."
 msgstr "カラムの物理名を参照するには {COLUMN_PLACEHOLDER} を使います（例: {EXPRESSION_EXAMPLE}）。"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "Use shared definition"
+msgstr "共有定義を使う"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "Use the existing column definition?"
+msgstr "既存のカラム定義を使いますか？"
+
+#: src/features/editor/SameDefinitionConfirmDialog.tsx
+msgid "Used in: {tableNames}"
+msgstr "使用中のテーブル: {tableNames}"
 
 #: src/features/canvas/ShortcutHelpPanel.tsx
 msgid "View"

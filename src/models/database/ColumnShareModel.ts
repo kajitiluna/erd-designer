@@ -87,6 +87,19 @@ export default class ColumnShareModel {
         return true;
     }
 
+    /**
+     * Whether both describe the same column: equal physical name and exactly equal type.
+     * Unlike `matchForReferenceType`, types that are only compatible for a foreign key do not match.
+     */
+    public hasSameDefinition(other: ColumnShareModel): boolean {
+        return (this.physicalName === other.physicalName)
+            && (this.columnType.id === other.columnType.id)
+            && (this.precision === other.precision)
+            && (this.scale === other.scale)
+            && (this.unsigned === other.unsigned)
+            && (this.isArray === other.isArray);
+    }
+
     public toJSON(): Record<string, unknown> {
         return {
             columnShareModelId: this.columnShareModelId,

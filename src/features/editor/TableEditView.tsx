@@ -156,6 +156,7 @@ const TableEditView = ({ isOpen, tableViewModel, onClose }: TableEditViewProps) 
 
     return (
         <ColumnShareModelStorageContext.Provider value={{
+            editingTableModelId: tableViewModel.tableModel.tableModelId,
             columnShareStorage: columnShareStorage, updateShareStorage: setColumnShareStorage,
             columnStorage: columnStorage, updateColumnStorage: setColumnStorage
         }}>
