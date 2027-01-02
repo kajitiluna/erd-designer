@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { msg, t } from "@lingui/core/macro";
 
 import { ImageContent } from "~/context/ExportSpecificationContext";
 import createSpecification from "~/features/spec/create-specification";
@@ -14,6 +15,7 @@ const exportExcelFormatSpecification = async (erdDocument: ErdDocument, image: I
     const databaseType = erdDocument.databaseSettingModel.databaseType;
 
     const workbook = new ExcelJS.Workbook();
+    workbook.views = [INITIAL_WINDOW_VIEW];
 
     // 目次シートの追加
     addContentSheet(workbook, specs.exportTableSpecs, specs.findSheetName);
@@ -49,11 +51,17 @@ const exportExcelFormatSpecification = async (erdDocument: ErdDocument, image: I
     });
 };
 
+// サイズの記録がないブックの表示サイズは開くアプリ任せになり、画面いっぱいに広がることがあるため明示する。
+// 単位は twip (1/20pt)。1280 x 800pt は 13 インチのノート PC の画面に収まる大きさ。
+const INITIAL_WINDOW_VIEW: ExcelJS.WorkbookView = {
+    x: 0, y: 0, width: 25600, height: 16000, firstSheet: 0, activeTab: 0, visibility: "visible"
+};
+
 const SHEET_NAME = {
-    CONTENT: "Contents",
-    ER_DIAGRAM: "ER Diagram",
-    TABLES: "Tables",
-    ATTRIBUTES: "Attributes",
+    CONTENT: msg`Contents`,
+    ER_DIAGRAM: msg`ER Diagram`,
+    TABLES: msg({ message: "Tables", context: "sheet name" }),
+    ATTRIBUTES: msg`Attributes`,
 } as const;
 
 const addContentSheet = (
@@ -64,12 +72,12 @@ const addContentSheet = (
         return { text: value, hyperlink: `#'${value}'!A1` };
     };
 
-    const contentSheet = workbook.addWorksheet(SHEET_NAME.CONTENT);
+    const contentSheet = workbook.addWorksheet(t(SHEET_NAME.CONTENT));
 
     contentSheet.columns = [
-        { header: "Type", key: "sheetType", width: 10 },
-        { header: "Sheet Name", key: "sheetName", width: 25 },
-        { header: "Description", key: "description", width: 70, style: { alignment: { wrapText: true } } },
+        { header: t({ message: "Type", context: "kind" }), key: "sheetType", width: 10 },
+        { header: t`Sheet Name`, key: "sheetName", width: 25 },
+        { header: t`Description`, key: "description", width: 70, style: { alignment: { wrapText: true } } },
     ];
     contentSheet.getRow(1).eachCell(cell => {
         cell.font = { bold: true };
@@ -78,23 +86,23 @@ const addContentSheet = (
 
     contentSheet.addRows([
         {
-            sheetType: "Diagram", description: "The diagram of entity relation.",
-            sheetName: initCellValueWithLink(SHEET_NAME.ER_DIAGRAM)
+            sheetType: t`Diagram`, description: t`The diagram of entity relation.`,
+            sheetName: initCellValueWithLink(t(SHEET_NAME.ER_DIAGRAM))
         },
         {
-            sheetType: "List", description: "The list of all tables.",
-            sheetName: initCellValueWithLink(SHEET_NAME.TABLES)
+            sheetType: t`List`, description: t`The list of all tables.`,
+            sheetName: initCellValueWithLink(t(SHEET_NAME.TABLES))
         },
         {
-            sheetType: "List", description: "The list of all columns.",
-            sheetName: initCellValueWithLink(SHEET_NAME.ATTRIBUTES)
+            sheetType: t`List`, description: t`The list of all columns.`,
+            sheetName: initCellValueWithLink(t(SHEET_NAME.ATTRIBUTES))
         },
     ]);
     for (const tableSpec of exportTableSpecs()) {
         const sheetName = findSheetName(tableSpec.physicalName);
 
         contentSheet.addRow({
-            sheetType: "Table", description: tableSpec.description,
+            sheetType: t`Table`, description: tableSpec.description,
             sheetName: { text: tableSpec.physicalName, hyperlink: `#'${sheetName}'!A1` }
         });
     }
@@ -109,7 +117,7 @@ const addContentSheet = (
 
     setTableBorders(contentSheet);
 
-    contentSheet.insertRows(1, [["Contents"], []]);
+    contentSheet.insertRows(1, [[t`Contents`], []]);
 
     // 3行を固定
     contentSheet.views = [
@@ -120,7 +128,7 @@ const addContentSheet = (
 };
 
 const addDiagramSheet = (workbook: ExcelJS.Workbook, image: ImageContent) => {
-    const diagramSheet = workbook.addWorksheet(SHEET_NAME.ER_DIAGRAM);
+    const diagramSheet = workbook.addWorksheet(t(SHEET_NAME.ER_DIAGRAM));
     const imageId = workbook.addImage({ base64: image.base64Value, extension: "png", });
 
     diagramSheet.addImage(imageId, {
@@ -133,11 +141,11 @@ const addDiagramSheet = (workbook: ExcelJS.Workbook, image: ImageContent) => {
 const HEADER_FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBBDEFB' } } as const;
 
 const addTableListSheet = (workbook: ExcelJS.Workbook, exportTables: () => TableListSpecGenerator) => {
-    const tableSheet = workbook.addWorksheet(SHEET_NAME.TABLES);
+    const tableSheet = workbook.addWorksheet(t(SHEET_NAME.TABLES));
     tableSheet.columns = [
-        { header: "TableName (physical)", key: "physicalName", width: 25 },
-        { header: "TableName (logical)", key: "logicalName", width: 25 },
-        { header: "Description", key: "description", width: 70, style: { alignment: { wrapText: true } } },
+        { header: t`TableName (physical)`, key: "physicalName", width: 25 },
+        { header: t`TableName (logical)`, key: "logicalName", width: 25 },
+        { header: t`Description`, key: "description", width: 70, style: { alignment: { wrapText: true } } },
     ];
     tableSheet.getRow(1).font = { bold: true };
     tableSheet.getRow(1).eachCell(cell => {
@@ -176,7 +184,7 @@ const addColumnListSheet = (
     workbook: ExcelJS.Workbook, databaseType: DatabaseType,
     usedColumnAttributes: readonly OptionalColumnAttribute[], exportColumns: () => ColumnListSpecGenerator
 ) => {
-    const columnSheet = workbook.addWorksheet(SHEET_NAME.ATTRIBUTES);
+    const columnSheet = workbook.addWorksheet(t(SHEET_NAME.ATTRIBUTES));
 
     const columnsHeader = initColumnHeader(databaseType, usedColumnAttributes);
     columnSheet.columns = columnsHeader;
@@ -226,52 +234,52 @@ const initColumnHeader = (
     const centerAlignmentStyle: Partial<ExcelJS.Style> = { alignment: { horizontal: 'center' } };
 
     const header0: Partial<ExcelJS.Column>[] = withTableInfo ? [
-        { header: "TableName (physical)", key: "physicalTableName", width: 20 },
-        { header: "TableName (logical)", key: "logicalTableName", width: 20 }
+        { header: t`TableName (physical)`, key: "physicalTableName", width: 20 },
+        { header: t`TableName (logical)`, key: "logicalTableName", width: 20 }
     ] : []
 
     const header1: Partial<ExcelJS.Column>[] = [
-        { header: "ColumnName (physical)", key: "physicalColumnName", width: 20 },
-        { header: "ColumnName (logical)", key: "logicalColumnName", width: 20 },
-        { header: "Type", key: "columnType", width: 15 },
-        { header: "Precision", key: "precision", width: 7 },
-        { header: "Scale", key: "scale", width: 7 }
+        { header: t`ColumnName (physical)`, key: "physicalColumnName", width: 20 },
+        { header: t`ColumnName (logical)`, key: "logicalColumnName", width: 20 },
+        { header: t`Type`, key: "columnType", width: 15 },
+        { header: t`Precision`, key: "precision", width: 7 },
+        { header: t`Scale`, key: "scale", width: 7 }
     ];
 
     const isMySqlCompatible = (databaseType === "mysql") || (databaseType === "mariadb");
 
     const header2: Partial<ExcelJS.Column>[] = isMySqlCompatible ? [
-        { header: "Unsigned", key: "unsigned", width: 8, style: centerAlignmentStyle }
+        { header: t`Unsigned`, key: "unsigned", width: 8, style: centerAlignmentStyle }
     ] : [];
 
     const incrementLabel = autoIncrementLabel(databaseType);
     const header3: Partial<ExcelJS.Column>[] = [
         { header: "PK", key: "primaryKey", width: 5, style: centerAlignmentStyle },
-        { header: "NotNull", key: "notNull", width: 7, style: centerAlignmentStyle },
-        { header: "Unique", key: "unique", width: 7, style: centerAlignmentStyle },
+        { header: t`NotNull`, key: "notNull", width: 7, style: centerAlignmentStyle },
+        { header: t`Unique`, key: "unique", width: 7, style: centerAlignmentStyle },
         ...((incrementLabel !== "") ? [{
             header: incrementLabel, key: "autoIncrement",
             width: (incrementLabel === "Identity") ? 8 : 10, style: centerAlignmentStyle
         }] : []),
-        { header: "Default", key: "defaultValue", width: 10 },
-        { header: "Foreign Key", key: "foreignRelation", width: 15 },
-        { header: "Description", key: "description", width: 50, style: { alignment: { wrapText: true } } },
+        { header: t`Default`, key: "defaultValue", width: 10 },
+        { header: t`Foreign Key`, key: "foreignRelation", width: 15 },
+        { header: t`Description`, key: "description", width: 50, style: { alignment: { wrapText: true } } },
     ];
 
     // 使用有無に依らず基本列の位置を固定するため、使用されている属性の列だけを最終列(Description)の右側に足す。
     const wrapTextStyle: Partial<ExcelJS.Style> = { alignment: { wrapText: true } };
     const header4: Partial<ExcelJS.Column>[] = [
         ...(usedColumnAttributes.includes("characterSet") ? [
-            { header: "Character Set", key: "characterSet", width: 15 }
+            { header: t`Character Set`, key: "characterSet", width: 15 }
         ] : []),
         ...(usedColumnAttributes.includes("collate") ? [
-            { header: "Collate", key: "collate", width: 20 }
+            { header: t`Collate`, key: "collate", width: 20 }
         ] : []),
         ...(usedColumnAttributes.includes("checkExpression") ? [
-            { header: "Check Expression", key: "checkExpression", width: 30, style: wrapTextStyle }
+            { header: t`Check Expression`, key: "checkExpression", width: 30, style: wrapTextStyle }
         ] : []),
         ...(usedColumnAttributes.includes("optionExpression") ? [
-            { header: "Other Option Expression", key: "optionExpression", width: 30, style: wrapTextStyle }
+            { header: t`Other Option Expression`, key: "optionExpression", width: 30, style: wrapTextStyle }
         ] : []),
     ];
 
@@ -304,11 +312,11 @@ const addTableSpecs = (
 
     // テーブル定義を記載する行を頭に挿入
     tableSheet.insertRows(1, [
-        ["TableName (physical)", tableSpec.physicalName],
-        ["TableName (logical)", tableSpec.logicalName],
-        ["Description", tableSpec.description],
+        [t`TableName (physical)`, tableSpec.physicalName],
+        [t`TableName (logical)`, tableSpec.logicalName],
+        [t`Description`, tableSpec.description],
         {},
-        ["Columns Specification"]
+        [t`Columns Specification`]
     ]);
     for (let rowNumber = 1; rowNumber <= 3; rowNumber++) {
         tableSheet.mergeCells(`B${rowNumber}:${columnAlphabet(columnsHeader.length)}${rowNumber}`);
@@ -334,7 +342,7 @@ const addTableSpecs = (
     // 複合一意キー定義の追加
     const uniqueKeySpecs = Array.from(tableSpec.exportUniqueKeys());
     if (uniqueKeySpecs.length > 0) {
-        tableSheet.addRow(["Unique Keys Specification"]);
+        tableSheet.addRow([t`Unique Keys Specification`]);
         const uniqueKeyTitleCell = tableSheet.getCell(nextTitleRowNumber, 1);
         uniqueKeyTitleCell.font = { bold: true };
 
@@ -350,7 +358,7 @@ const addTableSpecs = (
     // インデクス定義の追加
     const tableIndexSpecs = Array.from(tableSpec.exportTableIndexes());
     if (tableIndexSpecs.length > 0) {
-        tableSheet.addRow(["Indexes Specification"]);
+        tableSheet.addRow([t`Indexes Specification`]);
         const indexTitleCell = tableSheet.getCell(nextTitleRowNumber, 1);
         indexTitleCell.font = { bold: true };
 
@@ -366,7 +374,7 @@ const addTableSpecs = (
     // テーブルオプション定義の追加(値のある項目が無ければセクションごと出力しない)
     const tableOptionRecords = initTableOptionRecords(tableSpec.tableOptions);
     if (tableOptionRecords.length > 0) {
-        tableSheet.addRow(["Table Options Specification"]);
+        tableSheet.addRow([t`Table Options Specification`]);
         const tableOptionTitleCell = tableSheet.getCell(nextTitleRowNumber, 1);
         tableOptionTitleCell.font = { bold: true };
 
@@ -380,11 +388,11 @@ type TableOptionRecord = { title: string, value: string };
 
 const initTableOptionRecords = (tableOptions: TableOptionSpec): TableOptionRecord[] => {
     const records: TableOptionRecord[] = [
-        { title: "Character Set", value: tableOptions.characterSet },
-        { title: "Collate", value: tableOptions.collate },
-        { title: "Check Expression", value: tableOptions.checkExpression },
-        { title: "Other Definition Expression", value: tableOptions.definitionExpression },
-        { title: "Other Table Option Expression", value: tableOptions.optionExpression },
+        { title: t`Character Set`, value: tableOptions.characterSet },
+        { title: t`Collate`, value: tableOptions.collate },
+        { title: t`Check Expression`, value: tableOptions.checkExpression },
+        { title: t`Other Definition Expression`, value: tableOptions.definitionExpression },
+        { title: t`Other Table Option Expression`, value: tableOptions.optionExpression },
     ];
 
     return records.filter(record => (record.value !== ""));
@@ -453,8 +461,8 @@ const doAddUniqueKeySpecForTable = (
 ) => {
     const showsSortOrder = Database.get(databaseType).uniqueKeySupport.orderable;
     const indexColumnHeader = showsSortOrder
-        ? ["UniqueKey Columns", "ColumnName (physical)", "Sort Order"]
-        : ["UniqueKey Columns", "ColumnName (physical)"];
+        ? [t`UniqueKey Columns`, t`ColumnName (physical)`, t`Sort Order`]
+        : [t`UniqueKey Columns`, t`ColumnName (physical)`];
     const indexColumnValues = uniqueKeySpec.uniqueKeyColumns.map(
         column => showsSortOrder
             ? ["", column.physicalName, column.sortOrder]
@@ -462,8 +470,8 @@ const doAddUniqueKeySpecForTable = (
     );
 
     tableSheet.addRows([
-        ["ConstraintName", uniqueKeySpec.constraintName],
-        ["Description", uniqueKeySpec.description],
+        [t`ConstraintName`, uniqueKeySpec.constraintName],
+        [t`Description`, uniqueKeySpec.description],
         indexColumnHeader,
         ...indexColumnValues,
         []
@@ -517,8 +525,8 @@ const doAddIndexSpecForTable = (
     databaseType: DatabaseType, tableIndexSpec: TableIndexSpec
 ) => {
     const indexColumnHeader = (databaseType === "postgres")
-        ? ["Indexed Columns", "ColumnName (physical)", "Sort Order", "NULLS Order"]
-        : ["Indexed Columns", "ColumnName (physical)", "Sort Order"];
+        ? [t`Indexed Columns`, t`ColumnName (physical)`, t`Sort Order`, t`NULLS Order`]
+        : [t`Indexed Columns`, t`ColumnName (physical)`, t`Sort Order`];
     const indexColumnValues = tableIndexSpec.indexedColumns.map(
         column => (databaseType === "postgres")
             ? ["", column.physicalName, column.sortOrder, column.nullsOrder]
@@ -526,10 +534,10 @@ const doAddIndexSpecForTable = (
     )
 
     tableSheet.addRows([
-        ["IndexName", tableIndexSpec.indexName],
-        ["IndexType", tableIndexSpec.indexType],
-        ["Option", tableIndexSpec.indexOption],
-        ["Description", tableIndexSpec.description],
+        [t`IndexName`, tableIndexSpec.indexName],
+        [t`IndexType`, tableIndexSpec.indexType],
+        [t`Option`, tableIndexSpec.indexOption],
+        [t`Description`, tableIndexSpec.description],
         indexColumnHeader,
         ...indexColumnValues,
         []

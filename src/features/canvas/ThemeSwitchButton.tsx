@@ -3,6 +3,8 @@ import { Box, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import SettingsBrightnessIcon from "@mui/icons-material/SettingsBrightness";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 
 import ThemePreference from "~/components/theme/ThemePreference";
 import ThemePreferenceContext from "~/context/ThemePreferenceContext";
@@ -11,6 +13,7 @@ import FloatingIconButton from "~/components/FloatingIconButton";
 // Theme は .erd を更新しないユーザー設定のため、perspective 選択中でも無効化しない。
 // 検索パネルと同じく、アイコンをその場でパネルに置き換えて展開する。
 const ThemeSwitchButton = () => {
+    const { t } = useLingui();
     const { preference, updatePreference } = React.useContext(ThemePreferenceContext);
     const [isOpen, setOpen] = React.useState(false);
 
@@ -21,7 +24,7 @@ const ThemeSwitchButton = () => {
         const currentOption = THEME_OPTIONS.find(option => (option.preference === preference)) ?? THEME_OPTIONS[0];
 
         return (
-            <FloatingIconButton ariaLabel="theme" onClick={handleOpen}>
+            <FloatingIconButton ariaLabel={t`theme`} onClick={handleOpen}>
                 {currentOption.icon}
             </FloatingIconButton>
         );
@@ -31,9 +34,9 @@ const ThemeSwitchButton = () => {
 };
 
 const THEME_OPTIONS = [
-    { preference: ThemePreference.LIGHT, label: "Light", icon: <LightModeIcon /> },
-    { preference: ThemePreference.DEFAULT, label: "Default", icon: <SettingsBrightnessIcon /> },
-    { preference: ThemePreference.DARK, label: "Dark", icon: <DarkModeIcon /> }
+    { preference: ThemePreference.LIGHT, label: msg`Light`, icon: <LightModeIcon /> },
+    { preference: ThemePreference.DEFAULT, label: msg`Default`, icon: <SettingsBrightnessIcon /> },
+    { preference: ThemePreference.DARK, label: msg`Dark`, icon: <DarkModeIcon /> }
 ] as const;
 
 type ThemeOptionPanelProps = {
@@ -43,6 +46,7 @@ type ThemeOptionPanelProps = {
 };
 
 const ThemeOptionPanel = ({ preference, onSelect, onClose }: ThemeOptionPanelProps) => {
+    const { t } = useLingui();
     const panelRef = React.useRef<HTMLDivElement>(null);
 
     const handleChange = (_event: React.MouseEvent<HTMLElement>, selected: ThemePreference | null) => {
@@ -70,9 +74,9 @@ const ThemeOptionPanel = ({ preference, onSelect, onClose }: ThemeOptionPanelPro
     };
 
     const toggleButtons = THEME_OPTIONS.map(option => (
-        <ToggleButton key={option.preference.value} value={option.preference} aria-label={option.label}
+        <ToggleButton key={option.preference.value} value={option.preference} aria-label={t(option.label)}
             autoFocus={option.preference === preference} sx={TOGGLE_BUTTON_STYLE}>
-            {option.icon}{option.label}
+            {option.icon}{t(option.label)}
         </ToggleButton>
     ));
 

@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import TableChartIcon from '@mui/icons-material/TableChart';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import MySQLIcon from "~/components/icons/MySQLIcon";
 import PostgreSQLIcon from "~/components/icons/PostgreSQLIcon";
@@ -28,6 +29,7 @@ type ErdDocumentListPanelProp = {
 const ErdDocumentListPanel = ({
     documentStorage, erdSummaries, onOpenDocument, onSummariesUpdated
 }: ErdDocumentListPanelProp) => {
+    const { t } = useLingui();
     const [deletingDocument, setDeletingDocument] = React.useState<ErdDocumentSummary | null>(null);
 
     const handleOpenDocument = (key: string) => {
@@ -61,6 +63,7 @@ const ErdDocumentListPanel = ({
     };
 
     const buildDocumentItem = (summary: ErdDocumentSummary) => {
+        const lastUpdatedAt = summary.lastUpdatedAt.toLocaleString();
         const handleClickItem = () => handleOpenDocument(summary.key);
         const handleClickDelete = (event: React.MouseEvent) => {
             event.stopPropagation();
@@ -83,20 +86,23 @@ const ErdDocumentListPanel = ({
                     </ListItemIcon>
                     <ListItemText slotProps={listItemStyle}
                         primary={summary.documentName}
-                        secondary={"Updated at : " + summary.lastUpdatedAt.toLocaleString()} />
+                        secondary={t`Updated at : ${lastUpdatedAt}`} />
                 </ListItemButton>
             </ListItem>
         );
     };
 
+    const documentCount = erdSummaries.length;
+    const quotedDocumentName = `'${deletingDocument?.documentName ?? ""}'`;
+
     return (
         <Box sx={{ padding: "36px 36px 44px" }}>
             <Box sx={mainStyle}>
                 <Typography sx={{ fontSize: 20, fontWeight: 600, color: "text.primary" }}>
-                    Your documents
+                    <Trans>Your documents</Trans>
                 </Typography>
                 <Typography sx={{ fontSize: 13, color: "brand.textMuted" }}>
-                    {erdSummaries.length} total
+                    <Trans>{documentCount} total</Trans>
                 </Typography>
             </Box>
             <List>
@@ -105,16 +111,16 @@ const ErdDocumentListPanel = ({
 
             {(deletingDocument !== null) && (
                 <Dialog open={deletingDocument !== null} onClose={handleCloseDeleteDialog}>
-                    <DialogTitle>Delete ER diagram?</DialogTitle>
+                    <DialogTitle><Trans>Delete ER diagram?</Trans></DialogTitle>
                     <DialogContent>
                         <DialogContentText>
-                            {"Are you sure to delete the diagram '"}{deletingDocument.documentName}{"'?"}
+                            <Trans>Are you sure to delete the diagram {quotedDocumentName}?</Trans>
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
+                        <Button onClick={handleCloseDeleteDialog}><Trans>Cancel</Trans></Button>
                         <Button variant="contained" color="error" onClick={handleConfirmDelete}>
-                            Delete
+                            <Trans>Delete</Trans>
                         </Button>
                     </DialogActions>
                 </Dialog>

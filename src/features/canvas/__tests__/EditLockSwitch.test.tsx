@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import EditLockContext from "~/context/EditLockContext";
 import EditLockSwitch from "~/features/canvas/EditLockSwitch";
 import EditLockStatus from "~/models/EditLockStatus";

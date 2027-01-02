@@ -4,6 +4,7 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckIcon from "@mui/icons-material/Check";
+import { Trans } from "@lingui/react/macro";
 
 import useEditLocked from "~/context/useEditLocked";
 import { handlePreventMouseEvent } from "~/features/canvas/support";
@@ -128,18 +129,18 @@ const useItemListPanel = <ITEM,>({
 
         return (
             <Box sx={{ mt: 'auto' }} onClick={handlePreventMouseEvent}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "center" }}>
+                <Stack direction="row" spacing={1} sx={ITEM_ACTIONS_STYLE}>
                     <Button variant="outlined" startIcon={<AddIcon />} disabled={isLocked} onClick={handleAddGroup}>
-                        Add
+                        <Trans>Add</Trans>
                     </Button>
                     <Button variant="outlined" startIcon={<EditIcon />}
                         disabled={selectedItem == null} onClick={handleEditGroup}>
-                        Edit
+                        <Trans>Edit</Trans>
                     </Button>
                     <Button variant="outlined" startIcon={<DeleteIcon />}
                         color="error" disabled={isLocked || (selectedItem == null)}
                         onClick={handleConfirmDeletingGroup}>
-                        Delete
+                        <Trans>Delete</Trans>
                     </Button>
                 </Stack>
             </Box>
@@ -150,7 +151,7 @@ const useItemListPanel = <ITEM,>({
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <Box sx={{ flex: 1, overflow: 'auto', mb: 2 }}>
                 {(items.length === 0)
-                    ? (<Box sx={{ p: 1, textAlign: "center" }}>(No items)</Box>)
+                    ? (<Box sx={{ p: 1, textAlign: "center" }}><Trans>(No items)</Trans></Box>)
                     : (<List component="nav">
                         {items.map((item, index) => initGroupRow(item, index))}
                     </List>)}
@@ -196,11 +197,11 @@ export const initColumnTableHelper = (erdDocument: ErdDocument, withPrimaryKey: 
         <TableHead>
             <TableRow>
                 {withPrimaryKey && (<TableCell sx={{ width: "10px" }} align="center">PK</TableCell>)}
-                <TableCell>Physical Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Name</TableCell>)}
-                <TableCell>Type</TableCell>
-                <TableCell sx={{ width: "50px" }} align="center">NotNull</TableCell>
-                <TableCell sx={{ width: "50px" }} align="center">Unique</TableCell>
+                <TableCell><Trans>Physical Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Name</Trans></TableCell>)}
+                <TableCell><Trans>Type</Trans></TableCell>
+                <TableCell sx={{ width: "50px" }} align="center"><Trans>NotNull</Trans></TableCell>
+                <TableCell sx={{ width: "50px" }} align="center"><Trans>Unique</Trans></TableCell>
             </TableRow>
         </TableHead>
     );
@@ -274,5 +275,11 @@ export const initColumnTableHelper = (erdDocument: ErdDocument, withPrimaryKey: 
 
     return { tableHeader, initColumnRow, initColumnGroupRow };
 };
+
+// 一覧の幅が狭いため、日本語の短いラベルが縦に折り返さないようにする
+const ITEM_ACTIONS_STYLE = {
+    alignItems: "center", justifyContent: "center",
+    "& .MuiButton-root": { paddingX: "10px", whiteSpace: "nowrap" }
+} as const;
 
 export default useItemListPanel;

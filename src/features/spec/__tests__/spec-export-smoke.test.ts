@@ -4,8 +4,9 @@
 // ArrayBuffer/Blob が別 realm になり、jszip の instanceof 判定 (getTypeOf) が正しい型を認識できないため、
 // このファイル全体を node 環境に切り替える。DOM 操作はこのファイルでは行っていない。
 import ExcelJS from 'exceljs';
-import { describe, test, expect } from 'vitest';
+import { afterEach, describe, test, expect } from 'vitest';
 
+import DisplayMessages from '~/components/i18n/DisplayMessages';
 import { ImageContent } from '~/context/ExportSpecificationContext';
 import exportExcelFormatSpecification from '~/features/spec/ExcelFormatSpecification';
 import exportSpreadSheetFormatSpecification from '~/features/spec/GoogleSpreadSheetFormatSpecification';
@@ -286,6 +287,16 @@ describe('spec export smoke test (all database types)', () => {
         const erdDocument = buildSampleDocument(databaseType);
         const image = { base64Value: MINIMAL_PNG_BASE64, width: 1, height: 1 };
         await expect(exportExcelFormatSpecification(erdDocument, image)).resolves.toBeDefined();
+    });
+
+    test('Excel export records the initial window size and opens on the Contents sheet', async () => {
+        const erdDocument = buildSampleDocument("mysql");
+        const image = { base64Value: MINIMAL_PNG_BASE64, width: 1, height: 1 };
+        const workbook = await exportExcelWorkbook(erdDocument, image);
+
+        expect(workbook.views).toHaveLength(1);
+        expect(workbook.views[0]).toMatchObject({ width: 25600, height: 16000, activeTab: 0 });
+        expect(workbook.worksheets[0].name).toBe('Contents');
     });
 
     test('mariadb exports the same table sheet merge ranges as mysql', () => {
@@ -574,5 +585,37 @@ describe('spec export of charset / collate / DDL expressions', () => {
 
         expect(usingHeaders.slice(-5)).toEqual(["Description", ...OPTIONAL_COLUMN_HEADERS]);
         expect(notUsingHeaders.some(header => OPTIONAL_COLUMN_HEADERS.includes(header as string))).toBe(false);
+    });
+});
+
+describe('spec export in Japanese', () => {
+    const image = {
+        base64Value: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        width: 1, height: 1
+    };
+
+    afterEach(() => { DisplayMessages.activate('en'); });
+
+    test('Excel links on the contents sheet point at the translated sheet names', async () => {
+        DisplayMessages.activate('ja');
+        const workbook = await exportExcelWorkbook(buildSampleDocument('postgres'), image);
+        const sheetNames = workbook.worksheets.map(worksheet => worksheet.name);
+
+        expect(sheetNames).toEqual(['目次', 'ER 図', 'テーブル一覧', 'カラム一覧', 'sample_table']);
+
+        const contentRows = JSON.stringify(requireWorksheet(workbook, '目次').getSheetValues());
+        const linkedNames = Array.from(contentRows.matchAll(/#'([^']+)'!A1/g)).map(match => match[1]);
+        expect(linkedNames).toEqual(sheetNames.slice(1));
+        expect(contentRows).toContain('種類');
+    });
+
+    test('GoogleSpreadSheet column headers are translated, and data types keep their names', () => {
+        DisplayMessages.activate('ja');
+        const { spreadSheet } = exportSpreadSheetFormatSpecification(buildSampleDocument('postgres'));
+        const content = JSON.stringify(spreadSheet);
+
+        expect(content).toContain('カラム名（物理）');
+        expect(content).toContain('データ型');
+        expect(content).not.toContain('ColumnName (physical)');
     });
 });

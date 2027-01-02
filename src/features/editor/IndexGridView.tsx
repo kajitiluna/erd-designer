@@ -4,6 +4,7 @@ import {
     Button, Checkbox, DialogActions, DialogContent, DialogTitle, Divider,
     FormControl, FormControlLabel, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TableCell, TextField
 } from "@mui/material";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -37,6 +38,7 @@ type IndexGridViewProps = {
 const IndexGridView = ({
     database, columnWrapModels, tableIndexModels, isChildRelation, onUpdateTableIndexModels
 }: IndexGridViewProps) => {
+    const { t } = useLingui();
 
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const isLocked = useEditLocked();
@@ -119,7 +121,7 @@ const IndexGridView = ({
     return (
         <>
             <BaseGridView
-                modelName="index"
+                modelName={t`index`}
                 readOnly={isLocked}
                 headerTitle={headerTitle}
                 attributeHeaders={attributeHeaders}
@@ -161,7 +163,7 @@ const IndexEditDialog = ({
     isOpen, database, tableIndexModel, columnModels,
     isChildRelation, onUpdateTableIndexModels, onClose
 }: IndexEditDialogProps) => {
-
+    const { t } = useLingui();
     const [indexOption, setIndexOption] = React.useState<TableIndexOption>(tableIndexModel.indexOption);
     const [indexType, setIndexType] = React.useState<TableIndexType>(tableIndexModel.indexType);
     const [clustered, setClustered] = React.useState<boolean>(tableIndexModel.clustered);
@@ -200,10 +202,10 @@ const IndexEditDialog = ({
     }
     const tableIndexForm = (tableIndexSupport.indexTypes.length > 0) ? (
         <FormControl fullWidth sx={{ flex: 1 }} disabled={isLocked}>
-            <InputLabel id="index-type">Index Type</InputLabel>
-            <Select label="Index Type" labelId="index-type"
+            <InputLabel id="index-type"><Trans>Index Type</Trans></InputLabel>
+            <Select label={t`Index Type`} labelId="index-type"
                 value={indexType} onChange={handleChangeIndexType}>
-                <MenuItem value="">(Default)</MenuItem>
+                <MenuItem value=""><Trans>(Default)</Trans></MenuItem>
                 {tableIndexSupport.indexTypes.map(targetIndexType => (
                     <MenuItem key={`index_type/${targetIndexType}`}
                         value={targetIndexType}>{targetIndexType}</MenuItem>
@@ -220,6 +222,8 @@ const IndexEditDialog = ({
         };
     };
 
+    // 入力欄が2つ並ぶ分だけ横幅が要るため、ダイアログの大きさと列幅もこの値で決める。
+    const withNullsOrder = database.tableIndexSupport.nullsOrder;
     const handleRenderIndexedColumn = (
         arg: {
             indexedColumn: IndexModelAttribute,
@@ -233,6 +237,7 @@ const IndexEditDialog = ({
         const columnModelId = columnModel.columnModelId;
         const columnName = overrideColumnName(columnModel, columnShareModel);
         const inChildRelation = isChildRelation(columnModelId);
+        const orderCellStyle = withNullsOrder ? PAIRED_ORDER_CELL_STYLE : undefined;
 
         const handleChangeSortOrder = (event: SelectChangeEvent) => {
             const nextSortOrderType = event.target.value as SortOrderType;
@@ -264,23 +269,23 @@ const IndexEditDialog = ({
                 <TableCell align="right" sx={{ width: 10 }}>{arrayIndex + 1}</TableCell>
                 <TableCell>{columnName.physicalName}</TableCell>
                 <TableCell>{columnShareModel.specifiedColumnType(inChildRelation)}</TableCell>
-                <TableCell>
+                <TableCell sx={orderCellStyle}>
                     <FormControl fullWidth size="small" disabled={isLocked}>
-                        <InputLabel id={`sort-order-${columnModelId}`}>Sort Order</InputLabel>
-                        <Select label="Sort order" labelId={`sort-order-${columnModelId}`}
+                        <InputLabel id={`sort-order-${columnModelId}`}><Trans>Sort Order</Trans></InputLabel>
+                        <Select label={t`Sort order`} labelId={`sort-order-${columnModelId}`}
                             value={indexedColumn.sortOrderType} onChange={handleChangeSortOrder}>
-                            <MenuItem value="">(Default)</MenuItem>
+                            <MenuItem value=""><Trans>(Default)</Trans></MenuItem>
                             <MenuItem value="ASC">ASC</MenuItem>
                             <MenuItem value="DESC">DESC</MenuItem>
                         </Select>
                     </FormControl>
                 </TableCell>
-                {database.tableIndexSupport.nullsOrder && <TableCell>
+                {withNullsOrder && <TableCell sx={orderCellStyle}>
                     <FormControl fullWidth size="small" disabled={isLocked}>
-                        <InputLabel id={`nulls-order-${columnModelId}`}>Nulls Order</InputLabel>
-                        <Select label="Null order" labelId={`nulls-order-${columnModelId}`}
+                        <InputLabel id={`nulls-order-${columnModelId}`}><Trans>Nulls Order</Trans></InputLabel>
+                        <Select label={t`Null order`} labelId={`nulls-order-${columnModelId}`}
                             value={indexedColumn.nullsOrderType} onChange={handleChangeNullsOrder}>
-                            <MenuItem value="">(Default)</MenuItem>
+                            <MenuItem value=""><Trans>(Default)</Trans></MenuItem>
                             <MenuItem value="FIRST">FIRST</MenuItem>
                             <MenuItem value="LAST">LAST</MenuItem>
                         </Select>
@@ -297,6 +302,7 @@ const IndexEditDialog = ({
             isChildRelation={isChildRelation}
             onNewIndexedColumn={handleNewIndexedColumn}
             onRenderIndexedColumn={handleRenderIndexedColumn}
+            minIndexedListWidth={withNullsOrder ? PAIRED_ORDER_LIST_MIN_WIDTH : undefined}
             onUpdateIndexedColumns={setIndexedColumns} />
     );
 
@@ -334,10 +340,11 @@ const IndexEditDialog = ({
     };
 
     return (
-        <DraggableDialog layoutName="index-edit" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
+        <DraggableDialog layoutName="index-edit"
+            fullWidth maxWidth={withNullsOrder ? "xl" : "lg"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Edit table index</DialogTitle>
+            <DialogTitle><Trans>Edit table index</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -346,23 +353,28 @@ const IndexEditDialog = ({
                     <Stack direction="row" spacing={2} sx={{ justifyContent: "center", alignItems: "center" }}>
                         <TextField id="physicalName" inputRef={autoFocusRef}
                             required fullWidth variant="outlined" sx={{ flex: 1 }}
-                            label="Physical Name" value={physicalName} disabled={isLocked}
+                            label={t`Physical Name`} value={physicalName} disabled={isLocked}
                             onChange={initHandleChangePhysicalName(setPhysicalName)} />
                         {tableIndexForm}
                     </Stack>
                     {transferPanel}
-                    <ResizableTextField id="description" variant="outlined" label="Description"
+                    <ResizableTextField id="description" variant="outlined" label={t`Description`}
                         rows={3} disabled={isLocked}
                         value={description} onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={() => onClose()}>Cancel</Button>
+                <Button onClick={() => onClose()}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>
         </DraggableDialog>
     );
 };
+
+// Sort Order と Nulls Order が並ぶと、列幅の等分では入力欄の名前が途中で切れるため、全体が読める幅を確保する。
+const PAIRED_ORDER_CELL_STYLE = { width: "136px", paddingLeft: "4px", paddingRight: "4px" } as const;
+// 入力欄の幅を固定する分、物理名とデータ型が読めなくなるまで狭まらないように下限を設ける。
+const PAIRED_ORDER_LIST_MIN_WIDTH = 560;
 
 export default IndexGridView;

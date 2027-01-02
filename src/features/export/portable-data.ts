@@ -1,4 +1,5 @@
 import TableNotation from "~/features/canvas/TableNotation";
+import PortableDetail, { PortableTableDetail } from "~/features/export/portable-detail";
 import ColorValue from "~/models/ColorValue";
 import { ColumnRowEntry, expandColumnRows } from "~/models/column-row-expansion";
 import DisplayColumnStyle from "~/models/DisplayColumnStyle";
@@ -69,7 +70,9 @@ export type PortableTable = {
     background: ThemedColor,
     foreground: ThemedColor,
     /** Every column row, hidden ones included: the tooltip lists the whole table. */
-    rows: readonly PortableColumnRow[]
+    rows: readonly PortableColumnRow[],
+    /** Full definition shown by the table and column dialogs. */
+    detail: PortableTableDetail
 };
 
 export type PortableRelation = {
@@ -141,7 +144,8 @@ const toPortableTable = (erdDocument: ErdDocument, tableView: TableViewModel): P
         description: tableModel.description,
         background: toThemedColor(tableView.headerColor.background),
         foreground: toThemedColor(tableView.headerColor.foreground),
-        rows
+        rows,
+        detail: PortableDetail.table(erdDocument, tableModel)
     };
 };
 

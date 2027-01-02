@@ -3,6 +3,8 @@ import {
     Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
     Grid, Paper, Stack, Table, TableBody, TableContainer, Typography
 } from "@mui/material";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import useEditLocked from "~/context/useEditLocked";
@@ -97,12 +99,12 @@ const ColumnGroupView = ({
     const initActionPanel = (mode: "select" | "edit") => {
         if (mode === "edit") {
             return (
-                <Button onClick={onClose} >Close</Button>
+                <Button onClick={onClose} ><Trans>Close</Trans></Button>
             );
         }
 
         return (<>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}><Trans>Cancel</Trans></Button>
             <Button variant="contained" disabled={isLocked || unchanged} onClick={confirmSelectedGroup}>OK</Button>
         </>);
     };
@@ -124,21 +126,22 @@ const ColumnGroupView = ({
         reset(true);
     };
 
+    const quotedGroupName = `'${selectedItem?.groupName ?? ""}'`;
     const deleteDialog = ((selectedItem == null) || (editMode !== "delete")) ? null : (
         <Dialog open={(selectedItem != null) && (editMode === "delete")} onClose={handleCloseDialog}>
-            <DialogTitle>Delete column group?</DialogTitle>
+            <DialogTitle><Trans>Delete column group?</Trans></DialogTitle>
             <DialogContent>
                 <DialogContentText>
-                    Are you sure to delete the column group {`'${selectedItem.groupName}'`} ?
+                    <Trans>Are you sure to delete the column group {quotedGroupName} ?</Trans>
                 </DialogContentText>
                 <Alert severity="warning" sx={{ marginTop: 2 }}>
-                    This action will also remove its definitions from related tables.
+                    <Trans>This action will also remove its definitions from related tables.</Trans>
                 </Alert>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseDialog}>Cancel</Button>
+                <Button onClick={handleCloseDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" color="error" ref={focusRef} disabled={isLocked}
-                    onClick={handleDeleteGroup}>Delete</Button>
+                    onClick={handleDeleteGroup}><Trans>Delete</Trans></Button>
             </DialogActions>
         </Dialog>
     );
@@ -146,7 +149,9 @@ const ColumnGroupView = ({
     return (<>
         <Dialog fullWidth maxWidth={withLogicalName ? "xl" : "lg"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)} onKeyDownCapture={handleKeyDownCapture}>
-            <DialogTitle>{(viewMode === "select" ? "Select Column Group" : "Column Groups")}</DialogTitle>
+            <DialogTitle>
+                {(viewMode === "select") ? <Trans>Select Column Group</Trans> : <Trans>Column Groups</Trans>}
+            </DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -173,7 +178,7 @@ const initColumnDetailPanel = (erdDocument: ErdDocument, columnGroup: ColumnGrou
                 textAlign: "center", display: "flex",
                 flexDirection: "column", justifyContent: "center", height: "100%"
             }}>
-                <Typography variant="body2" gutterBottom>Select column group.</Typography>
+                <Typography variant="body2" gutterBottom><Trans>Select column group.</Trans></Typography>
             </Box>
         );
     }
@@ -184,14 +189,14 @@ const initColumnDetailPanel = (erdDocument: ErdDocument, columnGroup: ColumnGrou
         <Stack direction="column" spacing={1}
             sx={{ alignItems: "stretch", justifyContent: "space-between", height: "100%" }}>
             <TableContainer>
-                <Table stickyHeader size="small" aria-label="column view table" style={{ tableLayout: "fixed" }}>
+                <Table stickyHeader size="small" aria-label={t`column view table`} style={{ tableLayout: "fixed" }}>
                     {tableHeader}
                     <TableBody>
                         {columnGroup.columnModelIds.map(columnModelId => initColumnRow(columnModelId))}
                     </TableBody>
                 </Table>
             </TableContainer>
-            <ResizableTextField variant="outlined" label="Description" rows={3}
+            <ResizableTextField variant="outlined" label={t`Description`} rows={3}
                 slotProps={{ input: { readOnly: true } }}
                 value={columnGroup.description} />
         </Stack>

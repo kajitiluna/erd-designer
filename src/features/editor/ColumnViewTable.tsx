@@ -8,6 +8,7 @@ import DataObjectIcon from '@mui/icons-material/DataObject';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import ForeignKeyIcon from "~/components/icons/ForeignKeyIcon";
 import PrimaryKeyIcon from "~/components/icons/PrimaryKeyIcon";
@@ -45,7 +46,7 @@ const ColumnViewTable = ({
     ancestorStructShareIds = [],
     isChildRelation, isEditableColumnType, onUpdateColumnWrapModels, onUpdateCheckExpression
 }: ColumnViewTableProps) => {
-
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const isLocked = useEditLocked();
@@ -228,11 +229,11 @@ const ColumnViewTable = ({
                     <TableCell sx={{ width: "10px" }} align="center">PK</TableCell>
                     <TableCell sx={{ width: "10px" }} align="center">FK</TableCell>
                 </>)}
-                <TableCell>Physical Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Name</TableCell>)}
-                <TableCell>Type</TableCell>
-                <TableCell sx={{ width: "50px" }} align="center">NotNull</TableCell>
-                <TableCell sx={{ width: "50px" }} align="center">Unique</TableCell>
+                <TableCell><Trans>Physical Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Name</Trans></TableCell>)}
+                <TableCell><Trans>Type</Trans></TableCell>
+                <TableCell sx={{ width: "50px" }} align="center"><Trans>NotNull</Trans></TableCell>
+                <TableCell sx={{ width: "50px" }} align="center"><Trans>Unique</Trans></TableCell>
             </TableRow>
         </TableHead>
     );
@@ -316,18 +317,18 @@ const ColumnViewTable = ({
 
     const addButtonPanel = (
         <Stack direction="row" spacing={5} sx={{ justifyContent: "flex-start", alignItems: "center" }}>
-            <EdgedIconButton tooltip="Add column" withText disabled={isLocked} onClick={handleAddColumn}>
+            <EdgedIconButton tooltip={t`Add column`} withText disabled={isLocked} onClick={handleAddColumn}>
                 <AddIcon />
             </EdgedIconButton>
             {database.supportsStructType && (
-                <EdgedIconButton tooltip="Add struct column" withText
+                <EdgedIconButton tooltip={t`Add struct column`} withText
                     disabled={isLocked || (structNestCount >= 10)}
                     onClick={handleAddStructColumn}>
                     <DataObjectIcon />
                 </EdgedIconButton>
             )}
             {availableColumnGroup && (
-                <EdgedIconButton tooltip="Add group column" withText disabled={isLocked}
+                <EdgedIconButton tooltip={t`Add group column`} withText disabled={isLocked}
                     onClick={handleAddColumnGroup}>
                     <PlaylistAddIcon />
                 </EdgedIconButton>
@@ -417,20 +418,20 @@ const ColumnViewTable = ({
 
     const editButtonPanel = (
         <Stack direction="row" spacing={2} sx={{ justifyContent: "flex-end" }}>
-            <EdgedIconButton tooltip="Edit column" disabled={selectedIndex < 0}
+            <EdgedIconButton tooltip={t`Edit column`} disabled={selectedIndex < 0}
                 onClick={handleEditColumn}>
                 <EditIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Move up" disabled={isLocked || (selectedIndex <= 0)}
+            <EdgedIconButton tooltip={t`Move up`} disabled={isLocked || (selectedIndex <= 0)}
                 onClick={initHandleShiftColumn(-1)}>
                 <ArrowUpwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Move down"
+            <EdgedIconButton tooltip={t`Move down`}
                 disabled={isLocked || (selectedIndex < 0) || (selectedIndex === columnWrapModels.length - 1)}
                 onClick={initHandleShiftColumn(1)}>
                 <ArrowDownwardIcon fontSize="small" />
             </EdgedIconButton>
-            <EdgedIconButton tooltip="Remove column"
+            <EdgedIconButton tooltip={t`Remove column`}
                 disabled={isLocked || (selectedIndex < 0) || isRemovalBlocked(selectedIndex)}
                 onClick={handleRemoveColumn}>
                 <DeleteIcon fontSize="small" />
@@ -467,7 +468,7 @@ const ColumnViewTable = ({
 
     return (<>
         <TableContainer sx={{ maxHeight: window.innerHeight - 550 }}>
-            <Table stickyHeader size="small" aria-label="column view table" style={{ tableLayout: "fixed" }}>
+            <Table stickyHeader size="small" aria-label={t`column view table`} style={{ tableLayout: "fixed" }}>
                 {columnViewHeader}
                 <TableBody ref={tableBodyRef} onDragLeave={handleBodyDragLeave}>
                     {(columnWrapModels.length > 0)
@@ -476,7 +477,7 @@ const ColumnViewTable = ({
                         : (
                             <TableRow>
                                 <TableCell colSpan={emptyRowSpan} align="center" sx={{ p: 2 }}>
-                                    (No columns)
+                                    <Trans>(No columns)</Trans>
                                 </TableCell>
                             </TableRow>
                         )}

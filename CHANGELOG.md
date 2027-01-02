@@ -6,6 +6,84 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20270102] - 2027-01-02
+
+### Added
+
+- **Japanese display**:
+
+  The screens are now shown in Japanese when the environment is Japanese, and in English otherwise.
+  The browser editions follow the browser language, and the VS Code extension follows the display language of VS Code.
+  Adding `?lang=ja` or `?lang=en` to the URL overrides the browser language.
+  Exported specifications (Excel / Google Sheets) and interactive HTML / SVG files use the same language as the screen.
+  Button names on the canvas operation menu, import result details, VS Code commands and notifications, the CLI
+  and the MCP server remain in English.
+
+- **Tutorial for shared columns**:
+
+  The first time you open a column dialog in a diagram that already has columns to reuse, a short video explains
+  how shared columns work. If you start typing right away, it waits until the next time you open the dialog.
+  The `?` button in the dialog shows it again, and a link opens the manual.
+  The video is loaded from the public site only when the tutorial opens; without a connection the text is still shown.
+
+- **Confirmation when a new column matches an existing one**:
+
+  When a new column has the same physical name and type as an existing column definition, the editor asks whether to
+  use the shared definition or register the column separately.
+
+- **Usage of a shared column**:
+
+  The column dialog shows how many other tables use the shared definition, because changes to its name, type or description
+  apply to all of them. Hover the count to see the table names.
+
+- **View-only dialogs in HTML / SVG exports**:
+
+  Double-clicking a table or a relation line in an exported file opens a dialog with its full definition,
+  and double-clicking a column in the table dialog opens the column's. Nothing can be edited.
+  Close a dialog with Esc or the Close button.
+  Exported files now always contain these definitions, including default values, check expressions,
+  unique keys, indexes and other DDL options, so review them before sharing a file outside your team.
+
+- **New Diagram command and walkthrough (VS Code)**:
+
+  `ERD Designer: New Diagram` in the Command Palette asks where to save and opens a new `.erd` file,
+  so an empty file no longer has to be created by hand. If the chosen file already exists, it is opened without being overwritten.
+  The Welcome page now has a "Get Started with ERD Designer" walkthrough covering a first diagram, importing an existing schema,
+  and exporting the Excel specification.
+
+- **GitHub Action for schema changes in pull requests**:
+
+  `uses: kajitiluna/erd-designer@github-action/schema-diff/v27.01.02` comments the table and column level changes of a `.erd` file on a pull request
+  and keeps the same comment up to date. See the erd-cli README for the inputs.
+
+### Changed
+
+- **Clearer entry to column reuse**:
+
+  The search icon in the column and struct dialogs is now a labeled button: "Reuse existing column"
+  ("Reuse existing struct") for a new column, and "Change" for one that already uses a shared definition.
+
+### Fixed
+
+- **Broken files in VS Code**:
+
+  Opening a broken `.erd` file now shows an error message instead of a loading indicator that never ends.
+
+- **Index and unique key editing**:
+
+  Long column names now wrap instead of overlapping the data type and the sort order.
+  For PostgreSQL, the dialog is wider so that Sort Order and Nulls Order are no longer cut off.
+
+- **SVG export with control characters**:
+
+  An exported SVG file can now be opened even when a name or description contains an invisible control character.
+
+- **Window size of the Excel specification**:
+
+  The exported Excel file now records an initial window size, so that it no longer relies on the default size of Excel,
+  which could fill the whole display on macOS.
+
+
 ## [0.20261226] - 2026-12-26
 
 ### Added

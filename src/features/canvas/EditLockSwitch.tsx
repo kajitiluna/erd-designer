@@ -2,12 +2,14 @@ import React from "react";
 import { Box, Switch } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import EditOffIcon from "@mui/icons-material/EditOff";
+import { useLingui } from "@lingui/react/macro";
 
 import EditLockContext from "~/context/EditLockContext";
 import DescriptionTooltip from "~/features/canvas/DescriptionTooltip";
 
 /** Shows whether the canvas is locked and switches it. Renders nothing unless the document uses the edit lock. */
 const EditLockSwitch = () => {
+    const { t } = useLingui();
     const { editLockStatus, updateEditLock } = React.useContext(EditLockContext);
 
     if (editLockStatus === "off") {
@@ -19,8 +21,8 @@ const EditLockSwitch = () => {
         updateEditLock(event.target.checked ? "unlocked" : "locked");
     };
 
-    const lockedDescription = isLocked ? "Not editable (current)" : "Not editable\nClick to lock editing.";
-    const unlockedDescription = isLocked ? "Editable\nClick to unlock editing." : "Editable (current)";
+    const lockedDescription = isLocked ? t`Not editable (current)` : t`Not editable\nClick to lock editing.`;
+    const unlockedDescription = isLocked ? t`Editable\nClick to unlock editing.` : t`Editable (current)`;
 
     // アイコンはマウス操作の補助。キーボードと読み上げはスイッチだけで完結するため、フォーカスの対象にしない。
     return (
@@ -30,7 +32,7 @@ const EditLockSwitch = () => {
                     sx={isLocked ? CURRENT_ICON_STYLE : OTHER_ICON_STYLE} onClick={() => updateEditLock("locked")} />
             </DescriptionTooltip>
             <Switch size="small" color="default" checked={isLocked === false} onChange={handleChange}
-                sx={SWITCH_STYLE} slotProps={{ input: { "aria-label": "Allow editing" } }} />
+                sx={SWITCH_STYLE} slotProps={{ input: { "aria-label": t`Allow editing` } }} />
             <DescriptionTooltip placement="bottom" title={unlockedDescription}>
                 <EditIcon fontSize="small" color={isLocked ? "inherit" : "success"}
                     sx={isLocked ? OTHER_ICON_STYLE : CURRENT_ICON_STYLE} onClick={() => updateEditLock("unlocked")} />

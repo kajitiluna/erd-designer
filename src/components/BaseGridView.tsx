@@ -5,6 +5,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useLingui } from "@lingui/react/macro";
 
 import EdgedIconButton from "./EdgedIconButton";
 import { GRID_CELL_STYLE } from '~/components/constant';
@@ -26,7 +27,7 @@ const BaseGridView = <RECORD_ENTITY,>({
     modelName, headerTitle, attributeHeaders, records,
     operations, readOnly = false, onUpdateRecords
 }: BaseGridViewProps<RECORD_ENTITY>) => {
-
+    const { t } = useLingui();
     const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
     // スクロール連動のためのref
     const headerScrollRef = React.useRef<HTMLDivElement>(null);
@@ -209,25 +210,25 @@ const BaseGridView = <RECORD_ENTITY,>({
 
     const operationPanel = (
         <Stack direction="row" sx={{ justifyContent: "space-between", margin: 1, marginBottom: 0.5 }}>
-            <EdgedIconButton tooltip={`Add ${modelName}`} withText disabled={readOnly} onClick={operations.onAdd}>
+            <EdgedIconButton tooltip={t`Add ${modelName}`} withText disabled={readOnly} onClick={operations.onAdd}>
                 <AddIcon />
             </EdgedIconButton>
 
             <Stack direction="row" spacing={2} sx={{ justifyContent: "flex-end" }}>
-                <EdgedIconButton tooltip={`Edit ${modelName}`} disabled={selectedIndex < 0}
+                <EdgedIconButton tooltip={t`Edit ${modelName}`} disabled={selectedIndex < 0}
                     onClick={handleEdit}>
                     <EditIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move forward" disabled={readOnly || (selectedIndex <= 0)}
+                <EdgedIconButton tooltip={t`Move forward`} disabled={readOnly || (selectedIndex <= 0)}
                     onClick={handleShiftColumn(-1)}>
                     <ArrowBackIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move backward"
+                <EdgedIconButton tooltip={t`Move backward`}
                     disabled={readOnly || (selectedIndex < 0) || (selectedIndex >= records.length - 1)}
                     onClick={handleShiftColumn(1)}>
                     <ArrowForwardIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip={`Remove ${modelName}`} disabled={readOnly || (selectedIndex < 0)}
+                <EdgedIconButton tooltip={t`Remove ${modelName}`} disabled={readOnly || (selectedIndex < 0)}
                     onClick={handleRemove}>
                     <DeleteIcon fontSize="small" />
                 </EdgedIconButton>

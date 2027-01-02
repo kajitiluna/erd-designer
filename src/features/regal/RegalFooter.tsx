@@ -9,12 +9,12 @@ const RegalFooter = () => {
     return (
         <Box sx={footerStyle}>
             <Stack direction="row" spacing={2.5}>
-                <Link href="/erd-designer/terms_of_service" target="_blank" rel="noopener noreferrer" underline="none">
+                <Link href="/erd-designer/terms_of_service.html" target="_blank" rel="noopener noreferrer" underline="none">
                     <Typography sx={{ fontSize: 13, color: TEXT_MUTED_COLOR, "&:hover": { color: PRIMARY_COLOR } }}>
                         Terms of Service
                     </Typography>
                 </Link>
-                <Link href="/erd-designer/privacy_policy" target="_blank" rel="noopener noreferrer" underline="none">
+                <Link href="/erd-designer/privacy_policy.html" target="_blank" rel="noopener noreferrer" underline="none">
                     <Typography sx={{ fontSize: 13, color: TEXT_MUTED_COLOR, "&:hover": { color: PRIMARY_COLOR } }}>
                         Privacy Policy
                     </Typography>

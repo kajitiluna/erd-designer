@@ -1,8 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import sampleErd from "../../../../samples/sample-ec_mysql.erd?raw";
+import { render } from "~/components/i18n/__tests__/render";
 import download from "~/components/file-downloader";
 import EditLockContext from "~/context/EditLockContext";
 import EditModeContext from "~/context/EditModeContext";

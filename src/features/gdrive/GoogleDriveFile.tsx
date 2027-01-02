@@ -3,6 +3,8 @@ import {
     Alert, Button, CircularProgress, IconButton, Snackbar, SnackbarCloseReason, Stack, Typography
 } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 import {
     createSpreadSheet, findGdriveMetadata, findRemoteUpdated, GdriveRequestError, openErdGdriveFile,
@@ -97,10 +99,10 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
 
             const nextToast: MessageToast = {
                 severity: "success",
-                message: "A new specification file has been created in your My Drive.",
+                message: t`A new specification file has been created in your My Drive.`,
                 action: (<>
                     <Button color="inherit" size="small" variant="outlined" onClick={handleOpenSpec}>
-                        Open
+                        <Trans>Open</Trans>
                     </Button>
                     {initCloseToastButton(setMessageToast)}
                 </>)
@@ -111,7 +113,7 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
 
             const failedToast: MessageToast = {
                 severity: "error",
-                message: `Failed to create a new spread sheet.\n${error}`,
+                message: `${t`Failed to create a new spread sheet.`}\n${error}`,
                 action: initCloseToastButton(setMessageToast)
             };
             setMessageToast(failedToast);
@@ -150,7 +152,7 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
         }
 
         if (authorization.state === "expired") {
-            const expiredToast = initReauthorizeToast(setMessageToast, authorize, EXPIRED_MESSAGE);
+            const expiredToast = initReauthorizeToast(setMessageToast, authorize, initExpiredMessage());
             // oxlint-disable-next-line react/set-state-in-effect -- 外部 (認可状態) の変化を通知に反映する
             setMessageToast(expiredToast);
             return;
@@ -170,8 +172,8 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
 
             return {
                 severity: "info",
-                message: "Your Google authorization has been renewed automatically.\n"
-                    + "You can continue editing and saving to Google Drive.",
+                message: `${t`Your Google authorization has been renewed automatically.`}\n`
+                    + t`You can continue editing and saving to Google Drive.`,
                 action: initCloseToastButton(setMessageToast),
                 autoHideMills: 5 * 1000
             };
@@ -179,7 +181,7 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
 
         const remainedTime = authorization.expiresAt - new Date().getTime();
         const notifyTimerId = setTimeout(() => {
-            const expiringToast = initReauthorizeToast(setMessageToast, authorize, EXPIRING_MESSAGE);
+            const expiringToast = initReauthorizeToast(setMessageToast, authorize, initExpiringMessage());
             setMessageToast(expiringToast);
         }, remainedTime - NOTIFY_LEAD_MILLS);
 
@@ -258,7 +260,7 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
             <GoogleDriveNoticeLayout>
                 <Stack spacing={3} sx={{ justifyContent: "center", alignItems: "center", margin: 3 }}>
                     <Typography variant="body1" sx={descriptionStyle}>
-                        Invalid access. Please open the file from the Google Drive.
+                        <Trans>Invalid access. Please open the file from the Google Drive.</Trans>
                     </Typography>
                 </Stack>
             </GoogleDriveNoticeLayout>
@@ -271,10 +273,10 @@ const GoogleDriveFile = ({ authorization: gdriveAuthorization }: GoogleDriveFile
                 {(authorization.state === "authorized") ? (<CircularProgress />) : (
                     <Stack spacing={3} sx={{ justifyContent: "center", alignItems: "center", margin: 3 }}>
                         <Typography variant="body1" sx={descriptionStyle}>
-                            Need to re-authorize to edit the ERD file on the Google Drive.
+                            <Trans>Need to re-authorize to edit the ERD file on the Google Drive.</Trans>
                         </Typography>
                         <Button variant="contained" size="large" sx={containedButtonStyle} onClick={authorize}>
-                            Authorize with Google
+                            <Trans>Authorize with Google</Trans>
                         </Button>
                     </Stack>
                 )}
@@ -421,11 +423,12 @@ const initConflictToast = (
     setMessageToast: React.Dispatch<React.SetStateAction<MessageToast | null>>,
     setSessionDocument: React.Dispatch<React.SetStateAction<SessionDocument | null>>
 ): MessageToast => {
+    const conflictMessage = t`Another user has made updates that conflict with your changes.`;
+
     if (nextDocument.erdSettingModel.syncRemoteChanges === true) {
         return {
             severity: "warning",
-            message: "Another user has made updates that conflict with your changes.\n"
-                + "The latest content will be synced automatically in a few seconds.",
+            message: `${conflictMessage}\n${t`The latest content will be synced automatically in a few seconds.`}`,
             action: initCloseToastButton(setMessageToast)
         };
     }
@@ -439,9 +442,8 @@ const initConflictToast = (
 
     return {
         severity: "error",
-        message: "Another user has made updates that conflict with your changes.\n"
-            + "Please reload the latest version of the content.",
-        action: (<Button color="inherit" size="small" onClick={handleReload}>Reload</Button>)
+        message: `${conflictMessage}\n${t`Please reload the latest version of the content.`}`,
+        action: (<Button color="inherit" size="small" onClick={handleReload}><Trans>Reload</Trans></Button>)
     };
 };
 
@@ -491,13 +493,24 @@ const notifyOtherTabsSaved = (broadcastChannel: BroadcastChannel | null) => {
 // 手動の Reauthorize へ切り替えられる猶予として、失効前に通知を出す。
 const NOTIFY_LEAD_MILLS = 3 * 60 * 1000;
 
-const EXPIRING_MESSAGE = "Your session is about to expire in less than a few minutes.\n"
-    + "Please reauthorize your Google account\n"
-    + "to continue using the service without interruption.";
+const initExpiringMessage = (): string => {
+    const sentences = [
+        t`Your session is about to expire in less than a few minutes.`,
+        t`Please reauthorize your Google account\nto continue using the service without interruption.`
+    ];
 
-const EXPIRED_MESSAGE = "Your session has expired.\n"
-    + "Your edits are kept in this tab but are no longer saved to Google Drive.\n"
-    + "Please reauthorize your Google account to resume saving.";
+    return sentences.join("\n");
+};
+
+const initExpiredMessage = (): string => {
+    const sentences = [
+        t`Your session has expired.`,
+        t`Your edits are kept in this tab but are no longer saved to Google Drive.`,
+        t`Please reauthorize your Google account to resume saving.`
+    ];
+
+    return sentences.join("\n");
+};
 
 const initReauthorizeToast = (
     setMessageToast: React.Dispatch<React.SetStateAction<MessageToast | null>>,
@@ -514,7 +527,7 @@ const initReauthorizeToast = (
     return {
         severity: "warning",
         message,
-        action: (<Button color="inherit" size="small" onClick={handleRenewToken}>Reauthorize</Button>),
+        action: (<Button color="inherit" size="small" onClick={handleRenewToken}><Trans>Reauthorize</Trans></Button>),
         kind: "reauthorize"
     };
 };
@@ -580,7 +593,7 @@ const initRemoteSyncTask = (args: HandleSyncRemoteRequestArgs): UpdateTask => {
 
             if (nextState === "unauthorized") {
                 const expiredToast = initReauthorizeToast(
-                    args.setMessageToast, args.authorize, EXPIRED_MESSAGE);
+                    args.setMessageToast, args.authorize, initExpiredMessage());
                 args.setMessageToast(expiredToast);
             } else {
                 console.warn(`Failed to sync remote updated. ${error}`);
@@ -612,7 +625,7 @@ const initImportedToast = (
 ): MessageToast => {
     return {
         severity: "info",
-        message: "The latest changes on Google Drive have been imported.",
+        message: t`The latest changes on Google Drive have been imported.`,
         action: initCloseToastButton(setMessageToast),
         autoHideMills: 5 * 1000
     };
@@ -628,7 +641,7 @@ const initCloseToastButton = (
     };
 
     return (
-        <IconButton size="small" aria-label="close" color="inherit" onClick={handleCloseToast}>
+        <IconButton size="small" aria-label={t`close`} color="inherit" onClick={handleCloseToast}>
             <CloseIcon fontSize="small" />
         </IconButton>
     );

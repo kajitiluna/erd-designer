@@ -3,6 +3,7 @@ import type * as vscode from 'vscode';
 import { ERD_MESSAGE_EVENT_SOURCE } from '~/components/constant';
 import ThemePreference from '~/components/theme/ThemePreference';
 import PanelLayout from '~/components/user-preference/PanelLayout';
+import TutorialProgress from '~/components/user-preference/TutorialProgress';
 import type { UserPreferenceKey } from '~/components/user-preference/UserPreferenceStore';
 import type { UserPreferenceMessage } from '~/components/user-preference/VsCodeUserPreferenceStore';
 
@@ -41,7 +42,8 @@ export class UserPreferenceBroadcaster {
     public currentValues(): Record<UserPreferenceKey, string> {
         return {
             themePreference: this.readValue(THEME_DEFINITION),
-            panelLayout: this.readValue(PANEL_LAYOUT_DEFINITION)
+            panelLayout: this.readValue(PANEL_LAYOUT_DEFINITION),
+            tutorialProgress: this.readValue(TUTORIAL_PROGRESS_DEFINITION)
         };
     }
 
@@ -92,7 +94,14 @@ const PANEL_LAYOUT_DEFINITION: PreferenceDefinition = {
     normalize: value => PanelLayout.toObject(value)
 } as const;
 
-const PREFERENCE_DEFINITIONS: readonly PreferenceDefinition[] = [THEME_DEFINITION, PANEL_LAYOUT_DEFINITION];
+const TUTORIAL_PROGRESS_DEFINITION: PreferenceDefinition = {
+    key: "tutorialProgress",
+    normalize: value => TutorialProgress.serialize(TutorialProgress.toObject(value))
+} as const;
+
+const PREFERENCE_DEFINITIONS: readonly PreferenceDefinition[] = [
+    THEME_DEFINITION, PANEL_LAYOUT_DEFINITION, TUTORIAL_PROGRESS_DEFINITION
+];
 
 const toGlobalStateKey = (key: UserPreferenceKey): string => {
     return `erdDesigner.${key}`;

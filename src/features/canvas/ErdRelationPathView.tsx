@@ -7,6 +7,7 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import TextFormatIcon from '@mui/icons-material/TextFormat';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import EditModeContext from "~/context/EditModeContext";
@@ -128,20 +129,22 @@ const ErdRelationPathView = ({
         setDeletingRelation(null);
     };
 
+    const quotedRelationName = `'${deletingRelation?.relationModel.relationName ?? ""}'`;
+
     return (<>
         {operationPanel}
         {(deletingRelation != null) && (
             <Dialog open={deletingRelation != null} onClose={handleCloseDeleteDialog}>
-                <DialogTitle>Delete relation?</DialogTitle>
+                <DialogTitle><Trans>Delete relation?</Trans></DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Are you sure to delete the relation {"'"}{deletingRelation.relationModel.relationName}{"'"} ?
+                        <Trans>Are you sure to delete the relation {quotedRelationName} ?</Trans>
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDeleteDialog}>Cancel</Button>
+                    <Button onClick={handleCloseDeleteDialog}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" color="error" ref={deleteButtonRef} disabled={isLocked}
-                        onClick={event => handleDeleteRelation(event, deletingRelation)}>Delete</Button>
+                        onClick={event => handleDeleteRelation(event, deletingRelation)}><Trans>Delete</Trans></Button>
                 </DialogActions>
             </Dialog>
         )}
@@ -153,6 +156,7 @@ const useRelationOperationPanel = (
     clickedPosition: Point, onEditAction: (editAction: EditAction) => void,
     setDeletingRelation: (relation: RelationViewModel | null) => void
 ) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { editMode } = React.useContext(EditModeContext);
     const { selectState, dispatchSelectAction } = React.useContext(SelectEntityContext);
@@ -339,7 +343,7 @@ const useRelationOperationPanel = (
                 transformOrigin={{ vertical: 'top', horizontal: 'left' }}
                 onClose={handleClose}>
                 <Button variant="text" sx={{ padding: "8px" }} disabled={isLocked}
-                    onClick={handleResetLabel}>Reset label</Button>
+                    onClick={handleResetLabel}><Trans>Reset label</Trans></Button>
             </Popover>
         );
     };
@@ -352,29 +356,29 @@ const useRelationOperationPanel = (
             sx={{ backgroundColor: "var(--mui-palette-erd-panelBackground)" }}>
             <ColorSelector key={`relation-color-selector_${relationView.relationId}`}
                 color={relationView.lineViewModel.color} disabled={isLocked} callback={handleSetColor} />
-            <Tooltip title="Edit style" placement="top-end">
+            <Tooltip title={t`Edit style`} placement="top-end">
                 <IconButton onClick={event => setLineEditElement(event.currentTarget)}>
                     <LineSelectorIcon />
                 </IconButton>
             </Tooltip>
-            <Tooltip title="Edit relation" placement="top-end">
+            <Tooltip title={t`Edit relation`} placement="top-end">
                 <IconButton onClick={event => handleOpenEditDialog(event, relationView)}>
                     <EditIcon />
                 </IconButton>
             </Tooltip>
             {erdSetting.showRelationNames && (
-                <Tooltip title="Reset label" placement="top-end">
+                <Tooltip title={t`Reset label`} placement="top-end">
                     <span>
-                        <IconButton aria-label="Reset label" disabled={isLocked}
+                        <IconButton aria-label={t`Reset label`} disabled={isLocked}
                             onClick={event => setResetLabelElement(event.currentTarget)}>
                             <TextFormatIcon />
                         </IconButton>
                     </span>
                 </Tooltip>
             )}
-            <Tooltip title="Delete relation" placement="top-end">
+            <Tooltip title={t`Delete relation`} placement="top-end">
                 <span>
-                    <IconButton aria-label="Delete relation" disabled={isLocked}
+                    <IconButton aria-label={t`Delete relation`} disabled={isLocked}
                         onClick={() => setDeletingRelation(relationView)}>
                         <DeleteIcon />
                     </IconButton>

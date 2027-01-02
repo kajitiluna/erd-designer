@@ -16,6 +16,17 @@ Run everything from the root of the application repository.
 4. Open every generated PNG and check that the UI is in the intended state, nothing is cut off, and no toast or stray pointer state is visible.
 5. Stop the dev server when done.
 
+### Tutorial videos
+
+The videos of the in-app tutorial live in the application repository (`public/tutorial/`), not in the wiki.
+Record them again whenever the column dialog or the canvas changes visibly. `ffmpeg` must be on `PATH`:
+
+`node .claude/skills/wiki-maintenance/scripts/capture/record-tutorial.ts --out-dir public/tutorial [--base-url <url>]`
+
+- Both languages are recorded in one run. The captions are in `CAPTIONS` of the script and need a Japanese font installed.
+- Keep the file names: extensions that are already released load the same URLs from the public site.
+- Keep each file below 1 MB, and watch both videos to the end before accepting them.
+
 ### Restricted environments
 
 Chromium needs to create its own sandbox and the dev server needs to listen on a local port.

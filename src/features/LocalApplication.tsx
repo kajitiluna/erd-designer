@@ -1,5 +1,6 @@
 import React from "react";
 import { Alert, Button, Container, Paper, Snackbar, Typography } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 import ErdDocument from "~/models/ErdDocument";
 import initializeErdDocumentDB from "~/features/storage/IndexedErdDocumentStorage";
@@ -29,12 +30,14 @@ const LocalApplication = () => {
             <Container>
                 <Paper elevation={3}>
                     <Typography variant="h5" gutterBottom>
-                        ERD Designer uses IndexedDB to store the documents.
+                        <Trans>ERD Designer uses IndexedDB to store the documents.</Trans>
                     </Typography>
                     <Typography variant="body1" gutterBottom>
-                        Please allow the use of IndexedDB.
-                        If you do not allow it, you can use ERD Designer,
-                        but the documents you are working on will not be saved automatically.
+                        <Trans>
+                            Please allow the use of IndexedDB.
+                            If you do not allow it, you can use ERD Designer,
+                            but the documents you are working on will not be saved automatically.
+                        </Trans>
                     </Typography>
                 </Paper>
             </Container>
@@ -113,9 +116,9 @@ const LocalDocumentEditor = ({
         {conflictDetected && (
             <Snackbar open anchorOrigin={{ vertical: "top", horizontal: "right" }}>
                 <Alert severity="error" variant="filled" sx={{ whiteSpace: "pre-line" }}
-                    action={<Button color="inherit" size="small" onClick={handleReload}>Reload</Button>}>
-                    {"Another window has saved changes that conflict with yours.\n"
-                        + "Please reload the latest version of the content."}
+                    action={<Button color="inherit" size="small" onClick={handleReload}><Trans>Reload</Trans></Button>}>
+                    <Trans>Another window has saved changes that conflict with yours.</Trans><br />
+                    <Trans>Please reload the latest version of the content.</Trans>
                 </Alert>
             </Snackbar>
         )}

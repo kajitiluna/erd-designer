@@ -1,8 +1,9 @@
 import React, { StrictMode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Button, Dialog, DialogActions } from "@mui/material";
 import { describe, expect, test } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 
 // StrictMode は開発ビルドで effect を setup -> cleanup -> setup と二重実行する。

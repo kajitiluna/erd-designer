@@ -3,11 +3,13 @@ import React from "react";
 import {
     Alert, Autocomplete, Box, Button, Checkbox, Chip,
     Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider,
-    type FilterOptionsState, FormControlLabel, Grid, Paper,
+    type FilterOptionsState, FormControlLabel, Grid, IconButton, Paper,
     Stack, Tab, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import ColumnShareModel from "~/models/database/ColumnShareModel";
@@ -23,12 +25,14 @@ import { ColumnShareModelStorageContext } from '~/context/ColumnShareModelStorag
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from '~/context/ErdDocumentsHolderContext';
 import useEditLocked from "~/context/useEditLocked";
 import {
-    ColumnWrapModel, initHandleChangeWithSyncPhysicalName, initHandleCloseDialog
+    ColumnWrapModel, findSameDefinition, initHandleChangeWithSyncPhysicalName, initHandleCloseDialog
 } from "~/features/editor/support";
 import { initOptionCollatePanel, useOverrideNamePanel } from '~/features/editor/view-support';
 import { overrideColumnName } from '~/models/database/support';
 import EditLockNotice from "~/features/editor/EditLockNotice";
+import SameDefinitionConfirmDialog from "~/features/editor/SameDefinitionConfirmDialog";
 import { useInitializeSearchDialog } from '~/features/editor/SearchContentDialog';
+import useTutorial from "~/features/tutorial/useTutorial";
 
 type ColumnEditDialogProps = {
     isOpen: boolean,
@@ -53,10 +57,13 @@ type ColumnTypeAttribute = {
     optionExpression: string
 }
 
+type ConfirmingDefinitions = { input: ColumnShareModel, existing: ColumnShareModel };
+
 const ColumnEditDialog = ({
     isOpen, columnModel, availableKeyConstraints,
     isEditableColumnType, onUpdateWrapColumnModels, onUpdateCheckExpression, onClose
 }: ColumnEditDialogProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage, updateShareStorage } = React.useContext(ColumnShareModelStorageContext);
 
@@ -79,6 +86,9 @@ const ColumnEditDialog = ({
     const [logicalName, setLogicalName] = React.useState<string>(columnShareModel ? columnShareModel.logicalName : "");
     const [columnTypeAttribute, setColumnTypeAttribute] =
         React.useState<ColumnTypeAttribute>(toColumnTypeAttribute(columnShareModel, database));
+    // Unlink の確認で「分ける」と答えた定義は、登録時に再び勧めない。
+    const [unlinkedShareModelId, setUnlinkedShareModelId] = React.useState<string>("");
+    const [confirmingDefinitions, setConfirmingDefinitions] = React.useState<ConfirmingDefinitions | null>(null);
     const focusRef = useAutoFocus<HTMLInputElement>(isOpen);
     const isLocked = useEditLocked();
 
@@ -107,15 +117,34 @@ const ColumnEditDialog = ({
     const validatedValue = (physicalName.length > 0) && (logicalName.length > 0)
         && validateColumnTypeAttribute(columnTypeAttribute);
 
-    const handleCompleted = (overriddenName: { physical: string, logical: string }) => {
+    const { overriddenPanel, overriddenName } = useOverrideNamePanel({
+        physicalName: columnModel.physicalName,
+        logicalName: columnModel.logicalName
+    });
+
+    const handleCompleted = () => {
         const columnType = columnTypeAttribute.columnType;
         if ((columnType == null) || (validatedValue === false)) {
             return;
         }
 
+        const inputShareModel = initInputShareModel(columnType);
+        if (columnShareModelId === "") {
+            const foundDefinition = findSameDefinition(
+                erdDocument, columnShareStorage, inputShareModel, unlinkedShareModelId);
+            if (foundDefinition != null) {
+                setConfirmingDefinitions({ input: inputShareModel, existing: foundDefinition });
+                return;
+            }
+        }
+
+        registerColumn(inputShareModel);
+    };
+
+    const initInputShareModel = (columnType: ColumnType): ColumnShareModel => {
         const availableCollate = (columnType.category === "text");
 
-        const updatedShareModel = new ColumnShareModel({
+        return new ColumnShareModel({
             columnShareModelId: columnShareModelId ? columnShareModelId : uuidV4(),
             physicalName: physicalName,
             logicalName: logicalName,
@@ -124,6 +153,9 @@ const ColumnEditDialog = ({
             characterSet: (availableCollate && database.editableCharacterSet) ? columnTypeAttribute.characterSet : "",
             collate: availableCollate ? columnTypeAttribute.collate : "",
         });
+    };
+
+    const registerColumn = (updatedShareModel: ColumnShareModel) => {
         const nextShareModelStorage = columnShareStorage.addColumnShare(updatedShareModel);
 
         const updatedModel = new SimpleColumnModel({
@@ -134,7 +166,7 @@ const ColumnEditDialog = ({
             primaryKey: checkedPrimaryKey,
             notNull: checkedNotNull,
             unique: checkedUnique,
-            autoIncrement: columnType.withAutoIncrement ? checkAutoIncrement : false,
+            autoIncrement: updatedShareModel.columnType.withAutoIncrement ? checkAutoIncrement : false,
             defaultValue: defaultValue
         });
 
@@ -172,11 +204,6 @@ const ColumnEditDialog = ({
         onClose();
     };
 
-    const { overriddenPanel, overriddenName } = useOverrideNamePanel({
-        physicalName: columnModel.physicalName,
-        logicalName: columnModel.logicalName
-    });
-
     const handleCloseDialog = (event: React.MouseEvent) => {
         event.stopPropagation();
         onClose();
@@ -185,14 +212,14 @@ const ColumnEditDialog = ({
     const constraintPanel = (
         <Stack direction="row" spacing={2}>
             {availableKeyConstraints && (
-                <FormControlLabel label="Primary Key" control={
+                <FormControlLabel label={t`Primary Key`} control={
                     <Checkbox checked={checkedPrimaryKey} disabled={isLocked} onChange={handleChangePrimary} />} />
             )}
-            <FormControlLabel label="Not Null" control={
+            <FormControlLabel label={t`Not Null`} control={
                 <Checkbox checked={checkedNotNull} disabled={isLocked || checkedPrimaryKey}
                     onChange={event => setNotNull(event.target.checked)} />} />
             {(database.uniqueKeySupport.supportsUniqueKey === true) && availableKeyConstraints && (
-                <FormControlLabel label="Unique" control={
+                <FormControlLabel label={t`Unique`} control={
                     <Checkbox checked={checkedUnique} disabled={isLocked || checkedPrimaryKey}
                         onChange={event => setUnique(event.target.checked)} />} />
             )}
@@ -213,19 +240,24 @@ const ColumnEditDialog = ({
         setLogicalName(columnShareModel.logicalName);
         setColumnTypeAttribute(columnTypeAttribute);
     };
+    const unlinkColumnModel = () => {
+        setUnlinkedShareModelId(columnShareModelId);
+        setColumnShareModelId("");
+    };
+
     const attributePanel = (
         <Paper elevation={4} sx={{ p: 2 }}>
             <Stack useFlexGap spacing={3}>
                 <ColumnModelPanel
                     columnShareModelId={columnShareModelId}
                     associateColumnModel={associateColumnModel}
-                    unlinkColumnModel={() => setColumnShareModelId("")} />
+                    unlinkColumnModel={unlinkColumnModel} />
                 <Stack direction="row" spacing={1}>
-                    <TextField inputRef={focusRef} label="Physical Name" required fullWidth variant="outlined"
+                    <TextField inputRef={focusRef} label={t`Physical Name`} required fullWidth variant="outlined"
                         disabled={isLocked}
                         value={physicalName} onChange={handleChangePhysicalName} />
                     {withLogicalName && (
-                        <TextField label="Logical Name" required fullWidth variant="outlined" disabled={isLocked}
+                        <TextField label={t`Logical Name`} required fullWidth variant="outlined" disabled={isLocked}
                             value={logicalName}
                             onChange={event => setLogicalName(event.target.value)} />
                     )}
@@ -238,14 +270,24 @@ const ColumnEditDialog = ({
         </Paper>
     );
 
+    const confirmDialog = (confirmingDefinitions != null) && (
+        <SameDefinitionConfirmDialog
+            inputDefinition={confirmingDefinitions.input} existingDefinition={confirmingDefinitions.existing}
+            onUseShared={() => registerColumn(confirmingDefinitions.existing)}
+            onRegisterSeparately={() => registerColumn(confirmingDefinitions.input)}
+            onCancel={() => setConfirmingDefinitions(null)} />
+    );
+
     const defaultValueCandidates = initDefaultValueCandidates(columnTypeAttribute)
 
     return (
         <DraggableDialog layoutName="column-edit"
             fullWidth maxWidth={withLogicalName ? "md" : "sm"} sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
-            onSubmitRequest={isLocked ? undefined : (() => handleCompleted(overriddenName))}>
-            <DialogTitle>Edit {database.supportsStructType ? "single" : "table"} column</DialogTitle>
+            onSubmitRequest={isLocked ? undefined : handleCompleted}>
+            <DialogTitle>
+                {database.supportsStructType ? <Trans>Edit single column</Trans> : <Trans>Edit table column</Trans>}
+            </DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -257,15 +299,16 @@ const ColumnEditDialog = ({
                         onInputChange={(_, newValue) => setDefaultValue(newValue ?? "")}
                         onChange={(_, newValue) => setDefaultValue(newValue ?? "")}
                         renderInput={params =>
-                            <TextField {...params} label="Default Value" variant="outlined" fullWidth />
+                            <TextField {...params} label={t`Default Value`} variant="outlined" fullWidth />
                         } />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseDialog}>Cancel</Button>
+                <Button onClick={handleCloseDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (validatedValue === false)}
-                    onClick={() => handleCompleted(overriddenName)}>OK</Button>
+                    onClick={handleCompleted}>OK</Button>
             </DialogActions>
+            {confirmDialog}
         </DraggableDialog>
     );
 };
@@ -332,6 +375,7 @@ type ColumnModelPanelProps = {
 };
 
 const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColumnModel }: ColumnModelPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { columnShareStorage } = React.useContext(ColumnShareModelStorageContext);
     const [isOpenDialog, setOpenDialog] = React.useState<"search" | "unlink" | "">("");
@@ -366,16 +410,19 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
     }, [withLogicalName]);
 
     const searchDialog = useInitializeSearchDialog({
-        dialogTitle: "Search column model",
+        dialogTitle: t`Search column model`,
         tableHeader: tableHeader,
         identity: toColumnShareId,
         onFiltering: handleFiltering,
         initRecord: initRecord
     });
 
+    const columnShare = columnShareStorage.findColumnShare(columnShareModelId);
+
     const searchButton = (<>
-        <EdgedIconButton
-            tooltip="Search for column model to be associated" disabled={isLocked}
+        <EdgedIconButton withText
+            tooltip={(columnShare == null) ? t`Reuse existing column` : t`Change`}
+            disabled={isLocked || (columnShareModels.length === 0)}
             onClick={() => { setOpenDialog("search") }}>
             <SearchIcon />
         </EdgedIconButton>
@@ -386,12 +433,27 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
         })}
     </>);
 
-    const columnShare = columnShareStorage.findColumnShare(columnShareModelId);
+    // 図に再利用できる定義がまだ無いうちは、見せても試せないので自動では開かない。
+    const savedColumnShares = documentsHolder.current().getColumnShareModelStorage().getColumnShareModels();
+    const { tutorialDialog, openTutorial } = useTutorial({
+        tutorialId: "shared-column",
+        autoOpen: (isLocked === false) && (savedColumnShares.length > 0) && (isOpenDialog === "")
+    });
+    const tutorialPanel = (<>
+        <Tooltip placement="top" arrow title={t`How shared columns work`}>
+            <IconButton size="small" onClick={openTutorial}>
+                <HelpOutlineOutlinedIcon fontSize="small" />
+            </IconButton>
+        </Tooltip>
+        {tutorialDialog}
+    </>);
+
     if (columnShare == null) {
         return (
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Typography variant="body2">Create new column :</Typography>
+                <Typography variant="body2"><Trans>New column definition</Trans></Typography>
                 {searchButton}
+                {tutorialPanel}
             </Stack>
         );
     }
@@ -417,15 +479,15 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
 
     const unlinkDialog = (
         <Dialog open={isOpenDialog === "unlink"} onClose={handleCloseUnlinkDialog}>
-            <DialogTitle>Unlink column model?</DialogTitle>
+            <DialogTitle><Trans>Unlink column model?</Trans></DialogTitle>
             <DialogContent>
-                <DialogContentText>Are you sure to unlink the column model ?</DialogContentText>
+                <DialogContentText><Trans>Are you sure to unlink the column model ?</Trans></DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={handleCloseUnlinkDialog}>Cancel</Button>
+                <Button onClick={handleCloseUnlinkDialog}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" color="warning" ref={autoFocusRef} disabled={isLocked}
                     onClick={handleCompletedUnlink}>
-                    Unlink
+                    <Trans>Unlink</Trans>
                 </Button>
             </DialogActions>
         </Dialog>
@@ -434,13 +496,47 @@ const ColumnModelPanel = ({ columnShareModelId, associateColumnModel, unlinkColu
     const associatedName = withLogicalName ? columnShare.logicalName : columnShare.physicalName;
 
     return (
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="body2">Associated with :</Typography>
-            <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
-                onDelete={handleOpenUnlinkDialog} />
-            {searchButton}
-            {unlinkDialog}
+        <Stack spacing={1}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+                <Typography variant="body2"><Trans>Shared definition :</Trans></Typography>
+                <Chip variant="outlined" color="primary" label={associatedName} disabled={isLocked}
+                    onDelete={handleOpenUnlinkDialog} />
+                {searchButton}
+                {tutorialPanel}
+                {unlinkDialog}
+            </Stack>
+            <ColumnShareUsageNotice columnShareModelId={columnShareModelId} />
         </Stack>
+    );
+};
+
+/** Warns that edits reach other tables. Renders nothing while no other table uses the definition. */
+const ColumnShareUsageNotice = ({ columnShareModelId }: { columnShareModelId: string }) => {
+    const documentsHolder = React.useContext(ErdDocumentsHolderContext);
+    const { editingTableModelId } = React.useContext(ColumnShareModelStorageContext);
+
+    // 編集中のテーブルは、未保存の関連付けが図に現れず保存の前後で数が変わるため、数に含めない。
+    const otherTables = documentsHolder.current().findTablesUsingColumnShare(columnShareModelId)
+        .filter(tableModel => (tableModel.tableModelId !== editingTableModelId));
+    if (otherTables.length === 0) {
+        return null;
+    }
+
+    const tableCount = otherTables.length;
+    const tableNames = otherTables.map(tableModel => tableModel.physicalName).join(", ");
+
+    return (
+        <Alert severity="info" variant="outlined">
+            <Trans>
+                <Tooltip placement="top" arrow title={tableNames}>
+                    <Box component="span" tabIndex={0} sx={{ textDecoration: "underline dotted" }}>
+                        Other tables using this definition: {tableCount}
+                    </Box>
+                </Tooltip>
+                . Changes to the name, type or description apply to all of them.<br />
+                To rename only this column, use Override Names.
+            </Trans>
+        </Alert>
     );
 };
 
@@ -449,10 +545,10 @@ const initSearchTableHeader = (withLogicalName: boolean) => {
         <TableHead>
             <TableRow>
                 <TableCell sx={{ width: "12px" }} align="center"></TableCell>
-                <TableCell>Physical Name</TableCell>
-                {withLogicalName && (<TableCell>Logical Name</TableCell>)}
-                <TableCell>Type</TableCell>
-                <TableCell>Description</TableCell>
+                <TableCell><Trans>Physical Name</Trans></TableCell>
+                {withLogicalName && (<TableCell><Trans>Logical Name</Trans></TableCell>)}
+                <TableCell><Trans>Type</Trans></TableCell>
+                <TableCell><Trans>Description</Trans></TableCell>
             </TableRow>
         </TableHead>
     );
@@ -484,6 +580,7 @@ type ColumnTypeEditPanelProps = {
 };
 
 const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnType }: ColumnTypeEditPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
 
     const [tabIndex, setTabIndex] = React.useState<number>(0);
@@ -497,9 +594,9 @@ const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColum
 
     return (<>
         <Tabs value={tabIndex} sx={{ mt: -1.5 }} onChange={(_, newValue) => setTabIndex(newValue)}>
-            <Tab label="Base" />
-            <Tab label={`Check${hasCheckExpression ? " (+)" : ""}`} disabled={columnType == null} />
-            <Tab label={`Other Option${hasOtherOption ? " (+)" : ""}`} disabled={columnType == null} />
+            <Tab label={t`Base`} />
+            <Tab label={`${t`Check`}${hasCheckExpression ? " (+)" : ""}`} disabled={columnType == null} />
+            <Tab label={`${t`Other Option`}${hasOtherOption ? " (+)" : ""}`} disabled={columnType == null} />
         </Tabs>
         <div hidden={tabIndex !== 0}>{baseEditPanel}</div>
         <div hidden={tabIndex !== 1}>{initCheckPanel({ attribute, disabled, updateColumnType })}</div>
@@ -512,6 +609,7 @@ const ColumnTypeEditPanel = ({ attribute, disabled, isForeignColumn, updateColum
 };
 
 const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnType }: ColumnTypeEditPanelProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const isLocked = useEditLocked();
 
@@ -610,20 +708,20 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
             <Grid container spacing={1}>
                 <Grid size={{ xs: 12, md: 5 }}>
                     <Autocomplete disableClearable autoHighlight disabled={disabled}
-                        renderInput={params => <TextField  {...params} label="Column Type" />}
+                        renderInput={params => <TextField  {...params} label={t`Column Type`} />}
                         options={columnTypeOptions} filterOptions={filterColumnTypeOptions}
                         value={columnType ? { label: columnType.name, id: columnType.id } : { label: "", id: 0 }}
                         isOptionEqualToValue={(option, value) => option.id === value.id}
                         onChange={(_event, newValue) => handleChangeColumnType(newValue.id)} />
                 </Grid>
                 <Grid size={{ xs: 3, md: 2 }}>
-                    <TextField variant="outlined" label="Precision" type="number"
+                    <TextField variant="outlined" label={t`Precision`} type="number"
                         disabled={(editablePrecision === false) || disabled} required={editablePrecision}
                         error={editablePrecision && (attribute.precision === "")}
                         value={attribute.precision} onChange={handleChangePrecision} />
                 </Grid>
                 <Grid size={{ xs: 3, md: 2 }}>
-                    <TextField variant="outlined" label="Scale" type="number"
+                    <TextField variant="outlined" label={t`Scale`} type="number"
                         disabled={(editableScale === false) || disabled} required={editableScale}
                         error={editableScale && (attribute.scale === "")}
                         value={attribute.scale} onChange={handleChangeScale} />
@@ -631,7 +729,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                 {editableUnsigned && (
                     <Grid size={{ xs: 4, md: 2 }}>
                         <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
-                            <FormControlLabel label="unsigned" control={
+                            <FormControlLabel label={t`unsigned`} control={
                                 <Checkbox disabled={disabled} checked={attribute.unsigned}
                                     onChange={handleChangeUnsigned} />
                             } />
@@ -641,7 +739,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                 {editableArray && (
                     <Grid size={{ xs: 4, md: 2 }}>
                         <Box sx={{ display: "flex", alignItems: "center", height: "100%", pl: 1 }}>
-                            <FormControlLabel label="isArray" control={
+                            <FormControlLabel label={t`isArray`} control={
                                 <Checkbox disabled={disabled} checked={attribute.isArray && editableArray}
                                     onChange={handleChangeArray} />
                             } />
@@ -658,7 +756,7 @@ const useBaseEditPanel = ({ attribute, disabled, isForeignColumn, updateColumnTy
                     </Grid>
                 )}
             </Grid>
-            <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
+            <ResizableTextField variant="outlined" label={t`Description`} rows={3} disabled={isLocked}
                 value={attribute.description} onChange={handleChangeDescription} />
         </Stack>
     );
@@ -722,18 +820,22 @@ const initCheckPanel = ({
 
     return (
         <Stack direction="column" spacing={2}>
-            <ResizableTextField label="Check Expression" size="small" disabled={disabled} fullWidth variant="outlined"
+            <ResizableTextField label={t`Check Expression`} size="small" disabled={disabled} fullWidth variant="outlined"
                 minRows={3} value={attribute.checkExpression} onChange={handleChangeCheckExpression} />
             <Alert severity="info" variant="outlined">
                 <Typography variant="body2" gutterBottom>
-                    Use {"${this}"} as a placeholder for this column&apos;s physical name.
-                    When exporting DDL, it is replaced with the actual column name —
-                    so the expression stays correct even if the column is renamed.
+                    <Trans>
+                        Use {COLUMN_PLACEHOLDER} as a placeholder for this column&apos;s physical name.
+                        When exporting DDL, it is replaced with the actual column name —
+                        so the expression stays correct even if the column is renamed.
+                    </Trans>
                 </Typography>
             </Alert>
         </Stack>
     );
 };
+
+const COLUMN_PLACEHOLDER = "${this}";
 
 type ColumnExtraOptionPanelProps = {
     extraOption: ColumnTypeAttribute,
@@ -766,14 +868,16 @@ const initExtraOptionPanel = ({
 
             <Alert variant="outlined" severity="warning">
                 <Typography variant="body2" sx={{ paddingBottom: 2 }}>
-                    This expression is embedded directly into the exported DDL without any validation or evaluation.
-                    This is an advanced feature — please verify that the expression is syntactically correct
-                    for your database before use.
+                    <Trans>
+                        This expression is embedded directly into the exported DDL without any validation or evaluation.
+                        This is an advanced feature — please verify that the expression is syntactically correct
+                        for your database before use.
+                    </Trans>
                 </Typography>
                 <Stack direction="column">
-                    <Typography variant="subtitle2" sx={{ color: "text.primary" }}>Other Option Expression</Typography>
+                    <Typography variant="subtitle2" sx={{ color: "text.primary" }}><Trans>Other Option Expression</Trans></Typography>
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        Appended after the column definition in exported DDL:
+                        <Trans>Appended after the column definition in exported DDL:</Trans>
                     </Typography>
                     <ResizableTextField size="small" disabled={disabled} fullWidth variant="outlined" minRows={2}
                         value={extraOption.optionExpression} onChange={handleChangeOptionExpression} />

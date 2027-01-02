@@ -5,6 +5,8 @@ import {
 import ClearIcon from '@mui/icons-material/Clear';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { GRID_CELL_STYLE } from "~/components/constant";
 import ForeignKeyIcon from "~/components/icons/ForeignKeyIcon";
@@ -28,7 +30,7 @@ export const initGridColumnHeaders = (
         <Stack direction="row" sx={{ alignItems: "center" }}>
             <Box sx={keyIconHeaderStyle}>PK</Box>
             <Box sx={keyIconHeaderStyle}>FK</Box>
-            <Box sx={initGridColumnHeaderStyle(200)}>Physical Name</Box>
+            <Box sx={initGridColumnHeaderStyle(200)}><Trans>Physical Name</Trans></Box>
         </Stack>
     );
     const attributeHeaders = columnModels.map(columnModel => {
@@ -39,7 +41,7 @@ export const initGridColumnHeaders = (
                 key: columnModel.columnModelId,
                 content: (
                     <span key={`attribute-header_${columnModel.columnModelId}`}>
-                        Unknown Column
+                        <Trans>Unknown Column</Trans>
                     </span>
                 )
             };
@@ -94,6 +96,7 @@ type OverrideNamePanelProps = {
 };
 
 export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideNamePanelProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const isLocked = useEditLocked();
     const [overriddenPhysicalName, setOverriddenPhysicalName] = React.useState<string>(physicalName);
@@ -123,7 +126,7 @@ export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideName
             <AccordionSummary id="override-names-header"
                 aria-controls="override-names-content" expandIcon={<ExpandMoreIcon />}>
                 <Stack direction="row" spacing={2} sx={{ alignItems: "center", width: "100%" }}>
-                    <Typography variant="body2">Override Names (optional)</Typography>
+                    <Typography variant="body2"><Trans>Override Names (optional)</Trans></Typography>
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
                         <Tooltip placement="right" arrow title={messageForOverrideNames}>
                             <HelpOutlineOutlinedIcon fontSize="small" />
@@ -133,12 +136,12 @@ export const useOverrideNamePanel = ({ physicalName, logicalName }: OverrideName
             </AccordionSummary>
             <AccordionDetails>
                 <Stack direction="row" spacing={1}>
-                    <TextField label="Physical Name" fullWidth variant="outlined" size="small" disabled={isLocked}
+                    <TextField label={t`Physical Name`} fullWidth variant="outlined" size="small" disabled={isLocked}
                         slotProps={initClearButton(overriddenPhysicalName, setOverriddenPhysicalName)}
                         value={overriddenPhysicalName}
                         onChange={initHandleChangePhysicalName(setOverriddenPhysicalName)} />
                     {withLogicalName && (
-                        <TextField label="Logical Name" fullWidth variant="outlined" size="small" disabled={isLocked}
+                        <TextField label={t`Logical Name`} fullWidth variant="outlined" size="small" disabled={isLocked}
                             slotProps={initClearButton(overriddenLogicalName, setOverriddenLogicalName)}
                             value={overriddenLogicalName}
                             onChange={event => setOverriddenLogicalName(event.target.value)} />
@@ -223,11 +226,11 @@ export const initOptionCollatePanel = <EXTRA_OPTION extends ExtraOption>(
     return (
         <Stack direction="row" spacing={1}>
             {database.editableCharacterSet && (
-                <TextField id="extraOptionCharset" label="Character Set" disabled={disabled}
+                <TextField id="extraOptionCharset" label={t`Character Set`} disabled={disabled}
                     size="small" fullWidth variant="outlined"
                     value={extraOption.characterSet} onChange={handleChangeCharacterSet} />
             )}
-            <TextField id="extraOptionCollate" label="Collate" disabled={disabled}
+            <TextField id="extraOptionCollate" label={t`Collate`} disabled={disabled}
                 size="small" fullWidth variant="outlined"
                 value={extraOption.collate} onChange={handleChangeCollate} />
         </Stack>

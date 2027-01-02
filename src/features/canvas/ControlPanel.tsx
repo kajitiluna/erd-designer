@@ -16,6 +16,9 @@ import TableChartIcon from '@mui/icons-material/TableChart';
 import StickyNote2Icon from '@mui/icons-material/StickyNote2';
 import UndoIcon from '@mui/icons-material/Undo';
 import RedoIcon from '@mui/icons-material/Redo';
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import EditMode, { EditModeType } from "~/models/EditMode";
 import EditModeContext from "~/context/EditModeContext";
@@ -120,6 +123,7 @@ type PanelDragHandleProps = {
 };
 
 const PanelDragHandle = ({ layout, handleProps, dragging }: PanelDragHandleProps) => {
+    const { t } = useLingui();
     const [tooltipOpen, setTooltipOpen] = React.useState(false);
 
     const handleOpenTooltip = () => { setTooltipOpen(true); };
@@ -137,7 +141,7 @@ const PanelDragHandle = ({ layout, handleProps, dragging }: PanelDragHandleProps
 
     // 画面左端に寄るコンパクト表示でも切れないよう、案内は常にハンドルの上へ出す
     return (
-        <DescriptionTooltip placement="top" title={"Drag to move\nDouble-click to switch layout"}
+        <DescriptionTooltip placement="top" title={t`Drag to move\nDouble-click to switch layout`}
             enterDelay={500} open={tooltipOpen && (dragging === false)}
             onOpen={handleOpenTooltip} onClose={handleCloseTooltip}>
             <Box sx={handleStyle} {...handleProps} onPointerDown={handlePointerDown}>
@@ -230,9 +234,10 @@ type LayoutProps = {
     layout: PanelLayoutType
 };
 
-type EditModeItem = { value: EditMode, tooltip: string, label: string, icon: React.ReactElement };
+type EditModeItem = { value: EditMode, tooltip: MessageDescriptor, label: string, icon: React.ReactElement };
 
 const EditModePanel = ({ layout }: LayoutProps) => {
+    const { t } = useLingui();
     const { editMode, dispatchEditMode } = React.useContext(EditModeContext);
     const isLocked = useEditLocked();
 
@@ -250,7 +255,7 @@ const EditModePanel = ({ layout }: LayoutProps) => {
         return (
             <ToggleButton key={item.value} value={item.value} aria-label={item.label}
                 disabled={isLocked && EditMode.isCreation(item.value)}>
-                <Tooltip title={item.tooltip} placement="top">
+                <Tooltip title={t(item.tooltip)} placement="top">
                     {item.icon}
                 </Tooltip>
                 {isNormal ? item.label : null}
@@ -277,17 +282,19 @@ const COMPACT_EDIT_MODE_STYLE = {
     }
 } as const;
 
+// このパネルに常に表示する名前 (編集モード、Undo、Export など) は、表示言語にかかわらず英語で統一する。
+// 補足のツールチップと Export メニューの項目は翻訳する。
 const EDIT_MODE_ITEMS: readonly EditModeItem[] = [
-    { value: EditModeType.SELECT, tooltip: "Select (Esc)", label: "Select", icon: <HighlightAltIcon /> },
-    { value: EditModeType.GRAB, tooltip: "Grab (G)", label: "Grab", icon: <PanToolIcon /> },
-    { value: EditModeType.CREATE_TABLE, tooltip: "Create table (T)", label: "Table", icon: <TableChartIcon /> },
-    { value: EditModeType.CREATE_RELATION, tooltip: "Create relation (R)", label: "Relation", icon: <PolylineIcon /> },
-    { value: EditModeType.CREATE_MEMO, tooltip: "Create memo (M)", label: "Memo", icon: <StickyNote2Icon /> }
+    { value: EditModeType.SELECT, tooltip: msg`Select (Esc)`, label: "Select", icon: <HighlightAltIcon /> },
+    { value: EditModeType.GRAB, tooltip: msg`Grab (G)`, label: "Grab", icon: <PanToolIcon /> },
+    { value: EditModeType.CREATE_TABLE, tooltip: msg`Create table (T)`, label: "Table", icon: <TableChartIcon /> },
+    { value: EditModeType.CREATE_RELATION, tooltip: msg`Create relation (R)`, label: "Relation", icon: <PolylineIcon /> },
+    { value: EditModeType.CREATE_MEMO, tooltip: msg`Create memo (M)`, label: "Memo", icon: <StickyNote2Icon /> }
 ];
 
 const ActionPanel = () => {
     return (
-        <ButtonGroup orientation="vertical" aria-label="vertical button group"
+        <ButtonGroup orientation="vertical"
             sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
             <DefaultColorSelector layout="normal" />
             <PerspectiveSelector layout="normal" />
@@ -366,6 +373,7 @@ const PERSPECTIVE_COMPACT_SELECT_STYLE = {
 } as const;
 
 const LineVisibleSwitch = ({ layout }: LayoutProps) => {
+    const { t } = useLingui();
     const { localSetting, dispatchLocalSetting } = React.useContext(LocalSettingContext);
 
     const handleChangeVisibleStyle = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -375,7 +383,7 @@ const LineVisibleSwitch = ({ layout }: LayoutProps) => {
         dispatchLocalSetting({ type: "showLine", visibleStyle });
     };
 
-    const description = "When the switch is active, show relations\neven if one table is hidden.";
+    const description = t`When the switch is active, show relations\neven if one table is hidden.`;
     const switchDisabled = (localSetting.perspectiveId === "");
     // 表示切替で再マウントされても状態を失わないよう、スイッチは localSetting から制御する
     const switchChecked = localSetting.visibleLineStyle === "half-bounded";
@@ -473,9 +481,11 @@ type ShortcutHelpButtonProps = {
 };
 
 const ShortcutHelpButton = ({ layout, onClick }: ShortcutHelpButtonProps) => {
+    const { t } = useLingui();
+
     if (layout === "compact") {
         return (
-            <Tooltip title="Keyboard shortcuts (/)" placement="top">
+            <Tooltip title={t`Keyboard shortcuts (/)`} placement="top">
                 <IconButton aria-label="Keyboard shortcuts" sx={COMPACT_ICON_BUTTON_STYLE} onClick={onClick}>
                     <HelpOutlinedIcon />
                 </IconButton>
@@ -484,7 +494,7 @@ const ShortcutHelpButton = ({ layout, onClick }: ShortcutHelpButtonProps) => {
     }
 
     return (
-        <Tooltip title="Keyboard shortcuts (/)" placement="right">
+        <Tooltip title={t`Keyboard shortcuts (/)`} placement="right">
             <Button variant="text" onClick={onClick}>
                 Shortcuts
             </Button>
@@ -497,6 +507,7 @@ type SubMenuButtonProps = {
 };
 
 const SubMenuPanel = ({ erdExportable }: SubMenuButtonProps) => {
+    const { t } = useLingui();
     const documentsHolder: ErdDocumentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { localSetting } = React.useContext(LocalSettingContext);
     const { exportSpecification } = React.useContext(ExportSpecificationContext);
@@ -530,7 +541,7 @@ const SubMenuPanel = ({ erdExportable }: SubMenuButtonProps) => {
     if (localSetting.perspectiveId !== "") {
         return (
             <Box sx={SUBMENU_BUTTON_STYLE}>
-                <Tooltip placement="right" arrow title="Export is only available in the default perspective.">
+                <Tooltip placement="right" arrow title={t`Export is only available in the default perspective.`}>
                     <span style={{ display: 'flex', width: '100%' }}>
                         <Button key="submenu-button" variant="text" disabled={true} sx={{ width: '100%' }}
                             aria-expanded={false} aria-haspopup="true" endIcon={<KeyboardArrowDownIcon />}>
@@ -556,10 +567,10 @@ const SubMenuPanel = ({ erdExportable }: SubMenuButtonProps) => {
 
         <Menu anchorEl={configureElement} open={isConfigureOpen} onClose={handleCloseMenu}
             slotProps={{ paper: { 'aria-labelledby': 'submenu-export-button', } }}>
-            <MenuItem onClick={() => setSelectedMenu("export_ddl")}>Export DDL</MenuItem>
+            <MenuItem onClick={() => setSelectedMenu("export_ddl")}><Trans>Export DDL</Trans></MenuItem>
             {exportImageMenu}
-            <MenuItem onClick={handleExportSpecification}>Export specification</MenuItem>
-            {erdExportable && <MenuItem onClick={handleSaveToJson}>Save to ERD file</MenuItem>}
+            <MenuItem onClick={handleExportSpecification}><Trans>Export specification</Trans></MenuItem>
+            {erdExportable && <MenuItem onClick={handleSaveToJson}><Trans>Save to ERD file</Trans></MenuItem>}
         </Menu>
 
         {(selectedMenu === "export_ddl") && (
@@ -657,8 +668,8 @@ const useExportImageMenu = (erdDocument: ErdDocument, onCloseMenu: () => void) =
     const pngMenuItems = (perspectives.length === 0)
         ? (<MenuItem onClick={handleExportAsImage}>PNG</MenuItem>)
         : [
-            <MenuItem key="png-current" onClick={handleExportAsImage}>PNG (Current canvas)</MenuItem>,
-            <MenuItem key="png-all" onClick={handleBatchExportPerspectives}>PNG (All perspectives)</MenuItem>
+            <MenuItem key="png-current" onClick={handleExportAsImage}><Trans>PNG (Current canvas)</Trans></MenuItem>,
+            <MenuItem key="png-all" onClick={handleBatchExportPerspectives}><Trans>PNG (All perspectives)</Trans></MenuItem>
         ];
 
     const handleExportImageEnter = (event: React.MouseEvent<HTMLElement>) => {
@@ -712,7 +723,7 @@ const useExportImageMenu = (erdDocument: ErdDocument, onCloseMenu: () => void) =
 
     return [
         <MenuItem key="export-menu-item" onMouseEnter={handleExportImageEnter} onMouseLeave={handleExportImageLeave}>
-            Export image as<ArrowRightIcon />
+            <Trans>Export image as</Trans><ArrowRightIcon />
         </MenuItem>,
         <Menu key="export-image-menu" anchorEl={exportImageElement} open={Boolean(exportImageElement)}
             anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
@@ -732,8 +743,8 @@ const useExportImageMenu = (erdDocument: ErdDocument, onCloseMenu: () => void) =
                 }
             }}>
             {pngMenuItems}
-            <MenuItem onClick={handleSaveAsHtml}>interactive HTML</MenuItem>
-            <MenuItem onClick={handleSaveAsSvg}>interactive SVG</MenuItem>
+            <MenuItem onClick={handleSaveAsHtml}><Trans>interactive HTML</Trans></MenuItem>
+            <MenuItem onClick={handleSaveAsSvg}><Trans>interactive SVG</Trans></MenuItem>
         </Menu>
     ];
 };

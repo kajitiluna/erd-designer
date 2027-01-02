@@ -3,6 +3,7 @@ import {
     Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
     FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TextField, Typography
 } from "@mui/material";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { Database, DatabaseType } from "~/models/database";
 import DatabaseSettingModel from "~/models/DatabaseSettingModel";
@@ -16,6 +17,7 @@ type InitializeDatabaseDialogProps = {
 };
 
 const InitializeDatabaseDialog = ({ isOpen, onCreate, onClose }: InitializeDatabaseDialogProps) => {
+    const { t } = useLingui();
     const [documentName, setDocumentName] = React.useState<string>("");
     const [databaseType, setDatabaseType] = React.useState<DatabaseType | "">("");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
@@ -46,20 +48,20 @@ const InitializeDatabaseDialog = ({ isOpen, onCreate, onClose }: InitializeDatab
 
     return (
         <Dialog fullWidth maxWidth="lg" open={isOpen} onClose={onClose}>
-            <DialogTitle>Input ER Diagram settings.</DialogTitle>
+            <DialogTitle><Trans>Input ER Diagram settings.</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={4}>
                     <Divider />
                     <Stack spacing={1}>
-                        <Typography variant="body1">Input ER Diagram name.</Typography>
+                        <Typography variant="body1"><Trans>Input ER Diagram name.</Trans></Typography>
                         <TextField inputRef={autoFocusRef} variant="standard" required sx={{ marginBottom: "30px" }}
-                            label="Diagram name" value={documentName} onChange={handleChangeDocumentName} />
+                            label={t`Diagram name`} value={documentName} onChange={handleChangeDocumentName} />
                     </Stack>
                     <Stack spacing={1}>
-                        <Typography variant="body1">Select database type.</Typography>
+                        <Typography variant="body1"><Trans>Select database type.</Trans></Typography>
                         <FormControl fullWidth>
-                            <InputLabel id="label-select-database">Database</InputLabel>
-                            <Select labelId="label-select-database" label="Database" value={databaseType}
+                            <InputLabel id="label-select-database"><Trans>Database</Trans></InputLabel>
+                            <Select labelId="label-select-database" label={t`Database`} value={databaseType}
                                 onChange={handleChangeDatabaseType} >
                                 {Database.allDatabaseTypes().map(key => (
                                     <MenuItem key={key} value={key}>
@@ -75,7 +77,7 @@ const InitializeDatabaseDialog = ({ isOpen, onCreate, onClose }: InitializeDatab
                 <Button variant="contained" fullWidth size="large"
                     disabled={(documentName === "") || (databaseType === "")}
                     onClick={handleSubmit} >
-                    Start design ER Diagram.
+                    <Trans>Start design ER Diagram.</Trans>
                 </Button>
             </DialogActions>
         </Dialog>

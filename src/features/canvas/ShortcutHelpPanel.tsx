@@ -1,5 +1,8 @@
 import { Box, IconButton, Paper, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import { CANVAS_WHEEL_SCROLLABLE_ATTRIBUTE } from "~/context/ViewportContext";
 
@@ -11,8 +14,10 @@ type ShortcutHelpPanelProps = {
  * A fixed panel at the bottom-left of the screen that lists the canvas operations.
  */
 const ShortcutHelpPanel = ({ onClose }: ShortcutHelpPanelProps) => {
+    const { t } = useLingui();
+
     const sectionViews = HELP_SECTIONS.map(section => {
-        return <HelpSectionView key={section.title} section={section} />;
+        return <HelpSectionView key={section.title.id} section={section} />;
     });
 
     // role="dialog" を付けると isModalOpen() が検出し、表示中は canvas のショートカットがすべて無効になる。
@@ -20,13 +25,13 @@ const ShortcutHelpPanel = ({ onClose }: ShortcutHelpPanelProps) => {
     const scrollableAttributes = { [CANVAS_WHEEL_SCROLLABLE_ATTRIBUTE]: "" };
 
     return (
-        <Paper role="region" aria-label="Keyboard shortcuts" elevation={0} sx={PANEL_STYLE}
+        <Paper role="region" aria-label={t`Keyboard shortcuts`} elevation={0} sx={PANEL_STYLE}
             {...scrollableAttributes}>
-            <IconButton aria-label="Close keyboard shortcuts" size="small" sx={CLOSE_BUTTON_STYLE} onClick={onClose}>
+            <IconButton aria-label={t`Close keyboard shortcuts`} size="small" sx={CLOSE_BUTTON_STYLE} onClick={onClose}>
                 <CloseIcon fontSize="small" />
             </IconButton>
             <Typography variant="subtitle1" component="h2" sx={HEADING_STYLE}>
-                Keyboard shortcuts
+                <Trans>Keyboard shortcuts</Trans>
             </Typography>
             {sectionViews}
         </Paper>
@@ -55,14 +60,16 @@ type HelpSectionViewProps = {
 };
 
 const HelpSectionView = ({ section }: HelpSectionViewProps) => {
+    const { t } = useLingui();
+
     const entryViews = section.entries.map(entry => {
-        return <HelpEntryView key={entry.description} entry={entry} />;
+        return <HelpEntryView key={entry.description.id} entry={entry} />;
     });
 
     return (
         <Box component="section" sx={SECTION_STYLE}>
             <Typography variant="caption" component="h3" sx={SECTION_TITLE_STYLE}>
-                {section.title}
+                {t(section.title)}
             </Typography>
             {entryViews}
         </Box>
@@ -81,6 +88,8 @@ type HelpEntryViewProps = {
 };
 
 const HelpEntryView = ({ entry }: HelpEntryViewProps) => {
+    const { t } = useLingui();
+
     const comboViews = entry.combos.map((combo, comboIndex) => {
         return (
             <Box component="span" key={combo.join("+")} sx={COMBO_STYLE}>
@@ -98,7 +107,7 @@ const HelpEntryView = ({ entry }: HelpEntryViewProps) => {
                 {comboViews}
             </Box>
             <Typography variant="body2" sx={{ textAlign: "right", color: "var(--mui-palette-erd-textSecondary)" }}>
-                {entry.description}
+                {t(entry.description)}
             </Typography>
         </Box>
     );
@@ -132,12 +141,12 @@ const KBD_STYLE = {
     borderBottomWidth: "2px", borderRadius: "5px"
 } as const;
 
-type HelpSection = { title: string, entries: readonly HelpEntry[] };
+type HelpSection = { title: MessageDescriptor, entries: readonly HelpEntry[] };
 
 type HelpEntry = {
     /** Alternative operations; the labels inside one combination are used together, each shown as a key cap. */
     combos: readonly (readonly string[])[],
-    description: string
+    description: MessageDescriptor
 };
 
 // Ctrl/⌘ は OS を判定せず併記する
@@ -145,44 +154,44 @@ const MODIFIER = "Ctrl/⌘";
 
 const HELP_SECTIONS: readonly HelpSection[] = [
     {
-        title: "General",
+        title: msg`General`,
         entries: [
-            { combos: [["/"]], description: "Show / hide this help" },
-            { combos: [["Esc"]], description: "Close dialog / Cancel" },
+            { combos: [["/"]], description: msg`Show / hide this help` },
+            { combos: [["Esc"]], description: msg`Close dialog / Cancel` },
         ]
     },
     {
-        title: "Edit mode",
+        title: msg`Edit mode`,
         entries: [
-            { combos: [["Esc"]], description: "Select" },
-            { combos: [["G"]], description: "Grab" },
-            { combos: [["T"]], description: "Create table" },
-            { combos: [["R"]], description: "Create relation" },
-            { combos: [["M"]], description: "Create memo" }
+            { combos: [["Esc"]], description: msg`Select` },
+            { combos: [["G"]], description: msg`Grab` },
+            { combos: [["T"]], description: msg`Create table` },
+            { combos: [["R"]], description: msg`Create relation` },
+            { combos: [["M"]], description: msg`Create memo` }
         ]
     },
     {
-        title: "Selection",
+        title: msg`Selection`,
         entries: [
-            { combos: [["Shift", "Click"], [MODIFIER, "Click"]], description: "Add to selection" },
-            { combos: [["Tab"], ["Shift", "Tab"]], description: "Move between tables" }
+            { combos: [["Shift", "Click"], [MODIFIER, "Click"]], description: msg`Add to selection` },
+            { combos: [["Tab"], ["Shift", "Tab"]], description: msg`Move between tables` }
         ]
     },
     {
-        title: "View",
+        title: msg`View`,
         entries: [
-            { combos: [[MODIFIER, "F"]], description: "Open search" },
-            { combos: [[MODIFIER, "Wheel"]], description: "Zoom" },
-            { combos: [["Shift", "Wheel"]], description: "Scroll horizontally" }
+            { combos: [[MODIFIER, "F"]], description: msg`Open search` },
+            { combos: [[MODIFIER, "Wheel"]], description: msg`Zoom` },
+            { combos: [["Shift", "Wheel"]], description: msg`Scroll horizontally` }
         ]
     },
     {
-        title: "Edit operation",
+        title: msg`Edit operation`,
         entries: [
-            { combos: [[MODIFIER, "Z"]], description: "Undo" },
-            { combos: [[MODIFIER, "Y"], [MODIFIER, "Shift", "Z"]], description: "Redo" },
-            { combos: [[MODIFIER, "D"]], description: "Duplicate selected tables" },
-            { combos: [["Delete"], ["Backspace"]], description: "Delete selected" }
+            { combos: [[MODIFIER, "Z"]], description: msg`Undo` },
+            { combos: [[MODIFIER, "Y"], [MODIFIER, "Shift", "Z"]], description: msg`Redo` },
+            { combos: [[MODIFIER, "D"]], description: msg`Duplicate selected tables` },
+            { combos: [["Delete"], ["Backspace"]], description: msg`Delete selected` }
         ]
     }
 ];

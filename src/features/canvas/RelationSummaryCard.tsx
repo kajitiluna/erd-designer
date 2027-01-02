@@ -2,6 +2,7 @@ import React from "react";
 import { Divider, Tooltip, Typography } from "@mui/material";
 import SyncIcon from "@mui/icons-material/Sync";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import { Trans } from "@lingui/react/macro";
 
 import { ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import type { ColorTheme } from "~/models/ColorValue";
@@ -78,10 +79,10 @@ const RelationSummaryCard = ({ relationView, gap }: RelationSummaryCardProps) =>
 
             <div style={STYLE_GRID}>
                 <div style={{ ...STYLE_ROLE_LABEL, gridColumn: 1, gridRow: 1 }}>
-                    PARENT ({relation.parentCardinality})
+                    <Trans>PARENT</Trans> ({relation.parentCardinality})
                 </div>
                 <div style={{ ...STYLE_ROLE_LABEL, gridColumn: 3, gridRow: 1, textAlign: "right" }}>
-                    CHILD ({relation.childCardinality})
+                    <Trans>CHILD</Trans> ({relation.childCardinality})
                 </div>
                 <div style={{ fontWeight: 700, gridColumn: 1, gridRow: 2 }}>{parentTableName}</div>
                 <div style={{ fontWeight: 700, gridColumn: 3, gridRow: 2, textAlign: "right" }}>
@@ -104,7 +105,7 @@ const RelationSummaryCard = ({ relationView, gap }: RelationSummaryCardProps) =>
             </div>
             <div style={STYLE_ACTION_ROW}>
                 {(relation.relationType === "virtual")
-                    ? (<span>Virtual (no FK constraint)</span>)
+                    ? (<span><Trans>Virtual (no FK constraint)</Trans></span>)
                     : (<>
                         <ReferenceAction kind="ON UPDATE" action={relation.onUpdateAction} />
                         <ReferenceAction kind="ON DELETE" action={relation.onDeleteAction} />
@@ -143,7 +144,7 @@ const initArrowView = (relationView: RelationViewModel, arrowRowSpan: number, co
     return (
         <div style={arrowStyle}>
             <div style={{ textAlign: "center", fontSize: "0.6rem", fontStyle: "italic", lineHeight: 1.2, color: arrowColor }}>
-                references
+                <Trans>references</Trans>
             </div>
             <div style={{ display: "flex", alignItems: "center" }}>
                 <div style={{

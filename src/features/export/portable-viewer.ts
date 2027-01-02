@@ -1,8 +1,11 @@
+import { t } from "@lingui/core/macro";
+import PortableDialog from "~/features/export/portable-dialog";
 import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
 
 /**
  * Browser-side behaviour shared by the exported HTML and SVG files: the theme switch, selection of tables
- * and relations by click, the relation summary card, and the table tooltip.
+ * and relations by click, the relation summary card, the table tooltip, and the view-only dialogs opened by
+ * double-click.
  *
  * Both files host it the same way: embed `runtimeScript()` and `css()`, put `themeSelectHtml()` in the
  * toolbar, then call `erdInitTheme(root, select)` and `erdInitSelection(env)` from the file's own script.
@@ -14,6 +17,7 @@ import DisplayMarkerStyle from "~/models/DisplayMarkerStyle";
  * - `scale()`: current zoom ratio, 1 = 100%
  * - `toWorld(clientX, clientY)` / `toClient(point)`: conversion between client and diagram coordinates
  * - `isVisible(element)`: false for models hidden by the perspective
+ * - `dialogs`: what `erdInitDialogs` returned
  * - `topInset`: height in px of the toolbar the popups must not cover
  */
 type PortableViewer = {
@@ -26,8 +30,10 @@ type PortableViewer = {
 
 const initRuntimeScript = (): string => {
     return `
+// 制御文字は XML で表現できず、SVG 文書では断片の解析が例外になるため取り除く
 function erdEscape(text) {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(text).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function erdInitTheme(root, select) {
@@ -42,6 +48,8 @@ function erdInitTheme(root, select) {
   if (media != null) { media.addEventListener('change', applyTheme); }
   applyTheme();
 }
+
+var ERD_TEXTS = ${toScriptJson(initRuntimeTexts())};
 
 var ERD_ICON_PATHS = {
   key: '${KEY_ICON_PATH}',
@@ -99,7 +107,7 @@ function erdBuildRelationCard(relation) {
   var arrowRowSpan = summary.columnNamePairs.length + 1;
   var shaftClass = (summary.relationType === 'virtual') ? 'erd-card-shaft erd-card-shaft-virtual' : 'erd-card-shaft';
   var arrow = '<div class="erd-card-arrow" style="grid-row: 2 / span ' + arrowRowSpan + '">'
-    + '<div class="erd-card-reference">references</div>'
+    + '<div class="erd-card-reference">' + erdEscape(ERD_TEXTS.references) + '</div>'
     + '<div class="erd-card-line"><div class="erd-card-head"></div><div class="' + shaftClass + '"></div></div></div>';
   var pairs = summary.columnNamePairs.map(function(pair, index) {
     var rowIndex = index + 3;
@@ -108,14 +116,14 @@ function erdBuildRelationCard(relation) {
       + erdEscape(pair.childColumnName) + '</div>';
   }).join('');
   var grid = '<div class="erd-card-grid">'
-    + '<div class="erd-card-role" style="grid-column: 1; grid-row: 1">PARENT (' + erdEscape(summary.parentCardinality) + ')</div>'
-    + '<div class="erd-card-role" style="grid-column: 3; grid-row: 1; text-align: right">CHILD ('
+    + '<div class="erd-card-role" style="grid-column: 1; grid-row: 1">' + erdEscape(ERD_TEXTS.parent) + ' (' + erdEscape(summary.parentCardinality) + ')</div>'
+    + '<div class="erd-card-role" style="grid-column: 3; grid-row: 1; text-align: right">' + erdEscape(ERD_TEXTS.child) + ' ('
     + erdEscape(summary.childCardinality) + ')</div>'
     + '<div class="erd-card-table" style="grid-column: 1; grid-row: 2">' + erdEscape(summary.parentTableName) + '</div>'
     + '<div class="erd-card-table" style="grid-column: 3; grid-row: 2; text-align: right">'
     + erdEscape(summary.childTableName) + '</div>' + arrow + pairs + '</div>';
   var actions = (summary.relationType === 'virtual')
-    ? '<div class="erd-card-actions"><span>Virtual (no FK constraint)</span></div>'
+    ? '<div class="erd-card-actions"><span>' + erdEscape(ERD_TEXTS.virtualRelation) + '</span></div>'
     : '<div class="erd-card-actions">'
     + '<span title="ON UPDATE ' + erdEscape(summary.onUpdateAction) + '">' + erdIcon('update', '')
     + erdEscape(summary.onUpdateAction) + '</span>'
@@ -207,9 +215,16 @@ function erdInitSelection(env) {
         holder.innerHTML = next.html();
         popup = holder.firstChild;
         env.layer.appendChild(popup);
+        ignorePointerBriefly(popup);
       }
     }
     if (popup != null) { placePopup(); }
+  }
+
+  // カーソルの下に出たポップアップがダブルクリックの 2 回目を奪わないよう、出した直後は素通しにする
+  function ignorePointerBriefly(element) {
+    element.style.pointerEvents = 'none';
+    window.setTimeout(function() { element.style.pointerEvents = ''; }, 500);
   }
 
   function placePopup() {
@@ -235,34 +250,54 @@ function erdInitSelection(env) {
   }
 
   function handleClick(target, clientX, clientY) {
+    var found = findTarget(target);
+    if (found.kind === 'relation') {
+      select({ kind: 'relation', id: found.id, anchor: env.toWorld(clientX, clientY) });
+      return;
+    }
+    select(found);
+  }
+
+  function handleDoubleClick(target) {
+    var found = findTarget(target);
+    if (found.kind === 'relation') { env.dialogs.openRelation(found.id); }
+    if (found.kind === 'table') { env.dialogs.openTable(found.id); }
+  }
+
+  function findTarget(target) {
     var relationElement = (target.closest != null) ? target.closest('[data-erd-relation-id]') : null;
     if ((relationElement != null) && env.isVisible(relationElement)) {
       var relationId = relationElement.getAttribute('data-erd-relation-id');
-      if (relations[relationId] != null) {
-        select({ kind: 'relation', id: relationId, anchor: env.toWorld(clientX, clientY) });
-        return;
-      }
+      if (relations[relationId] != null) { return { kind: 'relation', id: relationId }; }
     }
     var modelElement = (target.closest != null) ? target.closest('[data-model-id]') : null;
     if ((modelElement != null) && env.isVisible(modelElement)) {
       var tableId = modelElement.getAttribute('data-model-id');
-      if (tables[tableId] != null) {
-        select({ kind: 'table', id: tableId });
-        return;
-      }
+      if (tables[tableId] != null) { return { kind: 'table', id: tableId }; }
     }
-    clear();
+    return { kind: 'none' };
   }
 
-  return { handleClick: handleClick, refresh: refresh, clear: clear };
+  return { handleClick: handleClick, handleDoubleClick: handleDoubleClick, refresh: refresh, clear: clear };
 }
-`;
+${PortableDialog.runtimeScript()}`;
 };
 
 // 山括弧を JSON のエスケープ表記にすると、"</script>" で HTML のスクリプトが閉じられず、
 // "]]>" も現れないため SVG の CDATA も壊れない。値としては同じ文字列に復元される。
 const toScriptJson = (value: unknown): string => {
     return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+};
+
+// 出力先のスクリプトには翻訳の仕組みがないため、表示文言は出力時の言語で確定させて値として渡す。
+const initRuntimeTexts = () => {
+    return {
+        references: t`references`,
+        parent: t`PARENT`,
+        child: t`CHILD`,
+        virtualRelation: t`Virtual (no FK constraint)`,
+        dialog: PortableDialog.texts()
+    };
 };
 
 const KEY_ICON_PATH = "M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2";
@@ -312,15 +347,19 @@ tr.erd-selected-row, tr.erd-selected-row > td { background-color: var(--mui-pale
 .erd-key-foreign { color: var(--mui-palette-erd-keyForeign); transform: scaleX(-1) rotate(45deg); }
 .erd-marker { display: inline-block; min-width: 2.5ch; padding: 0 2px; text-align: center; }
 .erd-marker-number { font-size: ${DisplayMarkerStyle.NUMBER_SCALE}em; }
-`;
+${PortableDialog.css()}`;
 };
 
 const initThemeSelectHtml = (): string => {
-    return `<select id="theme-select" title="Theme">`
-        + `<option value="default" selected="selected">Theme: Default</option>`
-        + `<option value="light">Theme: Light</option>`
-        + `<option value="dark">Theme: Dark</option>`
+    return `<select id="theme-select" title="${escapeMarkup(t`Theme`)}">`
+        + `<option value="default" selected="selected">${escapeMarkup(t`Theme: Default`)}</option>`
+        + `<option value="light">${escapeMarkup(t`Theme: Light`)}</option>`
+        + `<option value="dark">${escapeMarkup(t`Theme: Dark`)}</option>`
         + `</select>`;
+};
+
+const escapeMarkup = (text: string): string => {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 };
 
 const PortableViewer: PortableViewer = {

@@ -3,6 +3,7 @@ import {
     Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, Grid,
     Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography
 } from "@mui/material";
+import { Trans } from "@lingui/react/macro";
 
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
 import DialogSubmitKey from "~/components/keyboard/DialogSubmitKey";
@@ -57,26 +58,28 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
             <Dialog fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
                 open={isOpen && (loadResult == null)} onClose={initHandleCloseDialog(onClose)}
                 onKeyDownCapture={handleCheckKeyDownCapture}>
-                <DialogTitle>Import from DDL (Experimental)</DialogTitle>
+                <DialogTitle><Trans>Import from DDL (Experimental)</Trans></DialogTitle>
                 <DialogContent>
                     <Stack spacing={3}>
                         <Divider />
                         <EditLockNotice />
-                        <DialogContentText>Input DDL to import tables, columns and relations.</DialogContentText>
+                        <DialogContentText><Trans>Input DDL to import tables, columns and relations.</Trans></DialogContentText>
                         <ResizableTextField inputRef={autoFocusRef} variant="outlined" fullWidth rows="10"
                             disabled={isLocked}
                             label="DDL" value={ddl} onChange={event => setDdl(event.target.value)} />
                         <Grid container spacing={1} sx={{ alignItems: "center", paddingLeft: 1 }}>
                             <Grid size={{ xs: 9 }}>
                                 <Typography variant="subtitle2">
-                                    If the string specified as the Comment Separator is found in a comment,
-                                    the comment will be split at the first occurrence.
-                                    The part before the separator is assigned to the logical name,
-                                    and the part after is assigned to the description.
+                                    <Trans>
+                                        If the string specified as the Comment Separator is found in a comment,
+                                        the comment will be split at the first occurrence.
+                                        The part before the separator is assigned to the logical name,
+                                        and the part after is assigned to the description.
+                                    </Trans>
                                 </Typography>
                             </Grid>
                             <Grid size={{ xs: 2 }} sx={{ textAlign: "right" }}>
-                                <Typography variant="body2">Comment separator :</Typography>
+                                <Typography variant="body2"><Trans>Comment separator :</Trans></Typography>
                             </Grid>
                             <Grid size={{ xs: 1 }}>
                                 <TextField variant="outlined" size="small" fullWidth disabled={isLocked}
@@ -87,9 +90,9 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={onClose}>Cancel</Button>
+                    <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                     <Button variant="contained" disabled={isLocked || (ddl.trim() === "")}
-                        onClick={handleCheckingDdl}>Check DDL</Button>
+                        onClick={handleCheckingDdl}><Trans>Check DDL</Trans></Button>
                 </DialogActions>
             </Dialog >
         );
@@ -102,9 +105,9 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
         <Table stickyHeader size="small">
             <TableHead>
                 <TableRow>
-                    <TableCell>Result</TableCell>
+                    <TableCell><Trans>Result</Trans></TableCell>
                     <TableCell>SQL</TableCell>
-                    <TableCell>Message</TableCell>
+                    <TableCell><Trans>Message</Trans></TableCell>
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -181,7 +184,7 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
     return (
         <Dialog fullWidth maxWidth="lg" open={isOpen && (loadResult != null)} onClose={initHandleCloseDialog(onClose)}
             onKeyDownCapture={handleImportKeyDownCapture}>
-            <DialogTitle>Import from DDL (Experimental)</DialogTitle>
+            <DialogTitle><Trans>Import from DDL (Experimental)</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -197,25 +200,31 @@ const ImportFromDdlView = ({ isOpen, onClose }: ImportFromDdlViewProps) => {
                 <Stack direction="column" spacing={2}
                     sx={{ alignItems: "stretch", width: "100%", paddingLeft: 2, paddingRight: 2, userSelect: "none" }}>
                     <Alert severity="warning" sx={{ margin: 2 }}>
-                        This is an experimental feature. Please note the following limitations:
+                        <Trans>This is an experimental feature. Please note the following limitations:</Trans>
                         <ul>
-                            <li>Import processing is limited to the DDL statements in itself.
-                                References to existing tables that are not defined in the imported DDL are not supported.</li>
-                            <li>Not all DDL statements are currently supported.</li>
+                            <li>
+                                <Trans>
+                                    Import processing is limited to the DDL statements in itself.
+                                    References to existing tables that are not defined in the imported DDL are not supported.
+                                </Trans>
+                            </li>
+                            <li><Trans>Not all DDL statements are currently supported.</Trans></li>
                         </ul>
-                        If the import results differ from what you expected, please submit an issue on
-                        <a href="https://github.com/kajitiluna/erd-designer/issues" target="_blank" rel="noreferrer"> GitHub </a>
-                        with the following information:
+                        <Trans>
+                            If the import results differ from what you expected, please submit an issue on{" "}
+                            <a href="https://github.com/kajitiluna/erd-designer/issues" target="_blank" rel="noreferrer">GitHub</a>
+                            {" "}with the following information:
+                        </Trans>
                         <ul>
-                            <li>The DDL you attempted to import</li>
-                            <li>Your expected results and the actual outcome or error messages that occurred</li>
+                            <li><Trans>The DDL you attempted to import</Trans></li>
+                            <li><Trans>Your expected results and the actual outcome or error messages that occurred</Trans></li>
                         </ul>
                     </Alert>
                     <Stack direction="row" spacing={2} sx={{ justifyContent: "flex-end" }}>
-                        <Button onClick={onClose}>Cancel</Button>
-                        <Button variant="outlined" onClick={handleBack}>Back</Button>
+                        <Button onClick={onClose}><Trans>Cancel</Trans></Button>
+                        <Button variant="outlined" onClick={handleBack}><Trans>Back</Trans></Button>
                         <Button variant="contained" disabled={isLocked || invalidState}
-                            onClick={handleComplete}>Import</Button>
+                            onClick={handleComplete}><Trans>Import</Trans></Button>
                     </Stack>
                 </Stack>
             </DialogActions>

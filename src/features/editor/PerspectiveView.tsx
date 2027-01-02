@@ -7,6 +7,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Trans, useLingui } from "@lingui/react/macro";
 
 import DraggableDialog from "~/components/DraggableDialog";
 import useAutoFocus from "~/components/keyboard/useAutoFocus";
@@ -31,6 +32,7 @@ type PerspectiveViewProps = {
 };
 
 const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
+    const { t } = useLingui();
     const documentsHolder = React.useContext(ErdDocumentsHolderContext);
     const { colorTheme } = React.useContext(ThemePreferenceContext);
 
@@ -227,10 +229,13 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
         );
     };
 
+    const tableKind = t({ message: "table", context: "kind" });
+    const memoKind = t({ message: "memo", context: "kind" });
+
     const tableHeader = (
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-start" }}>
-            <Box sx={initHeaderStyle(25)}>Type</Box>
-            <Box sx={initHeaderStyle(170)}>Name</Box>
+            <Box sx={initHeaderStyle(KIND_COLUMN_WIDTH)}><Trans context="kind">Type</Trans></Box>
+            <Box sx={initHeaderStyle(170)}><Trans>Name</Trans></Box>
             <Box ref={headerScrollRef} sx={{ overflow: "hidden" }}>
                 <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-start" }}>
                     {perspectiveModels.map((perspective, index) => initRecordHeaderCell(perspective, index))}
@@ -242,14 +247,14 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
     const attributeHeaders = (
         <Stack direction="column" sx={{ alignItems: "center", justifyContent: "flex-start" }}>
             {tableViewModels.map((tableView, index) =>
-                initAttributeHeadCell(`table-${index}`, "table", tableView.tableModel.physicalName,
+                initAttributeHeadCell(`table-${index}`, tableKind, tableView.tableModel.physicalName,
                     tableView.headerColor.background, tableView.headerColor.foreground, colorTheme)
             )}
             {backMemos.map((memoView, index) =>
-                initAttributeHeadCell(`back-memo-${index}`, "memo", memoView.memo,
+                initAttributeHeadCell(`back-memo-${index}`, memoKind, memoView.memo,
                     memoView.backgroundColor, memoView.foregroundColor, colorTheme))}
             {frontMemos.map((memoView, index) =>
-                initAttributeHeadCell(`front-memo-${index}`, "memo", memoView.memo,
+                initAttributeHeadCell(`front-memo-${index}`, memoKind, memoView.memo,
                     memoView.backgroundColor, memoView.foregroundColor, colorTheme)
             )}
         </Stack>
@@ -365,12 +370,12 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
             </Box>
         </Stack>
     ) : (<>
-        <Typography>No perspectives.</Typography>
+        <Typography><Trans>No perspectives.</Trans></Typography>
         <Alert severity="info">
-            Perspectives help you:<br />
-            - Group tables and memos by functionality<br />
-            - Display only relevant information<br />
-            - Manage multiple views of your design
+            <Trans>Perspectives help you:</Trans><br />
+            - <Trans>Group tables and memos by functionality</Trans><br />
+            - <Trans>Display only relevant information</Trans><br />
+            - <Trans>Manage multiple views of your design</Trans>
         </Alert>
     </>);
 
@@ -417,26 +422,26 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
 
     const operationPanel = (
         <Stack direction="row" sx={{ justifyContent: "space-between", margin: 1, marginBottom: 0.5 }}>
-            <EdgedIconButton tooltip="Add perspective" withText disabled={isLocked}
+            <EdgedIconButton tooltip={t`Add perspective`} withText disabled={isLocked}
                 onClick={handleAddPerspective}>
                 <AddIcon />
             </EdgedIconButton>
 
             <Stack direction="row" spacing={2} sx={{ justifyContent: "flex-end" }}>
-                <EdgedIconButton tooltip="Edit perspective" disabled={selectedIndex < 0}
+                <EdgedIconButton tooltip={t`Edit perspective`} disabled={selectedIndex < 0}
                     onClick={() => setOpenEditDialog(true)}>
                     <EditIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move forward" disabled={isLocked || (selectedIndex <= 0)}
+                <EdgedIconButton tooltip={t`Move forward`} disabled={isLocked || (selectedIndex <= 0)}
                     onClick={initHandleShiftColumn(-1)}>
                     <ArrowBackIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Move backward"
+                <EdgedIconButton tooltip={t`Move backward`}
                     disabled={isLocked || (selectedIndex < 0) || (selectedIndex >= perspectiveModels.length - 1)}
                     onClick={initHandleShiftColumn(1)}>
                     <ArrowForwardIcon fontSize="small" />
                 </EdgedIconButton>
-                <EdgedIconButton tooltip="Remove perspective" disabled={isLocked || (selectedIndex < 0)}
+                <EdgedIconButton tooltip={t`Remove perspective`} disabled={isLocked || (selectedIndex < 0)}
                     onClick={handleRemoveIndex}>
                     <DeleteIcon fontSize="small" />
                 </EdgedIconButton>
@@ -458,7 +463,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
         <DraggableDialog layoutName="perspective-view" fullWidth maxWidth="lg" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Perspective</DialogTitle>
+            <DialogTitle><Trans>Perspective</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
@@ -468,7 +473,7 @@ const PerspectiveView = ({ isOpen, onClose }: PerspectiveViewProps) => {
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked} onClick={handleCompleted}>OK</Button>
             </DialogActions>
             {isOpenEditDialog && <PerspectiveEditDialog
@@ -499,6 +504,9 @@ const BASE_CELL_STYLE: React.CSSProperties = {
     maxHeight: "30px"
 } as const;
 
+// 日本語の「テーブル」が折り返さない幅
+const KIND_COLUMN_WIDTH = 60;
+
 const initHeaderStyle = (width: number): React.CSSProperties => {
     return {
         ...BASE_CELL_STYLE,
@@ -515,7 +523,7 @@ const initAttributeHeadCell = (
 ) => {
     return (
         <Stack key={`perspective-table_attribute_${keyPrefix}`} direction="row" >
-            <Box sx={initTitleStyle(25, background, foreground, colorTheme)}>{recordType}</Box>
+            <Box sx={initTitleStyle(KIND_COLUMN_WIDTH, background, foreground, colorTheme)}>{recordType}</Box>
             <Box sx={{
                 ...initTitleStyle(170, background, foreground, colorTheme),
                 overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
@@ -558,7 +566,7 @@ type PerspectiveEditDialogProps = {
 const PerspectiveEditDialog = ({
     isOpen, perspectiveModel: perspective, onUpdatePerspective, onClose
 }: PerspectiveEditDialogProps) => {
-
+    const { t } = useLingui();
     const [perspectiveName, setPerspectiveName] = React.useState<string>(perspective ? perspective.perspectiveName : "");
     const [description, setDescription] = React.useState<string>(perspective ? perspective.description : "");
     const autoFocusRef = useAutoFocus<HTMLInputElement>(isOpen);
@@ -591,21 +599,21 @@ const PerspectiveEditDialog = ({
         <DraggableDialog layoutName="perspective-edit" fullWidth maxWidth="sm" sx={{ userSelect: "none" }}
             open={isOpen} onClose={initHandleCloseDialog(onClose)}
                 onSubmitRequest={isLocked ? undefined : handleCompleted}>
-            <DialogTitle>Edit Perspective</DialogTitle>
+            <DialogTitle><Trans>Edit Perspective</Trans></DialogTitle>
             <DialogContent>
                 <Stack spacing={3}>
                     <Divider />
                     <EditLockNotice />
                     <TextField inputRef={autoFocusRef} required fullWidth variant="outlined"
-                        label="Perspective Name" value={perspectiveName} disabled={isLocked}
+                        label={t`Perspective Name`} value={perspectiveName} disabled={isLocked}
                         onChange={event => setPerspectiveName(event.target.value)} />
-                    <ResizableTextField variant="outlined" label="Description" rows={3} disabled={isLocked}
+                    <ResizableTextField variant="outlined" label={t`Description`} rows={3} disabled={isLocked}
                         value={description}
                         onChange={event => setDescription(event.target.value)} />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button onClick={onClose}><Trans>Cancel</Trans></Button>
                 <Button variant="contained" disabled={isLocked || (editValueValidated === false)}
                     onClick={handleCompleted}>OK</Button>
             </DialogActions>

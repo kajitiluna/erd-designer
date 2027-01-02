@@ -2,11 +2,12 @@
 
 # Entity Relationship Diagram Designer
 
-**ERD Designer** is a free, open-source tool for visually designing database schemas.
+**ERD Designer** is a free, source-available tool for visually designing database schemas.
 Design your tables and relationships in the browser, VSCode, or Google Drive
  — with AI integration via an agent plugin (CLI + skill) or MCP (Model Context Protocol).
 
 Inspired by [ERMaster](https://ermaster.sourceforge.net/index.html), built for the modern development workflow.
+Existing ERMaster `.erm` files open directly and are converted to `.erd`.
 
 ### ▶ [Try it now — kajitiluna.github.io/erd-designer](https://kajitiluna.github.io/erd-designer)
 
@@ -70,8 +71,10 @@ No installation, no account. Your diagrams stay in your browser.
 ### Import & Export
 - **DDL export** — Generate CREATE TABLE scripts for PostgreSQL, MySQL, MariaDB, MS SQL Server, SQLite, BigQuery, and Snowflake
 - **DDL import** — Import existing DDL scripts to auto-generate ER diagrams
+- **ERMaster import** — Open `.erm` files (MySQL, PostgreSQL, SQLite, SQL Server); the original file is never modified
 - **Specification documents** — Export table definitions as Excel files or Google Spreadsheets
-- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching
+- **Image export** — Export as PNG, SVG, or interactive HTML with pan/zoom and perspective switching;
+  SVG and HTML files also open view-only details of tables, columns and relations by double-click
 
 ### Schema Verification (CLI)
 A separately installed command-line tool, `@kajitiluna/erd-cli`, that compares a `.erd` design
@@ -245,3 +248,11 @@ ERD Designer is distributed under the Apache License 2.0 with the
   whose value derives entirely or substantially from its functionality.
 
 Releases published before the Commons Clause was added remain under the Apache License 2.0 alone.
+
+## Terms of Service
+
+The [Terms of Service](https://kajitiluna.github.io/erd-designer/terms_of_service.html) have changed.
+
+- **2027-01-02** — "Open source" and "OSS" now read as the public availability of the source code, in line with the
+  license change of 2026-11-08. The conditions of use are the same as before: commercial use is allowed,
+  but selling ERD Designer itself, or a product or service based on it, is not.

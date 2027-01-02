@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { ErmImportProvider, ERM_IMPORTER_VIEW_TYPE } from '~/extension/ErmImportProvider';
 import { ExtensionProvider } from '~/extension/ExtensionProvider';
 import { McpServerManager } from '~/extension/McpServerManager';
+import NewDiagramCommand from '~/extension/NewDiagramCommand';
 import { UserPreferenceBroadcaster } from '~/extension/UserPreferenceBroadcaster';
 import { showVsCodeMessage } from '~/extension/vscode-message';
 import { VsCodeDocumentResource } from '~/extension/VsCodeDocumentResource';
@@ -30,6 +31,10 @@ export const activate = (context: vscode.ExtensionContext) => {
         { supportsMultipleEditorsPerDocument: false }
     );
 
+    const newDiagramRegistration = vscode.commands.registerCommand(
+        NewDiagramCommand.ID, () => NewDiagramCommand.execute(showVsCodeMessage)
+    );
+
     // 設定変更の監視
     const configChangeWatcher = vscode.workspace.onDidChangeConfiguration(event => {
         if (event.affectsConfiguration("erdDesigner.mcpServer")) {
@@ -42,6 +47,7 @@ export const activate = (context: vscode.ExtensionContext) => {
 
     context.subscriptions.push(providerRegistration);
     context.subscriptions.push(ermProviderRegistration);
+    context.subscriptions.push(newDiagramRegistration);
     context.subscriptions.push(configChangeWatcher);
 
     console.info("ERD Designer extension has been activated.");

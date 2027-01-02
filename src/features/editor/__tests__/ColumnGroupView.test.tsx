@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import ColumnGroupView from "~/features/editor/ColumnGroupView";
 import ColumnGroupModel from "~/models/database/ColumnGroupModel";

@@ -1,3 +1,4 @@
+import { msg, t } from "@lingui/core/macro";
 import createSpecification from "~/features/spec/create-specification";
 import {
     autoIncrementLabel, ColumnListSpecGenerator, OptionalColumnAttribute, TableDetailSpec, TableIndexSpec,
@@ -42,20 +43,20 @@ const exportSpreadSheetFormatSpecification = (erdDocument: ErdDocument) => {
 };
 
 const SHEET_NAME = {
-    CONTENT: "Contents of sheet",
-    TABLES: "List of tables",
-    ATTRIBUTES: "List of attributes",
+    CONTENT: msg`Contents of sheet`,
+    TABLES: msg`List of tables`,
+    ATTRIBUTES: msg`List of attributes`,
 } as const;
 
 const createTableListSheet = (exportTables: () => TableListSpecGenerator) => {
     const headers = [
-        { title: "TableName (physical)", key: "physicalName", width: 180 },
-        { title: "TableName (logical)", key: "logicalName", width: 180 },
-        { title: "Description", key: "description", width: 500, wrapText: true },
+        { title: t`TableName (physical)`, key: "physicalName", width: 180 },
+        { title: t`TableName (logical)`, key: "logicalName", width: 180 },
+        { title: t`Description`, key: "description", width: 500, wrapText: true },
     ];
 
     return initListSheet({
-        title: SHEET_NAME.TABLES,
+        title: t(SHEET_NAME.TABLES),
         headers: headers,
         rows: Array.from(exportTables())
     });
@@ -66,7 +67,7 @@ const createColumnListSheet = (
     exportColumns: () => ColumnListSpecGenerator
 ) => {
     return initListSheet({
-        title: SHEET_NAME.ATTRIBUTES,
+        title: t(SHEET_NAME.ATTRIBUTES),
         headers: initColumnHeader(databaseType, usedColumnAttributes),
         rows: Array.from(exportColumns())
     });
@@ -77,50 +78,50 @@ const initColumnHeader = (
     withTableInfo: boolean = true
 ): GridHeaderInfo[] => {
     const header0 = withTableInfo ? [
-        { title: "TableName (physical)", key: "physicalTableName", width: 180 },
-        { title: "TableName (logical)", key: "logicalTableName", width: 180 }
+        { title: t`TableName (physical)`, key: "physicalTableName", width: 180 },
+        { title: t`TableName (logical)`, key: "logicalTableName", width: 180 }
     ] : []
 
     const header1 = [
-        { title: "ColumnName (physical)", key: "physicalColumnName", width: 180 },
-        { title: "ColumnName (logical)", key: "logicalColumnName", width: 180 },
-        { title: "Type", key: "columnType", width: 105 },
-        { title: "Precision", key: "precision", type: "number", width: 50 },
-        { title: "Scale", key: "scale", type: "number", width: 50 }
+        { title: t`ColumnName (physical)`, key: "physicalColumnName", width: 180 },
+        { title: t`ColumnName (logical)`, key: "logicalColumnName", width: 180 },
+        { title: t`Type`, key: "columnType", width: 105 },
+        { title: t`Precision`, key: "precision", type: "number", width: 50 },
+        { title: t`Scale`, key: "scale", type: "number", width: 50 }
     ];
 
     const isMySqlCompatible = (databaseType === "mysql") || (databaseType === "mariadb");
 
     const header2 = isMySqlCompatible ? [
-        { title: "Unsigned", key: "unsigned", horizontalAlignment: "CENTER", width: 60 }
+        { title: t`Unsigned`, key: "unsigned", horizontalAlignment: "CENTER", width: 60 }
     ] : [];
 
     const incrementLabel = autoIncrementLabel(databaseType);
     const header3 = [
         { title: "PK", key: "primaryKey", horizontalAlignment: "CENTER", width: 35 },
-        { title: "NotNull", key: "notNull", horizontalAlignment: "CENTER", width: 50 },
-        { title: "Unique", key: "unique", horizontalAlignment: "CENTER", width: 50 },
+        { title: t`NotNull`, key: "notNull", horizontalAlignment: "CENTER", width: 50 },
+        { title: t`Unique`, key: "unique", horizontalAlignment: "CENTER", width: 50 },
         ...((incrementLabel !== "") ? [{
             title: incrementLabel, key: "autoIncrement", horizontalAlignment: "CENTER", width: 55
         }] : []),
-        { title: "Default", key: "defaultValue", width: 75 },
-        { title: "Foreign Key", key: "foreignRelation", width: 120 },
-        { title: "Description", key: "description", wrapText: true, width: 350 },
+        { title: t`Default`, key: "defaultValue", width: 75 },
+        { title: t`Foreign Key`, key: "foreignRelation", width: 120 },
+        { title: t`Description`, key: "description", wrapText: true, width: 350 },
     ];
 
     // 使用有無に依らず基本列の位置を固定するため、使用されている属性の列だけを最終列(Description)の右側に足す。
     const header4 = [
         ...(usedColumnAttributes.includes("characterSet") ? [
-            { title: "Character Set", key: "characterSet", width: 90 }
+            { title: t`Character Set`, key: "characterSet", width: 90 }
         ] : []),
         ...(usedColumnAttributes.includes("collate") ? [
-            { title: "Collate", key: "collate", width: 120 }
+            { title: t`Collate`, key: "collate", width: 120 }
         ] : []),
         ...(usedColumnAttributes.includes("checkExpression") ? [
-            { title: "Check Expression", key: "checkExpression", wrapText: true, width: 200 }
+            { title: t`Check Expression`, key: "checkExpression", wrapText: true, width: 200 }
         ] : []),
         ...(usedColumnAttributes.includes("optionExpression") ? [
-            { title: "Other Option Expression", key: "optionExpression", wrapText: true, width: 200 }
+            { title: t`Other Option Expression`, key: "optionExpression", wrapText: true, width: 200 }
         ] : []),
     ];
 
@@ -129,9 +130,9 @@ const initColumnHeader = (
 
 const createTableSpecSheet = (databaseType: DatabaseType, tableSpec: TableDetailSpec) => {
     const tableSummaryRecords = [
-        { title: "TableName (physical)", value: tableSpec.physicalName },
-        { title: "TableName (logical)", value: tableSpec.logicalName },
-        { title: "Description", value: tableSpec.description, height: 60 }
+        { title: t`TableName (physical)`, value: tableSpec.physicalName },
+        { title: t`TableName (logical)`, value: tableSpec.logicalName },
+        { title: t`Description`, value: tableSpec.description, height: 60 }
     ];
     const totalSummaryInfo = doInitVerticalGridContent(tableSummaryRecords);
     const totalSummary = {
@@ -144,7 +145,7 @@ const createTableSpecSheet = (databaseType: DatabaseType, tableSpec: TableDetail
     const columnGridTitle = {
         startRow: totalSummaryInfo.rowData.length + 1,
         startColumn: 0,
-        rowData: [{ values: [initBoldCell("Columns Specification")] }],
+        rowData: [{ values: [initBoldCell(t`Columns Specification`)] }],
     };
 
     const columnsHeader = initColumnHeader(databaseType, tableSpec.usedColumnAttributes, false);
@@ -172,7 +173,7 @@ const createTableSpecSheet = (databaseType: DatabaseType, tableSpec: TableDetail
     const uniqueKeyGridTitle = {
         startRow: currentEndRow + 1,
         startColumn: 0,
-        rowData: [{ values: [initBoldCell("Unique Keys Specification")] }],
+        rowData: [{ values: [initBoldCell(t`Unique Keys Specification`)] }],
     };
     const uniqueKeyGrids = [];
     let uniqueKeyStartRow = uniqueKeyGridTitle.startRow + 1;
@@ -192,7 +193,7 @@ const createTableSpecSheet = (databaseType: DatabaseType, tableSpec: TableDetail
     const tableIndexGridTitle = {
         startRow: currentEndRow + 1,
         startColumn: 0,
-        rowData: [{ values: [initBoldCell("Indexes Specification")] }],
+        rowData: [{ values: [initBoldCell(t`Indexes Specification`)] }],
     };
     const tableIndexGrids = [];
     let tableIndexStartRow = tableIndexGridTitle.startRow + 1;
@@ -216,7 +217,7 @@ const createTableSpecSheet = (databaseType: DatabaseType, tableSpec: TableDetail
     const tableOptionGridTitle = {
         startRow: currentEndRow + 1,
         startColumn: 0,
-        rowData: [{ values: [initBoldCell("Table Options Specification")] }],
+        rowData: [{ values: [initBoldCell(t`Table Options Specification`)] }],
     };
     const { gridData: tableOptionGrid, mergeRanges: tableOptionMergeRanges } = initTableOptionContent(
         tableOptionGridTitle.startRow + 1, columnsHeader.length, tableOptionRecords
@@ -251,11 +252,11 @@ type TableOptionRecord = { title: string, value: string };
 
 const initTableOptionRecords = (tableOptions: TableOptionSpec): TableOptionRecord[] => {
     const records: TableOptionRecord[] = [
-        { title: "Character Set", value: tableOptions.characterSet },
-        { title: "Collate", value: tableOptions.collate },
-        { title: "Check Expression", value: tableOptions.checkExpression },
-        { title: "Other Definition Expression", value: tableOptions.definitionExpression },
-        { title: "Other Table Option Expression", value: tableOptions.optionExpression },
+        { title: t`Character Set`, value: tableOptions.characterSet },
+        { title: t`Collate`, value: tableOptions.collate },
+        { title: t`Check Expression`, value: tableOptions.checkExpression },
+        { title: t`Other Definition Expression`, value: tableOptions.definitionExpression },
+        { title: t`Other Table Option Expression`, value: tableOptions.optionExpression },
     ];
 
     return records.filter(record => (record.value !== ""));
@@ -288,16 +289,16 @@ const initUniqueKeyConstraintContent = (
     const showsSortOrder = Database.get(databaseType).uniqueKeySupport.orderable;
     const subHeaders = showsSortOrder
         ? [
-            { title: "ColumnName (physical)", key: "physicalName" },
-            { title: "Sort Order", key: "sortOrder" }
+            { title: t`ColumnName (physical)`, key: "physicalName" },
+            { title: t`Sort Order`, key: "sortOrder" }
         ]
-        : [{ title: "ColumnName (physical)", key: "physicalName" }];
+        : [{ title: t`ColumnName (physical)`, key: "physicalName" }];
 
     const records = [
-        { title: "ConstraintName", value: uniqueKeySpec.constraintName },
-        { title: "Description", value: uniqueKeySpec.description, height: 60 },
+        { title: t`ConstraintName`, value: uniqueKeySpec.constraintName },
+        { title: t`Description`, value: uniqueKeySpec.description, height: 60 },
         {
-            title: "UniqueKey Columns",
+            title: t`UniqueKey Columns`,
             value: { headers: subHeaders, rows: uniqueKeySpec.uniqueKeyColumns }
         },
     ];
@@ -340,20 +341,20 @@ const initTableIndexContent = (
 ) => {
     const showsNullsOrder = (databaseType === "postgres");
     const subHeaders = [
-        { title: "ColumnName (physical)", key: "physicalName" },
-        { title: "Sort Order", key: "sortOrder" }
+        { title: t`ColumnName (physical)`, key: "physicalName" },
+        { title: t`Sort Order`, key: "sortOrder" }
     ];
     if (showsNullsOrder) {
-        subHeaders.push({ title: "NULLS Order", key: "nullsOrder" });
+        subHeaders.push({ title: t`NULLS Order`, key: "nullsOrder" });
     }
 
     const records = [
-        { title: "IndexName", value: tableIndexSpec.indexName },
-        { title: "IndexType", value: tableIndexSpec.indexType },
-        { title: "Option", value: tableIndexSpec.indexOption },
-        { title: "Description", value: tableIndexSpec.description, height: 60 },
+        { title: t`IndexName`, value: tableIndexSpec.indexName },
+        { title: t`IndexType`, value: tableIndexSpec.indexType },
+        { title: t`Option`, value: tableIndexSpec.indexOption },
+        { title: t`Description`, value: tableIndexSpec.description, height: 60 },
         {
-            title: "Indexed Columns",
+            title: t`Indexed Columns`,
             value: { headers: subHeaders, rows: tableIndexSpec.indexedColumns }
         },
     ];

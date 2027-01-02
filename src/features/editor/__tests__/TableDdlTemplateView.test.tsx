@@ -1,7 +1,8 @@
 import React from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
+import { render } from "~/components/i18n/__tests__/render";
 import { ErdDocumentsHolder, ErdDocumentsHolderContext } from "~/context/ErdDocumentsHolderContext";
 import TableDdlTemplateView from "~/features/editor/TableDdlTemplateView";
 import TableDdlTemplateModel from "~/models/TableDdlTemplateModel";
